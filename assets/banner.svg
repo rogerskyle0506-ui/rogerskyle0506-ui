@@ -116,7 +116,7 @@
   <circle cx="172" cy="162" r="5" fill="#00f0ff">
     <animate attributeName="r" values="3.8;6;3.8" dur="1.4s" repeatCount="indefinite"/>
   </circle>
-  <text x="186" y="166" font-family="'Consolas', monospace" font-size="9.5" font-weight="bold" fill="#00f0ff">SYSTEM ONLINE // LIVE ENGINE ACTIVE // GROUNDBREAKING CODING ENGINES STARTING UP</text>
+  <text x="186" y="166" font-family="'Consolas', monospace" font-size="10.5" font-weight="bold" fill="#00f0ff">SYSTEM ONLINE // LIVE ENGINE ACTIVE // GROUND BREAKING ENGINES STARTING UP</text>
 
   <!-- Active Mode Pill + Energy Rail Below -->
   <rect x="156" y="192" width="212" height="32" rx="8" fill="#0a0a12" stroke="#ff2a4b" stroke-width="1.6"/>
