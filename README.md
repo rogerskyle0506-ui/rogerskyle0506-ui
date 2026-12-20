@@ -6,7 +6,7 @@
 <a href="https://rogerskyle0506-ui.github.io/rogerskyle0506-ui/"><img src="./assets/music_deck.svg" width="100%" alt="RABBiT Sound System" /></a>
 </div>
 
-[theme.mp3](https://github.com/user-attachments/files/36602783/theme.mp3)
+https://github.com/user-attachments/assets/8fcde442-d0c1-4260-a466-ef3097e92fee
 
 <div align="center">
 <img src="./assets/projects_header.svg" width="100%" alt="Flagship Builds" />
