@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="800" height="145" viewBox="0 0 800 145">
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="154" viewBox="0 0 800 154">
   <defs>
     <linearGradient id="deckGlow" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="#ff2a4b"/>
@@ -7,25 +7,22 @@
     </linearGradient>
   </defs>
 
-  <rect width="800" height="145" rx="14" fill="#0b0b14" stroke="url(#deckGlow)" stroke-width="2.4"/>
+  <rect width="800" height="154" fill="#09090f"/>
+  <rect x="6" y="6" width="788" height="142" rx="14" fill="#0d0d17" stroke="url(#deckGlow)" stroke-width="2.4"/>
 
-  <!-- Pulsing Play Disc -->
-  <circle cx="72" cy="72" r="44" fill="#120d1d" stroke="#ff2a4b" stroke-width="3">
+  <circle cx="74" cy="77" r="44" fill="#120d1d" stroke="#ff2a4b" stroke-width="3">
     <animate attributeName="stroke-opacity" values="1;0.35;1" dur="1.6s" repeatCount="indefinite"/>
   </circle>
-  <polygon points="62,50 62,94 96,72" fill="#00f0ff"/>
+  <polygon points="64,55 64,99 98,77" fill="#00f0ff"/>
 
-  <!-- Track Info -->
-  <text x="138" y="42" font-family="'Consolas', monospace" font-size="14" font-weight="bold" fill="#ffae00">⚡ RABBiT SOUND SYSTEM // RABBiT PRODUCTIONS</text>
-  <text x="138" y="78" font-family="'Segoe UI', Arial Black, sans-serif" font-size="25" font-weight="900" fill="#ffffff">RABBiT ANTHEM — ORIGINAL TRACK</text>
-  <text x="138" y="106" font-family="'Consolas', monospace" font-size="14" font-weight="bold" fill="#00f0ff">▶ CLICK TO LAUNCH LIVE NEON AUDIO PLAYER &amp; VISUALIZER</text>
+  <text x="140" y="46" font-family="'Consolas', monospace" font-size="14" font-weight="bold" fill="#ffae00">⚡ RABBiT SOUND SYSTEM // RABBiT PRODUCTIONS</text>
+  <text x="140" y="82" font-family="'Segoe UI', Arial Black, sans-serif" font-size="25" font-weight="900" fill="#ffffff">RABBiT ANTHEM — ORIGINAL TRACK</text>
+  <text x="140" y="109" font-family="'Consolas', monospace" font-size="12.5" font-weight="bold" fill="#00f0ff">▶ CLICK TO LAUNCH LIVE NEON AUDIO PLAYER &amp; VISUALIZER</text>
 
-  <!-- Live Progress Rail -->
-  <rect x="138" y="120" width="475" height="6" rx="3" fill="#1e1e33"/>
-  <rect x="138" y="120" width="160" height="6" rx="3" fill="url(#deckGlow)">
-    <animate attributeName="x" values="138;453;138" dur="4.5s" repeatCount="indefinite"/>
+  <rect x="140" y="124" width="470" height="6" rx="3" fill="#1e1e33"/>
+  <rect x="140" y="124" width="160" height="6" rx="3" fill="url(#deckGlow)">
+    <animate attributeName="x" values="140;450;140" dur="4.5s" repeatCount="indefinite"/>
   </rect>
 
-  <!-- Equalizer Bars -->
-  <g><rect x="638" y="60" width="10" height="40" rx="3" fill="#ff2a4b"><animate attributeName="height" values="18;68;26;56;18" dur="0.90s" repeatCount="indefinite"/><animate attributeName="y" values="92;42;84;54;92" dur="0.90s" repeatCount="indefinite"/></rect><rect x="654" y="60" width="10" height="40" rx="3" fill="#ffae00"><animate attributeName="height" values="18;80;26;74;18" dur="1.12s" repeatCount="indefinite"/><animate attributeName="y" values="92;30;84;36;92" dur="1.12s" repeatCount="indefinite"/></rect><rect x="670" y="60" width="10" height="40" rx="3" fill="#00f0ff"><animate attributeName="height" values="18;92;26;56;18" dur="1.34s" repeatCount="indefinite"/><animate attributeName="y" values="92;18;84;54;92" dur="1.34s" repeatCount="indefinite"/></rect><rect x="686" y="60" width="10" height="40" rx="3" fill="#ff2a4b"><animate attributeName="height" values="18;68;26;74;18" dur="1.56s" repeatCount="indefinite"/><animate attributeName="y" values="92;42;84;36;92" dur="1.56s" repeatCount="indefinite"/></rect><rect x="702" y="60" width="10" height="40" rx="3" fill="#ffae00"><animate attributeName="height" values="18;80;26;56;18" dur="0.90s" repeatCount="indefinite"/><animate attributeName="y" values="92;30;84;54;92" dur="0.90s" repeatCount="indefinite"/></rect><rect x="718" y="60" width="10" height="40" rx="3" fill="#00f0ff"><animate attributeName="height" values="18;92;26;74;18" dur="1.12s" repeatCount="indefinite"/><animate attributeName="y" values="92;18;84;36;92" dur="1.12s" repeatCount="indefinite"/></rect><rect x="734" y="60" width="10" height="40" rx="3" fill="#ff2a4b"><animate attributeName="height" values="18;68;26;56;18" dur="1.34s" repeatCount="indefinite"/><animate attributeName="y" values="92;42;84;54;92" dur="1.34s" repeatCount="indefinite"/></rect><rect x="750" y="60" width="10" height="40" rx="3" fill="#ffae00"><animate attributeName="height" values="18;80;26;74;18" dur="1.56s" repeatCount="indefinite"/><animate attributeName="y" values="92;30;84;36;92" dur="1.56s" repeatCount="indefinite"/></rect></g>
+  <g><rect x="636" y="62" width="10" height="40" rx="3" fill="#ff2a4b"><animate attributeName="height" values="18;68;26;56;18" dur="0.90s" repeatCount="indefinite"/><animate attributeName="y" values="94;44;86;56;94" dur="0.90s" repeatCount="indefinite"/></rect><rect x="652" y="62" width="10" height="40" rx="3" fill="#ffae00"><animate attributeName="height" values="18;80;26;74;18" dur="1.12s" repeatCount="indefinite"/><animate attributeName="y" values="94;32;86;38;94" dur="1.12s" repeatCount="indefinite"/></rect><rect x="668" y="62" width="10" height="40" rx="3" fill="#00f0ff"><animate attributeName="height" values="18;92;26;56;18" dur="1.34s" repeatCount="indefinite"/><animate attributeName="y" values="94;20;86;56;94" dur="1.34s" repeatCount="indefinite"/></rect><rect x="684" y="62" width="10" height="40" rx="3" fill="#ff2a4b"><animate attributeName="height" values="18;68;26;74;18" dur="1.56s" repeatCount="indefinite"/><animate attributeName="y" values="94;44;86;38;94" dur="1.56s" repeatCount="indefinite"/></rect><rect x="700" y="62" width="10" height="40" rx="3" fill="#ffae00"><animate attributeName="height" values="18;80;26;56;18" dur="0.90s" repeatCount="indefinite"/><animate attributeName="y" values="94;32;86;56;94" dur="0.90s" repeatCount="indefinite"/></rect><rect x="716" y="62" width="10" height="40" rx="3" fill="#00f0ff"><animate attributeName="height" values="18;92;26;74;18" dur="1.12s" repeatCount="indefinite"/><animate attributeName="y" values="94;20;86;38;94" dur="1.12s" repeatCount="indefinite"/></rect><rect x="732" y="62" width="10" height="40" rx="3" fill="#ff2a4b"><animate attributeName="height" values="18;68;26;56;18" dur="1.34s" repeatCount="indefinite"/><animate attributeName="y" values="94;44;86;56;94" dur="1.34s" repeatCount="indefinite"/></rect><rect x="748" y="62" width="10" height="40" rx="3" fill="#ffae00"><animate attributeName="height" values="18;80;26;74;18" dur="1.56s" repeatCount="indefinite"/><animate attributeName="y" values="94;32;86;38;94" dur="1.56s" repeatCount="indefinite"/></rect></g>
 </svg>

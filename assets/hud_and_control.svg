@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="345" viewBox="0 0 800 345">
+  <defs>
+    <linearGradient id="termBorder" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffae00"/>
+      <stop offset="50%" stop-color="#ff2a4b"/>
+      <stop offset="100%" stop-color="#00f0ff"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Solid Dark Backing -->
+  <rect width="800" height="345" fill="#09090f"/>
+
+  <!-- Command HUD Panel -->
+  <rect x="6" y="6" width="788" height="238" rx="14" fill="#0d0d17" stroke="url(#termBorder)" stroke-width="2.2"/>
+  <rect x="6" y="6" width="788" height="38" rx="14" fill="#171728"/>
+  <rect x="6" y="28" width="788" height="16" fill="#171728"/>
+
+  <circle cx="28" cy="25" r="6" fill="#ff2a4b"/>
+  <circle cx="48" cy="25" r="6" fill="#ffae00"/>
+  <circle cx="68" cy="25" r="6" fill="#00f0ff"/>
+  <text x="92" y="30" font-family="'Consolas', monospace" font-size="14" font-weight="bold" fill="#c0c0dc">RABBiT COMMAND HUD — SYNCED 2026-12-20 02:31 UTC</text>
+
+  <!-- Crisp Non-Clipping Lines -->
+  <text x="26" y="80" font-family="'Consolas', monospace" font-size="16" fill="#ff2a4b" font-weight="bold">&gt; OPERATOR:</text>
+  <text x="158" y="80" font-family="'Consolas', monospace" font-size="16" fill="#ffffff" font-weight="bold">@rogerskyle0506-ui</text>
+
+  <text x="26" y="114" font-family="'Consolas', monospace" font-size="16" fill="#ffae00" font-weight="bold">&gt; LAST PUSH:</text>
+  <text x="158" y="114" font-family="'Consolas', monospace" font-size="16" fill="#00f0ff" font-weight="bold">Windows-7-Compatibility...</text>
+
+  <text x="26" y="148" font-family="'Consolas', monospace" font-size="16" fill="#ff2a4b" font-weight="bold">&gt; PUSH DATE:</text>
+  <text x="158" y="148" font-family="'Consolas', monospace" font-size="15.5" fill="#d4d4ee" font-weight="bold">2026-12-20 // Python / TypeScr...</text>
+
+  <text x="26" y="182" font-family="'Consolas', monospace" font-size="16" fill="#ffae00" font-weight="bold">&gt; OVERRIDE:</text>
+  <text x="158" y="182" font-family="'Consolas', monospace" font-size="16" fill="#ff2a4b" font-weight="bold">@rogerskyle0506-ui (1 clicks)</text>
+
+  <text x="26" y="218" font-family="'Consolas', monospace" font-size="15.5" fill="#00f0ff" font-weight="bold">&gt; STATUS: LIVE &amp; LISTENING</text>
+  <rect x="282" y="204" width="11" height="16" fill="#00f0ff">
+    <animate attributeName="opacity" values="1;0;1" dur="0.85s" repeatCount="indefinite"/>
+  </rect>
+
+  <!-- Stat Pods -->
+  <rect x="536" y="60" width="116" height="164" rx="12" fill="#07070d" stroke="#ff2a4b" stroke-width="1.8"/>
+  <text x="594" y="128" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="46" font-weight="900" fill="#ff2a4b">5</text>
+  <text x="594" y="160" text-anchor="middle" font-family="'Consolas', monospace" font-size="14" font-weight="bold" fill="#e2e2f8">REPOS</text>
+  <rect x="555" y="182" width="78" height="5" rx="2.5" fill="#1d1d30"/>
+  <rect x="555" y="182" width="32" height="5" rx="2.5" fill="#ff2a4b">
+    <animate attributeName="x" values="555;601;555" dur="2.1s" repeatCount="indefinite"/>
+  </rect>
+
+  <rect x="664" y="60" width="116" height="164" rx="12" fill="#07070d" stroke="#ffae00" stroke-width="1.8"/>
+  <text x="722" y="128" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="46" font-weight="900" fill="#ffae00">2</text>
+  <text x="722" y="160" text-anchor="middle" font-family="'Consolas', monospace" font-size="14" font-weight="bold" fill="#e2e2f8">STARS</text>
+  <rect x="683" y="182" width="78" height="5" rx="2.5" fill="#1d1d30"/>
+  <rect x="683" y="182" width="32" height="5" rx="2.5" fill="#ffae00">
+    <animate attributeName="x" values="683;729;683" dur="2.5s" repeatCount="indefinite"/>
+  </rect>
+
+  <!-- Seamless Neon Control Header -->
+  <rect x="6" y="254" width="788" height="84" rx="12" fill="#0d0d17" stroke="#ff2a4b" stroke-width="1.8"/>
+  <rect x="6" y="254" width="8" height="84" rx="4" fill="#ff2a4b"/>
+  <rect x="786" y="254" width="8" height="84" rx="4" fill="#ff2a4b"/>
+  <text x="400" y="290" text-anchor="middle" font-family="'Segoe UI', Impact, Arial Black, sans-serif" font-size="23" font-weight="900" letter-spacing="1.2" fill="#ffffff">⚡ LIVE NEON CONTROL — CHANGE MY PROFILE COLORS</text>
+  <text x="400" y="318" text-anchor="middle" font-family="'Consolas', monospace" font-size="14" font-weight="bold" fill="#ff2a4b">CLICK ANY MODE BELOW &amp; HIT SUBMIT — MY BOT REPAINTS THIS WHOLE PAGE LIVE</text>
+</svg>
