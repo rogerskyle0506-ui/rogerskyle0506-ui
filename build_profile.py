@@ -1596,6 +1596,7 @@ def make_music_deck_svg(cfg, theme, has_mp3):
 def make_project_card_svg(proj, idx, live, username, theme):
     accents = [theme["primary"], theme["secondary"], theme["tertiary"], theme["primary"]]
     accent = accents[idx % len(accents)]
+    dim_bg = theme["video_dim"]
     name = esc(clip(proj["name"], 24))
     tag = esc(clip(proj["tag"], 16))
     repo_name = proj.get("repo", "")
@@ -1620,6 +1621,20 @@ def make_project_card_svg(proj, idx, live, username, theme):
 
     svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="400" height="228" viewBox="0 0 400 228">
   <defs>
+    <radialGradient id="cardPlate{idx}" cx="78%" cy="22%" r="85%">
+      <stop offset="0%" stop-color="{dim_bg}" stop-opacity="0.72"/>
+      <stop offset="52%" stop-color="#0d0e16" stop-opacity="0.96"/>
+      <stop offset="100%" stop-color="#06070c" stop-opacity="1"/>
+    </radialGradient>
+
+    <pattern id="cardGrid{idx}" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#1e2230" stroke-width="0.7"/>
+    </pattern>
+
+    <pattern id="cardRibs{idx}" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)">
+      <rect x="0" y="0" width="9" height="24" fill="#ffffff" fill-opacity="0.025"/>
+    </pattern>
+
     <linearGradient id="scan{idx}" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0%" stop-color="{accent}" stop-opacity="0"/>
       <stop offset="50%" stop-color="{accent}" stop-opacity="1"/>
@@ -1628,7 +1643,21 @@ def make_project_card_svg(proj, idx, live, username, theme):
   </defs>
 
   <rect width="400" height="228" fill="{CANVAS_BG}"/>
-  <rect x="6" y="6" width="388" height="216" rx="14" fill="#0d0d17" stroke="{accent}" stroke-width="2"/>
+  <rect x="6" y="6" width="388" height="216" rx="14" fill="url(#cardPlate{idx})" stroke="{accent}" stroke-width="2"/>
+  <rect x="10" y="10" width="380" height="208" rx="11" fill="url(#cardGrid{idx})"/>
+  <rect x="10" y="10" width="380" height="208" rx="11" fill="url(#cardRibs{idx})"/>
+
+  <!-- Subtle Industrial Corner Circuit & Rivet Accents -->
+  <g fill="none" stroke="{accent}" stroke-opacity="0.22" stroke-width="1.2">
+    <polyline points="260,188 310,188 332,166 376,166"/>
+    <circle cx="376" cy="166" r="3" fill="{accent}" fill-opacity="0.35"/>
+    <polyline points="38,56 82,56 96,42"/>
+  </g>
+  <g fill="#151822" stroke="#42495e" stroke-width="1">
+    <circle cx="26" cy="22" r="3.2"/><circle cx="378" cy="22" r="3.2"/>
+    <circle cx="26" cy="208" r="3.2"/><circle cx="378" cy="208" r="3.2"/>
+  </g>
+
   <rect x="6" y="6" width="8" height="216" rx="4" fill="{accent}"/>
 
   <rect x="-130" y="6" width="130" height="4" fill="url(#scan{idx})">
