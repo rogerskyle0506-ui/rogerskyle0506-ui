@@ -1,6 +1,8 @@
 import html
 import json
+import math
 import os
+import random
 import shutil
 import subprocess
 import sys
@@ -11,39 +13,55 @@ from datetime import datetime, timezone
 THEMES = {
     "grunge-pink": {
         "label": "GRUNGE PINK",
-        "primary": "#ff007f",
+        "primary": "#ff006e",
         "secondary": "#00f0ff",
         "tertiary": "#39ff14",
         "bg_a": "#09090f",
         "bg_b": "#1b0819",
         "bg_c": "#07161f",
+        "video_main": "#ff006e",
+        "video_hot": "#ffd6ea",
+        "video_dim": "#6e0032",
+        "video_accent": "#ff2a85",
     },
     "cyber-cyan": {
         "label": "CYBER CYAN",
-        "primary": "#00f0ff",
-        "secondary": "#ff007f",
+        "primary": "#00e5ff",
+        "secondary": "#ff006e",
         "tertiary": "#b366ff",
         "bg_a": "#070b12",
         "bg_b": "#08202b",
         "bg_c": "#180a29",
+        "video_main": "#00e5ff",
+        "video_hot": "#d8fbff",
+        "video_dim": "#00586b",
+        "video_accent": "#38f0ff",
     },
     "toxic-green": {
         "label": "TOXIC GREEN",
         "primary": "#39ff14",
-        "secondary": "#00f0ff",
-        "tertiary": "#ff007f",
+        "secondary": "#00e5ff",
+        "tertiary": "#ff006e",
         "bg_a": "#070e08",
         "bg_b": "#0d2410",
         "bg_c": "#081c24",
+        "video_main": "#39ff14",
+        "video_hot": "#dcffd4",
+        "video_dim": "#146608",
+        "video_accent": "#76ff4d",
     },
     "overdrive-red": {
         "label": "OVERDRIVE RED",
-        "primary": "#ff2a4b",
+        "primary": "#ff1138",
         "secondary": "#ffae00",
-        "tertiary": "#00f0ff",
+        "tertiary": "#00e5ff",
         "bg_a": "#0f0709",
         "bg_b": "#29090f",
         "bg_c": "#211406",
+        "video_main": "#ff1138",
+        "video_hot": "#ffd4dc",
+        "video_dim": "#6b0718",
+        "video_accent": "#ff3b5c",
     },
 }
 
@@ -87,7 +105,7 @@ def wrap_lines(text, width, max_lines=3):
 
 def github_request(url, method="GET", payload=None):
     headers = {
-        "User-Agent": "Rabbit-Neon-Engine-V5",
+        "User-Agent": "Rabbit-Neon-Engine-V6",
         "Accept": "application/vnd.github+json",
     }
     token = os.environ.get("GITHUB_TOKEN")
@@ -504,78 +522,263 @@ def make_theme_button_svg(theme_key, theme_data, is_active):
 """
 
 
-def make_video_bg_svg(cfg, theme):
+def load_font(paths, size):
+    from PIL import ImageFont
+
+    for p in paths:
+        if os.path.exists(p):
+            try:
+                return ImageFont.truetype(p, size)
+            except Exception:
+                pass
+    return ImageFont.load_default()
+
+
+def chamfer_poly(x0, y0, x1, y1, cut):
+    return [
+        (x0 + cut, y0),
+        (x1 - cut, y0),
+        (x1, y0 + cut),
+        (x1, y1 - cut),
+        (x1 - cut, y1),
+        (x0 + cut, y1),
+        (x0, y1 - cut),
+        (x0, y0 + cut),
+    ]
+
+
+def build_industrial_backdrop(W, H, cfg, theme):
+    import numpy as np
+    from PIL import Image, ImageChops, ImageDraw, ImageFilter
+
+    c_main = hex_to_rgb(theme["video_main"])
+    c_dim = hex_to_rgb(theme["video_dim"])
     music = cfg.get("music", {})
-    title = esc(clip(music.get("title", "RABBiT ANTHEM - ORIGINAL TRACK"), 32))
-    artist = esc(clip(music.get("artist", cfg["brand_name"]), 24))
+    title = clip(music.get("title", "RABBiT ANTHEM — ORIGINAL TRACK"), 32).upper()
+    artist = clip(music.get("artist", cfg["brand_name"]), 24).upper()
 
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="800" height="160" viewBox="0 0 800 160">
-  <defs>
-    <linearGradient id="vBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="{theme['bg_a']}"/>
-      <stop offset="55%" stop-color="{theme['bg_b']}"/>
-      <stop offset="100%" stop-color="{theme['bg_c']}"/>
-    </linearGradient>
-    <linearGradient id="vBorder" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="{theme['primary']}"/>
-      <stop offset="50%" stop-color="{theme['secondary']}"/>
-      <stop offset="100%" stop-color="{theme['tertiary']}"/>
-    </linearGradient>
-  </defs>
+    rng = np.random.default_rng(777)
 
-  <rect width="800" height="160" fill="{CANVAS_BG}"/>
-  <rect x="6" y="6" width="788" height="148" rx="14" fill="url(#vBg)"/>
+    # 1. Procedural dark brushed gunmetal + concrete grit + neon atmosphere
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    arr = np.zeros((H, W, 3), dtype=np.float32)
+    arr[:, :, 0] = 7.0
+    arr[:, :, 1] = 8.0
+    arr[:, :, 2] = 11.0
 
-  <!-- Layered Neon Glow Frame -->
-  <rect x="6" y="6" width="788" height="148" rx="14" fill="none" stroke="url(#vBorder)" stroke-width="7" stroke-opacity="0.24"/>
-  <rect x="6" y="6" width="788" height="148" rx="14" fill="none" stroke="url(#vBorder)" stroke-width="2.6"/>
+    # Horizontal brushed-steel streaks + fine metallic grain
+    row_streaks = rng.normal(0.0, 3.2, (H, 1, 1)).astype(np.float32)
+    micro_grit = rng.normal(0.0, 2.4, (H, W, 1)).astype(np.float32)
+    arr += row_streaks + micro_grit
 
-  <!-- Glowing Play Disc Emblem -->
-  <circle cx="72" cy="80" r="42" fill="#120b1c" stroke="{theme['primary']}" stroke-width="7" stroke-opacity="0.25"/>
-  <circle cx="72" cy="80" r="42" fill="#120b1c" stroke="{theme['primary']}" stroke-width="3"/>
-  <circle cx="72" cy="80" r="33" fill="none" stroke="{theme['secondary']}" stroke-width="1.2" stroke-dasharray="8 6" opacity="0.75"/>
-  <polygon points="62,59 62,101 94,80" fill="{theme['tertiary']}"/>
+    # Subtle radial neon ambient bleed behind the left reactor and center analyzer
+    d_reactor = np.sqrt(((xx - 166.0) / 190.0) ** 2 + ((yy - 180.0) / 160.0) ** 2)
+    d_deck = np.sqrt(((xx - 790.0) / 480.0) ** 2 + ((yy - 245.0) / 145.0) ** 2)
+    glow_field = np.clip(1.0 - d_reactor, 0.0, 1.0) ** 2 * 0.16 + np.clip(1.0 - d_deck, 0.0, 1.0) ** 2 * 0.10
+    for ch in range(3):
+        arr[:, :, ch] += glow_field * c_main[ch]
 
-  <!-- Track Header & Crisp Non-Clipping Title -->
-  <text x="138" y="40" font-family="'DejaVu Sans Mono', monospace" font-size="13" font-weight="bold" fill="{theme['secondary']}">// RABBiT SOUND SYSTEM :: {artist}</text>
-  <text x="140" y="74" font-family="'DejaVu Sans', Arial, sans-serif" font-size="20" font-weight="bold" fill="{theme['primary']}" opacity="0.55">{title}</text>
-  <text x="138" y="72" font-family="'DejaVu Sans', Arial, sans-serif" font-size="20" font-weight="bold" fill="#ffffff">{title}</text>
+    # Subtle dark industrial micro-scanlines
+    arr[0::3, :, :] *= 0.86
 
-  <!-- Vector Play Icon + Live Audio Label -->
-  <polygon points="138,91 138,103 148,97" fill="{theme['tertiary']}"/>
-  <text x="156" y="101" font-family="'DejaVu Sans Mono', monospace" font-size="12" font-weight="bold" fill="{theme['tertiary']}">BEAT-SYNCED NEON DECK // PLAYING INSIDE PROFILE</text>
+    # Deep outer vignette so it feels gritty and heavy
+    vx = (xx - W * 0.5) / (W * 0.52)
+    vy = (yy - H * 0.5) / (H * 0.55)
+    vignette = np.clip(1.0 - 0.36 * (vx * vx + vy * vy), 0.52, 1.0)
+    arr *= vignette[:, :, None]
 
-  <!-- Sleek Progress Track Groove -->
-  <rect x="138" y="116" width="444" height="16" rx="8" fill="#07070f" stroke="{theme['primary']}" stroke-width="1.4" stroke-opacity="0.85"/>
+    base = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), mode="RGB")
+    draw = ImageDraw.Draw(base)
 
-  <!-- Inset Dark Bay for Chunky Neon Equalizer Bars -->
-  <rect x="602" y="24" width="174" height="112" rx="10" fill="#06060d" stroke="{theme['secondary']}" stroke-width="1.8"/>
-</svg>
-"""
+    # 2. Industrial micro-grid & metal scratches
+    for gx in range(28, W - 20, 36):
+        draw.line([(gx, 26), (gx, H - 26)], fill=(15, 17, 23), width=1)
+    for gy in range(34, H - 26, 36):
+        draw.line([(20, gy), (W - 20, gy)], fill=(15, 17, 23), width=1)
+
+    for _ in range(38):
+        sx = int(rng.integers(24, W - 80))
+        sy = int(rng.integers(20, H - 20))
+        slen = int(rng.integers(24, 140))
+        dy = int(rng.integers(-6, 7))
+        shade = int(rng.integers(20, 44))
+        draw.line([(sx, sy), (sx + slen, sy + dy)], fill=(shade, shade + 2, shade + 6), width=1)
+
+    # 3. Chamfered Armor Chassis Frame + Hex Bolts
+    outer = chamfer_poly(8, 8, W - 9, H - 9, 20)
+    inner = chamfer_poly(13, 13, W - 14, H - 14, 17)
+    draw.polygon(outer, outline=(46, 50, 62))
+    draw.line(outer + [outer[0]], fill=(54, 58, 72), width=2)
+    draw.line(inner + [inner[0]], fill=c_dim, width=2)
+
+    # Industrial hazard caution stripes along top & bottom steel rails
+    for stripe_x in range(44, W - 56, 22):
+        # Top rail chevrons
+        draw.polygon(
+            [
+                (stripe_x, 14),
+                (stripe_x + 10, 14),
+                (stripe_x + 4, 22),
+                (stripe_x - 6, 22),
+            ],
+            fill=(26, 28, 36),
+        )
+        # Bottom rail chevrons
+        draw.polygon(
+            [
+                (stripe_x, H - 22),
+                (stripe_x + 10, H - 22),
+                (stripe_x + 4, H - 14),
+                (stripe_x - 6, H - 14),
+            ],
+            fill=(26, 28, 36),
+        )
+
+    # Accent caution stripes near left & right brackets
+    for sx in (44, 66, 88, W - 110, W - 88, W - 66):
+        draw.polygon([(sx, 14), (sx + 10, 14), (sx + 4, 22), (sx - 6, 22)], fill=c_dim)
+        draw.polygon([(sx, H - 22), (sx + 10, H - 22), (sx + 4, H - 14), (sx - 6, H - 14)], fill=c_dim)
+
+    # Corner armor hex bolts
+    for bx, by in [(30, 34), (W - 31, 34), (30, H - 35), (W - 31, H - 35), (314, 34), (314, H - 35)]:
+        draw.ellipse((bx - 6, by - 6, bx + 6, by + 6), fill=(18, 20, 27), outline=(66, 72, 88), width=1)
+        draw.line([(bx - 3, by - 3), (bx + 3, by + 3)], fill=(95, 102, 120), width=1)
+
+    # Vertical armor divider between Reactor Bay and Main Deck
+    draw.line([(314, 46), (314, H - 46)], fill=(38, 42, 54), width=2)
+    draw.line([(317, 56), (317, H - 56)], fill=c_dim, width=1)
+
+    # 4. Left Cyber-Rabbit Reactor Housing (dark recessed chamber)
+    draw.ellipse((46, 60, 286, 300), fill=(5, 6, 9), outline=(42, 46, 58), width=2)
+    draw.ellipse((54, 68, 278, 292), outline=c_dim, width=1)
+
+    # Tactical crosshair tick marks around reactor ring
+    for deg in range(0, 360, 15):
+        rad = math.radians(deg)
+        r0 = 114 if deg % 45 == 0 else 117
+        r1 = 123
+        x0 = 166 + math.cos(rad) * r0
+        y0 = 180 + math.sin(rad) * r0
+        x1 = 166 + math.cos(rad) * r1
+        y1 = 180 + math.sin(rad) * r1
+        col = c_main if deg % 90 == 0 else (58, 62, 76)
+        draw.line([(x0, y0), (x1, y1)], fill=col, width=2 if deg % 90 == 0 else 1)
+
+    # Aggressive Punk Cyber-Rabbit Armor Mask (dark gunmetal plate + hard neon edges)
+    ear_l = [(145, 152), (120, 82), (138, 76), (146, 96), (151, 88), (160, 145)]
+    ear_r = [(172, 145), (186, 82), (206, 78), (214, 108), (196, 102), (187, 152)]
+    skull = [
+        (124, 168),
+        (143, 146),
+        (189, 146),
+        (208, 168),
+        (200, 206),
+        (182, 232),
+        (150, 232),
+        (132, 206),
+    ]
+    jaw_inner = [(146, 206), (186, 206), (178, 226), (154, 226)]
+
+    draw.polygon(ear_l, fill=(14, 15, 22), outline=(92, 98, 118))
+    draw.polygon(ear_r, fill=(14, 15, 22), outline=(92, 98, 118))
+    draw.polygon(skull, fill=(16, 17, 25), outline=(105, 112, 134))
+    draw.polygon(jaw_inner, fill=(8, 9, 14), outline=(58, 62, 78))
+
+    # Sharp metallic brow scar & respirator grill vents
+    draw.line([(132, 165), (166, 176), (200, 165)], fill=(70, 76, 94), width=2)
+    for vx in (156, 166, 176):
+        draw.line([(vx, 210), (vx, 223)], fill=(86, 92, 112), width=2)
+    draw.polygon([(161, 194), (171, 194), (166, 202)], fill=c_main)
+
+    # Static glowing neon outline baked onto mask edges
+    static_neon = Image.new("RGB", (W, H), (0, 0, 0))
+    sn = ImageDraw.Draw(static_neon)
+    sn.line(ear_l + [ear_l[0]], fill=c_main, width=2)
+    sn.line(ear_r + [ear_r[0]], fill=c_main, width=2)
+    sn.line(skull + [skull[0]], fill=c_main, width=2)
+    sn.line(outer + [outer[0]], fill=c_dim, width=2)
+
+    # 5. Recessed Pitch-Black OLED Bays (Oscilloscope + 44-Band Spectrum + Peak Meter)
+    osc_poly = chamfer_poly(334, 118, 1252, 188, 10)
+    spec_poly = chamfer_poly(334, 196, 1252, 306, 10)
+    db_poly = chamfer_poly(1078, 62, 1252, 110, 8)
+
+    draw.polygon(osc_poly, fill=(3, 4, 6), outline=(48, 52, 66))
+    draw.line(osc_poly + [osc_poly[0]], fill=(58, 62, 78), width=2)
+    draw.line([(342, 153), (1244, 153)], fill=(18, 20, 28), width=1)
+    for tx in range(360, 1240, 44):
+        draw.line([(tx, 149), (tx, 157)], fill=(26, 29, 40), width=1)
+
+    draw.polygon(spec_poly, fill=(3, 4, 6), outline=(48, 52, 66))
+    draw.line(spec_poly + [spec_poly[0]], fill=(58, 62, 78), width=2)
+    draw.line([(342, 282), (1244, 282)], fill=(38, 42, 56), width=1)
+
+    draw.polygon(db_poly, fill=(4, 5, 8), outline=(54, 58, 72))
+    draw.line(db_poly + [db_poly[0]], fill=c_dim, width=2)
+
+    # Progress rail groove at bottom
+    draw.rectangle((514, 315, 1252, 326), fill=(4, 5, 8), outline=(46, 50, 64), width=1)
+
+    # 6. Sharp Industrial Typography
+    bold_paths = [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+    ]
+    mono_paths = [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationMono-Bold.ttf",
+    ]
+    f_title = load_font(bold_paths, 34)
+    f_sub = load_font(mono_paths, 13)
+    f_tiny = load_font(mono_paths, 11)
+
+    draw.text((336, 36), f"// RABBiT_AUDIO_CORE :: {artist}", font=f_sub, fill=(142, 150, 174))
+    draw.text((1250, 36), "RAW_SIGNAL // 44.1KHZ // OVERDRIVE", font=f_sub, fill=(102, 110, 132), anchor="ra")
+    draw.text((166, 309), "REACTOR // LIVE", font=f_tiny, fill=(120, 128, 152), anchor="ma")
+
+    # Chromatic-glitched industrial title
+    draw.text((339, 69), title, font=f_title, fill=c_main)
+    draw.text((334, 67), title, font=f_title, fill=(242, 245, 252))
+    sn.text((336, 68), title, font=f_title, fill=c_dim)
+
+    # Bake static neon bloom onto the brushed steel backdrop
+    s_glow = static_neon.resize((320, 90), getattr(Image, "Resampling", Image).BILINEAR).filter(
+        ImageFilter.GaussianBlur(radius=4)
+    ).resize((W, H), getattr(Image, "Resampling", Image).BILINEAR)
+    base = ImageChops.add(base, s_glow)
+    base = ImageChops.add(base, static_neon)
+    return base
 
 
 def render_deck_video():
     import numpy as np
-    from PIL import Image, ImageDraw
+    from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
-    mp3_path = "theme.mp3"
-    bg_path = "assets/video_bg.png"
-    colors_path = "assets/video_colors.txt"
+    with open("profile_config.json", "r", encoding="utf-8") as f:
+        cfg = json.load(f)
+
+    username = cfg["username"]
+    state = load_state(cfg.get("default_theme", "grunge-pink"), username)
+    active_key = state["active_theme"]
+    theme = THEMES[active_key]
+
+    mp3_path = cfg.get("music", {}).get("mp3_file", "theme.mp3")
     out_path = "assets/profile_track.mp4"
 
-    if not os.path.exists(mp3_path) or not os.path.exists(bg_path):
-        print("Missing theme.mp3 or assets/video_bg.png; skipping video render.")
+    if not os.path.exists(mp3_path):
+        print(f"Missing {mp3_path}; skipping video render.")
         return
 
-    with open(colors_path, "r", encoding="utf-8") as f:
-        parts = f.read().strip().split("|")
-    c_primary = hex_to_rgb(parts[0] if len(parts) > 0 else "#ff007f")
-    c_secondary = hex_to_rgb(parts[1] if len(parts) > 1 else "#00f0ff")
-    c_tertiary = hex_to_rgb(parts[2] if len(parts) > 2 else "#39ff14")
-    bar_palette = [c_primary, c_secondary, c_tertiary]
-
+    W, H = 1280, 360
+    fps = 20
     sr = 22050
-    fps = 15
+
+    c_main = hex_to_rgb(theme["video_main"])
+    c_hot = hex_to_rgb(theme["video_hot"])
+    c_dim = hex_to_rgb(theme["video_dim"])
+    c_acc = hex_to_rgb(theme["video_accent"])
+
+    # Decode full audio to float32 PCM
     decode = subprocess.run(
         [
             "ffmpeg",
@@ -596,36 +799,55 @@ def render_deck_video():
     )
     samples = np.frombuffer(decode.stdout, dtype=np.float32)
     n_samples = len(samples)
-    duration = n_samples / float(sr)
+    duration = max(1.0, n_samples / float(sr))
     n_frames = max(1, int(duration * fps))
 
-    win_size = 1024
+    # 44-band logarithmic FFT spectrum analysis + frame RMS
+    n_bands = 44
+    win_size = 2048
     window = np.hanning(win_size).astype(np.float32)
-    freqs = np.fft.rfftfreq(win_size, 1.0 / sr)
-    band_edges = [40, 100, 210, 420, 820, 1600, 3200, 5800, 9600]
-    band_masks = [
-        (freqs >= band_edges[b]) & (freqs < band_edges[b + 1]) for b in range(8)
-    ]
+    bin_edges = np.geomspace(3, win_size // 2 - 2, n_bands + 1)
+    band_slices = []
+    for b in range(n_bands):
+        lo = int(bin_edges[b])
+        hi = max(lo + 1, int(bin_edges[b + 1]))
+        band_slices.append((lo, min(hi, win_size // 2)))
 
-    raw_levels = np.zeros((n_frames, 8), dtype=np.float32)
+    raw_levels = np.zeros((n_frames, n_bands), dtype=np.float32)
+    frame_rms = np.zeros(n_frames, dtype=np.float32)
+
     for i in range(n_frames):
         center = int((i / float(fps)) * sr)
         start = max(0, center - win_size // 2)
         chunk = samples[start : start + win_size]
         if len(chunk) < win_size:
             chunk = np.pad(chunk, (0, win_size - len(chunk)))
+        frame_rms[i] = float(np.sqrt(np.mean(chunk * chunk) + 1e-10))
         mag = np.abs(np.fft.rfft(chunk * window))
-        for b in range(8):
-            vals = mag[band_masks[b]]
-            raw_levels[i, b] = float(np.mean(vals)) if len(vals) else 0.0
+        for b, (lo, hi) in enumerate(band_slices):
+            raw_levels[i, b] = float(np.mean(mag[lo:hi]))
 
-    # Normalize each band by its 94th percentile so all 8 neon bars dance evenly
-    for b in range(8):
-        p94 = float(np.percentile(raw_levels[:, b], 94))
-        scale = p94 if p94 > 1e-6 else 1.0
-        raw_levels[:, b] = np.clip((raw_levels[:, b] / scale) ** 0.85, 0.0, 1.0)
+    for b in range(n_bands):
+        p95 = float(np.percentile(raw_levels[:, b], 95))
+        scale = p95 if p95 > 1e-6 else 1.0
+        raw_levels[:, b] = np.clip((raw_levels[:, b] / scale) ** 0.82, 0.0, 1.0)
 
-    base_img = Image.open(bg_path).convert("RGB")
+    # Auto-calculate max crisp bitrate that guarantees total MP4 stays ~8.4 MB (<10 MB GitHub cap)
+    audio_kbps = 112
+    target_mb = 8.4
+    video_kbps = int(max(150, min(900, (target_mb * 8192.0 / duration) - audio_kbps)))
+    maxrate_kbps = int(video_kbps * 1.35)
+    bufsize_kbps = int(video_kbps * 2.5)
+    print(f"Encoding {W}x{H} @ {fps}fps ({duration:.1f}s) -> video {video_kbps}k + audio {audio_kbps}k")
+
+    base_img = build_industrial_backdrop(W, H, cfg, theme)
+    mono_paths = [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationMono-Bold.ttf",
+    ]
+    f_hud = load_font(mono_paths, 14)
+    f_db = load_font(mono_paths, 16)
+    resample_bilinear = getattr(Image, "Resampling", Image).BILINEAR
 
     enc = subprocess.Popen(
         [
@@ -640,7 +862,7 @@ def render_deck_video():
             "-pix_fmt",
             "rgb24",
             "-s",
-            "800x160",
+            f"{W}x{H}",
             "-r",
             str(fps),
             "-i",
@@ -655,18 +877,18 @@ def render_deck_video():
             "libx264",
             "-preset",
             "medium",
-            "-crf",
-            "23",
+            "-b:v",
+            f"{video_kbps}k",
             "-maxrate",
-            "260k",
+            f"{maxrate_kbps}k",
             "-bufsize",
-            "520k",
+            f"{bufsize_kbps}k",
             "-pix_fmt",
             "yuv420p",
             "-c:a",
             "aac",
             "-b:a",
-            "128k",
+            f"{audio_kbps}k",
             "-movflags",
             "+faststart",
             "-shortest",
@@ -675,74 +897,172 @@ def render_deck_video():
         stdin=subprocess.PIPE,
     )
 
-    smooth = np.full(8, 0.12, dtype=np.float32)
-    peaks = np.full(8, 0.12, dtype=np.float32)
-    y_bottom = 126
-    max_h = 88
+    smooth = np.full(n_bands, 0.06, dtype=np.float32)
+    peaks = np.full(n_bands, 0.06, dtype=np.float32)
+    sparks = []
+    prng = random.Random(1337)
+    prev_bass = 0.0
+    total_m, total_s = divmod(duration, 60.0)
+    total_str = f"{int(total_m):02d}:{total_s:04.1f}"
+
+    eye_l = [(137, 171), (160, 179), (156, 188), (139, 182)]
+    eye_r = [(195, 171), (172, 179), (176, 188), (193, 182)]
 
     for i in range(n_frames):
         target = raw_levels[i]
-        for b in range(8):
+        for b in range(n_bands):
             if target[b] >= smooth[b]:
-                smooth[b] = 0.72 * target[b] + 0.28 * smooth[b]
+                smooth[b] = 0.74 * target[b] + 0.26 * smooth[b]
             else:
-                smooth[b] = max(0.10, smooth[b] * 0.78)
+                smooth[b] = max(0.04, smooth[b] * 0.76)
             if smooth[b] >= peaks[b]:
                 peaks[b] = smooth[b]
             else:
-                peaks[b] = max(smooth[b], peaks[b] - 0.032)
+                peaks[b] = max(smooth[b], peaks[b] - 0.026)
 
-        frame = base_img.copy()
-        draw = ImageDraw.Draw(frame)
+        bass = float(np.mean(smooth[0:5]))
+        bass_jump = bass - prev_bass
+        prev_bass = bass
 
-        # Bass-pulsing neon ring around the left play disc
-        bass = float((smooth[0] + smooth[1]) * 0.5)
-        if bass > 0.35:
-            pulse_r = 44 + int(bass * 5)
-            draw.ellipse(
-                (72 - pulse_r, 80 - pulse_r, 72 + pulse_r, 80 + pulse_r),
-                outline=c_tertiary,
-                width=2,
-            )
+        neon = Image.new("RGB", (W, H), (0, 0, 0))
+        nd = ImageDraw.Draw(neon)
 
-        # 8 chunky glowing neon equalizer bars with floating peak caps
-        for b in range(8):
-            bx = 615 + b * 19
-            col = bar_palette[b % 3]
-            # Unlit dark LED bay slot
-            draw.rounded_rectangle(
-                (bx, 38, bx + 13, y_bottom), radius=3, fill=(20, 20, 36)
-            )
-            # Lit neon bar
-            bh = max(8, int(smooth[b] * max_h))
-            draw.rounded_rectangle(
-                (bx, y_bottom - bh, bx + 13, y_bottom), radius=3, fill=col
-            )
-            # Floating bright peak cap
-            py1 = min(y_bottom, max(40, y_bottom - int(peaks[b] * max_h)))
-            draw.rounded_rectangle(
-                (bx, py1 - 4, bx + 13, py1), radius=2, fill=(255, 255, 255)
-            )
+        # 1. Spinning tactical neon arcs + bass-reactive cyber-rabbit eyes
+        rot1 = (i * 2.4) % 360
+        rot2 = (-i * 1.7) % 360
+        ring_w = 4 if bass > 0.58 else 2
+        nd.arc((56, 70, 276, 290), start=rot1, end=rot1 + 78, fill=c_main, width=ring_w)
+        nd.arc((56, 70, 276, 290), start=rot1 + 180, end=rot1 + 258, fill=c_main, width=ring_w)
+        nd.arc((68, 82, 264, 278), start=rot2, end=rot2 + 54, fill=c_acc, width=2)
+        nd.arc((68, 82, 264, 278), start=rot2 + 180, end=rot2 + 234, fill=c_acc, width=2)
 
-        # Smooth real-time neon progress bar
-        progress = i / float(max(1, n_frames - 1))
-        prog_w = max(10, int(progress * 436))
-        tip_x1 = min(578, 142 + prog_w)
-        tip_x0 = max(142, tip_x1 - 10)
-        draw.rounded_rectangle(
-            (142, 120, tip_x1, 128), radius=4, fill=c_primary
+        eye_col = (255, 255, 255) if bass > 0.52 else c_hot
+        nd.polygon(eye_l, fill=eye_col, outline=c_main)
+        nd.polygon(eye_r, fill=eye_col, outline=c_main)
+        if bass > 0.62:
+            # High-voltage eye flare streak on hard bass
+            nd.line([(126, 179), (206, 179)], fill=c_main, width=2)
+
+        # 2. Live High-Voltage Laser Oscilloscope Waveform (raw audio samples)
+        center_s = int((i / float(fps)) * sr)
+        w_start = max(0, center_s - 256)
+        w_chunk = samples[w_start : w_start + 512]
+        if len(w_chunk) < 512:
+            w_chunk = np.pad(w_chunk, (0, 512 - len(w_chunk)))
+        w_sub = w_chunk[::4]  # 128 sharp trace points
+        amp_norm = max(0.06, float(np.max(np.abs(w_sub))))
+        gain = min(1.0, frame_rms[i] * 5.2) * 27.0
+        pts = []
+        for idx_p in range(128):
+            px = 344 + idx_p * 7.05
+            py = 153.0 - (float(w_sub[idx_p]) / amp_norm) * gain
+            py = max(124.0, min(182.0, py))
+            pts.append((px, py))
+        nd.line(pts, fill=c_main, width=3)
+        nd.line(pts, fill=c_hot, width=1)
+
+        # 3. 44-Band Rack-Mount Industrial LED Spectrum Analyzer + Wet-Floor Reflection
+        for b in range(n_bands):
+            bx = 353 + b * 20
+            lvl = float(smooth[b])
+            bh = max(4, int(lvl * 76))
+            y_top = 280 - bh
+
+            # Main neon blade
+            nd.rectangle((bx, y_top, bx + 13, 280), fill=c_main)
+            if lvl > 0.55:
+                hot_h = max(4, int((lvl - 0.45) * 42))
+                nd.rectangle((bx + 2, y_top, bx + 11, min(280, y_top + hot_h)), fill=c_hot)
+
+            # Floating white-hot peak needle
+            pk_y = max(202, 280 - int(float(peaks[b]) * 76))
+            nd.rectangle((bx, pk_y - 2, bx + 13, pk_y), fill=(255, 255, 255))
+
+            # Dim reflection on dark wet steel floor below y=284
+            ref_h = max(2, int(bh * 0.24))
+            nd.rectangle((bx, 284, bx + 13, min(302, 284 + ref_h)), fill=c_dim)
+
+            # Spawn hot welding sparks on strong energy peaks
+            if lvl > 0.78 and prng.random() < 0.14 and len(sparks) < 36:
+                sparks.append(
+                    [
+                        float(bx + 6),
+                        float(y_top - 2),
+                        prng.uniform(-1.6, 1.6),
+                        prng.uniform(-4.2, -1.6),
+                        prng.randint(8, 16),
+                    ]
+                )
+
+        # Slice blades into precision rack-mount LED segments (fast full-width slits)
+        for slit_y in range(206, 280, 6):
+            nd.line([(342, slit_y), (1244, slit_y)], fill=(0, 0, 0), width=2)
+
+        # Update & draw flying sparks
+        next_sparks = []
+        for sp in sparks:
+            sp[0] += sp[2]
+            sp[1] += sp[3]
+            sp[3] += 0.24
+            sp[4] -= 1
+            if sp[4] > 0 and 338 < sp[0] < 1248 and 198 < sp[1] < 280:
+                col_s = (255, 255, 255) if sp[4] > 6 else c_main
+                nd.rectangle((sp[0] - 1, sp[1] - 1, sp[0] + 1, sp[1] + 1), fill=col_s)
+                next_sparks.append(sp)
+        sparks = next_sparks
+
+        # 4. Live Peak dB Meter Box (top-right)
+        db_val = max(-48.0, min(0.0, 20.0 * math.log10(frame_rms[i] + 1e-6) + 6.0))
+        nd.text((1242, 68), f"{db_val:+.1f} dB", font=f_db, fill=c_hot if db_val > -4.0 else c_main, anchor="ra")
+        meter_fill = int(max(0.0, min(1.0, (db_val + 42.0) / 42.0)) * 156)
+        if meter_fill > 2:
+            nd.rectangle((1088, 93, 1088 + meter_fill, 101), fill=c_main)
+            if meter_fill > 125:
+                nd.rectangle((1088 + 125, 93, 1088 + meter_fill, 101), fill=(255, 255, 255))
+
+        # 5. Live Precision Timecode + Segmented Laser Progress Rail
+        cur_sec = i / float(fps)
+        cm, cs = divmod(cur_sec, 60.0)
+        nd.text((336, 312), f"{int(cm):02d}:{cs:04.1f} / {total_str}", font=f_hud, fill=c_hot)
+
+        prog = i / float(max(1, n_frames - 1))
+        px_end = 516 + max(6, int(prog * 734))
+        nd.rectangle((516, 317, px_end, 324), fill=c_main)
+        nd.rectangle((max(516, px_end - 8), 316, px_end, 325), fill=(255, 255, 255))
+
+        # 6. Multi-Pass True Optical Neon Bloom (C-speed Pillow compositing)
+        glow_wide = (
+            neon.resize((320, 90), resample_bilinear)
+            .filter(ImageFilter.GaussianBlur(radius=4))
+            .resize((W, H), resample_bilinear)
         )
-        draw.rounded_rectangle(
-            (tip_x0, 119, tip_x1, 129), radius=4, fill=c_tertiary
+        glow_tight = (
+            neon.resize((640, 180), resample_bilinear)
+            .filter(ImageFilter.GaussianBlur(radius=2))
+            .resize((W, H), resample_bilinear)
         )
+
+        frame = ImageChops.add(base_img, glow_wide)
+        frame = ImageChops.add(frame, glow_tight)
+        frame = ImageChops.add(frame, neon)
+
+        # 7. Punk/Industrial Horizontal Glitch Tear on Hard Bass Drops
+        if bass_jump > 0.14 and bass > 0.62:
+            for _ in range(2):
+                gy = prng.randint(52, H - 72)
+                gh = prng.randint(10, 20)
+                shift = prng.choice([-16, -12, 12, 16])
+                strip = frame.crop((0, gy, W, gy + gh))
+                frame.paste(strip, (shift, gy))
 
         enc.stdin.write(frame.tobytes())
 
     enc.stdin.close()
     rc = enc.wait()
     if rc != 0:
-        raise RuntimeError(f"ffmpeg video encode failed with exit code {rc}")
-    print(f"Rendered crisp Neon Deck video: {out_path} ({n_frames} frames)")
+        raise RuntimeError(f"ffmpeg encode failed with exit code {rc}")
+    size_mb = os.path.getsize(out_path) / (1024.0 * 1024.0)
+    print(f"Rendered Industrial Cyber-Rabbit Deck: {out_path} ({size_mb:.2f} MB, {n_frames} frames)")
 
 
 def make_music_deck_svg(cfg, theme, has_mp3):
@@ -968,34 +1288,32 @@ def build_music_player_page(cfg, theme):
     }}
     .deck {{
       width: 100%;
-      max-width: 740px;
-      background: #0b0b14;
-      border: 2px solid {theme['primary']};
-      border-radius: 18px;
+      max-width: 780px;
+      background: #07070c;
+      border: 2px solid {theme['video_main']};
       padding: 28px;
-      box-shadow: 0 0 35px {theme['primary']}55;
+      box-shadow: 0 0 40px {theme['video_main']}55;
       text-align: center;
     }}
     .tag {{
       font-family: Consolas, monospace;
-      color: {theme['secondary']};
+      color: #9aa2b8;
       font-weight: bold;
       letter-spacing: 2px;
-      font-size: 14px;
+      font-size: 13px;
       margin-bottom: 10px;
     }}
     h1 {{
       font-size: 32px;
       font-weight: 900;
-      text-shadow: 0 0 14px {theme['primary']};
+      text-shadow: 0 0 18px {theme['video_main']};
       margin-bottom: 18px;
     }}
     canvas {{
       width: 100%;
-      height: 180px;
-      background: #06060b;
-      border: 1px solid {theme['secondary']}88;
-      border-radius: 12px;
+      height: 200px;
+      background: #030306;
+      border: 1px solid {theme['video_main']}88;
       margin-bottom: 20px;
       display: block;
     }}
@@ -1003,29 +1321,28 @@ def build_music_player_page(cfg, theme):
     .btn {{
       display: inline-block;
       padding: 12px 24px;
-      border-radius: 10px;
-      background: #140e1f;
-      border: 2px solid {theme['tertiary']};
-      color: {theme['tertiary']};
+      background: #100b14;
+      border: 2px solid {theme['video_main']};
+      color: #ffffff;
       text-decoration: none;
       font-family: Consolas, monospace;
       font-weight: bold;
-      font-size: 15px;
+      font-size: 14px;
       cursor: pointer;
       margin: 6px;
     }}
-    .btn:hover {{ background: {theme['tertiary']}; color: #050509; }}
+    .btn:hover {{ background: {theme['video_main']}; color: #050509; }}
   </style>
 </head>
 <body>
   <div class="deck">
-    <div class="tag">⚡ RABBiT SOUND SYSTEM // LIVE VISUALIZER</div>
+    <div class="tag">// RABBiT_AUDIO_CORE :: INDUSTRIAL VISUALIZER</div>
     <h1>{title}</h1>
-    <canvas id="viz" width="680" height="180"></canvas>
+    <canvas id="viz" width="720" height="200"></canvas>
     <audio id="player" controls autoplay loop src="./{esc(mp3_name)}"></audio>
     <div>
-      <button class="btn" onclick="startAudio()">▶ PLAY / BOOST VISUALIZER</button>
-      <a class="btn" href="https://github.com/{esc(username)}">⬅ BACK TO GITHUB PROFILE</a>
+      <button class="btn" onclick="startAudio()">▶ ENGAGE OVERDRIVE</button>
+      <a class="btn" href="https://github.com/{esc(username)}">⬅ RETURN TO PROFILE</a>
     </div>
   </div>
   <script>
@@ -1056,17 +1373,21 @@ def build_music_player_page(cfg, theme):
     function draw() {{
       requestAnimationFrame(draw);
       analyser.getByteFrequencyData(dataArray);
-      ctx.fillStyle = '#06060b';
+      ctx.fillStyle = '#030306';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       const barW = (canvas.width / dataArray.length) * 1.6;
       let x = 0;
-      const colors = ['{theme["primary"]}', '{theme["secondary"]}', '{theme["tertiary"]}'];
       for (let i = 0; i < dataArray.length; i++) {{
-        const h = (dataArray[i] / 255) * (canvas.height - 16);
-        ctx.fillStyle = colors[i % 3];
+        const h = (dataArray[i] / 255) * (canvas.height - 20);
+        ctx.shadowColor = '{theme["video_main"]}';
+        ctx.shadowBlur = 12;
+        ctx.fillStyle = '{theme["video_main"]}';
         ctx.fillRect(x, canvas.height - h, barW - 3, h);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(x, canvas.height - h - 3, barW - 3, 2);
         x += barW;
       }}
+      ctx.shadowBlur = 0;
     }}
   </script>
 </body>
@@ -1133,7 +1454,8 @@ def main():
 
     os.makedirs("assets", exist_ok=True)
     live = get_live_data(username)
-    mp3_file = cfg.get("music", {}).get("mp3_file", "theme.mp3")
+    music = cfg.get("music", {})
+    mp3_file = music.get("mp3_file", "theme.mp3")
     has_mp3 = os.path.exists(mp3_file)
 
     with open("assets/banner.svg", "w", encoding="utf-8") as f:
@@ -1152,11 +1474,10 @@ def main():
             )
         )
 
-    with open("assets/video_bg.svg", "w", encoding="utf-8") as f:
-        f.write(make_video_bg_svg(cfg, theme))
-
-    with open("assets/video_colors.txt", "w", encoding="utf-8") as f:
-        f.write(f"{theme['primary']}|{theme['secondary']}|{theme['tertiary']}|v5")
+    with open("assets/video_sig.txt", "w", encoding="utf-8") as f:
+        f.write(
+            f"v6-industrial|{active_key}|{music.get('title', '')}|{music.get('artist', '')}"
+        )
 
     with open("assets/music_deck.svg", "w", encoding="utf-8") as f:
         f.write(make_music_deck_svg(cfg, theme, has_mp3))
@@ -1186,7 +1507,7 @@ def main():
     with open("README.md", "w", encoding="utf-8") as f:
         f.write(build_readme(cfg, card_urls))
 
-    print(f"Rabbit Neon Engine v5 complete. Active theme: {active_key}")
+    print(f"Rabbit Neon Engine v6 complete. Active theme: {active_key}")
 
 
 if __name__ == "__main__":
