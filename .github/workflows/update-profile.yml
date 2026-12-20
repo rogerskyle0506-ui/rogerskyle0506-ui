@@ -1,0 +1,43 @@
+name: Rabbit Neon Profile Engine
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "profile_config.json"
+      - "build_profile.py"
+      - ".github/workflows/update-profile.yml"
+  issues:
+    types: [opened]
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  build-neon-profile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run Rabbit Neon Engine
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python build_profile.py
+
+      - name: Push live moving profile
+        run: |
+          git config user.name "Rabbit Neon Bot"
+          git config user.email "actions@github.com"
+          git add assets/ README.md state.json
+          git diff --staged --quiet || git commit -m "⚡ Live update: Grunge Rabbit Neon profile"
+          git push
