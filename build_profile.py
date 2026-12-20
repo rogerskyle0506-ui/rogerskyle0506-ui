@@ -107,7 +107,7 @@ def wrap_lines(text, width, max_lines=3):
 
 def github_request(url, method="GET", payload=None):
     headers = {
-        "User-Agent": "Rabbit-Neon-Engine-V9",
+        "User-Agent": "Rabbit-Neon-Engine-V10",
         "Accept": "application/vnd.github+json",
     }
     token = os.environ.get("GITHUB_TOKEN")
@@ -524,6 +524,10 @@ def make_theme_button_svg(theme_key, theme_data, is_active):
 """
 
 
+def _norm_key(name):
+    return "".join(ch for ch in os.path.splitext(name.lower())[0] if ch.isalnum())
+
+
 def find_asset_file(filename):
     if not filename:
         return None
@@ -532,19 +536,32 @@ def find_asset_file(filename):
         return direct
     if os.path.isfile(filename):
         return filename
-    if not os.path.isdir("assets"):
-        return None
 
     target_low = os.path.basename(filename).lower()
     target_stem = os.path.splitext(target_low)[0]
-    for fname in sorted(os.listdir("assets")):
-        low = fname.lower()
-        if low == target_low:
-            return os.path.join("assets", fname)
-    for fname in sorted(os.listdir("assets")):
-        stem, ext = os.path.splitext(fname.lower())
-        if stem == target_stem and ext in (".jpg", ".jpeg", ".png", ".webp"):
-            return os.path.join("assets", fname)
+    target_norm = _norm_key(target_low)
+
+    for folder in ("assets", "."):
+        if not os.path.isdir(folder):
+            continue
+        entries = sorted(os.listdir(folder))
+        for fname in entries:
+            full = os.path.join(folder, fname)
+            if not os.path.isfile(full):
+                continue
+            if fname.lower() == target_low:
+                return full
+        for fname in entries:
+            full = os.path.join(folder, fname)
+            if not os.path.isfile(full):
+                continue
+            stem, ext = os.path.splitext(fname.lower())
+            if ext in (".jpg", ".jpeg", ".png", ".webp", "") and (
+                stem == target_stem or _norm_key(fname) == target_norm
+            ):
+                if ext == "" and fname.lower() in ("readme", "license"):
+                    continue
+                return full
     return None
 
 
@@ -895,14 +912,39 @@ def find_operator_assets():
     return portrait, overlay
 
 
+def _is_valid_image_file(path):
+    if not path or not os.path.isfile(path):
+        return False
+    low = os.path.basename(path).lower()
+    if low.endswith((".svg", ".py", ".json", ".yml", ".yaml", ".md", ".txt", ".mp3", ".mp4", ".html")):
+        return False
+    try:
+        from PIL import Image
+
+        with Image.open(path) as im:
+            im.verify()
+        return True
+    except Exception:
+        return False
+
+
 def find_footer_image(cfg):
     explicit = (cfg.get("footer_image") or "").strip()
     if explicit:
         found = find_asset_file(explicit)
-        if found:
+        if _is_valid_image_file(found):
             return found
 
+    # Priority exact & normalized matches for "rabbit message" and related names
     for candidate in (
+        "rabbit message.jpg",
+        "rabbit message.png",
+        "rabbit message.jpeg",
+        "rabbit message.webp",
+        "rabbit message",
+        "rabbit_message.jpg",
+        "rabbit_message.png",
+        "rabbit-message.jpg",
         "footer_rabbit.jpg",
         "rabbit_footer.jpg",
         "contact_rabbit.jpg",
@@ -911,19 +953,28 @@ def find_footer_image(cfg):
         "7685.jpg",
     ):
         found = find_asset_file(candidate)
-        if found:
+        if _is_valid_image_file(found):
             return found
 
-    if os.path.isdir("assets"):
-        for fname in sorted(os.listdir("assets")):
-            low = fname.lower()
-            full = os.path.join("assets", fname)
-            if not os.path.isfile(full):
-                continue
-            if low.endswith((".jpg", ".jpeg", ".png", ".webp")) and any(
-                k in low for k in ("footer", "contact", "message", "signal", "bunker")
-            ):
+    # Smart fallback scan across assets/ first, then repo root
+    for folder in ("assets", "."):
+        if not os.path.isdir(folder):
+            continue
+        entries = sorted(os.listdir(folder))
+        # Pass 1: any image containing both "rabbit" and "message"
+        for fname in entries:
+            full = os.path.join(folder, fname)
+            norm = _norm_key(fname)
+            if "rabbit" in norm and "message" in norm and _is_valid_image_file(full):
                 return full
+        # Pass 2: any image containing message/footer/contact/signal/bunker
+        for fname in entries:
+            full = os.path.join(folder, fname)
+            norm = _norm_key(fname)
+            if any(k in norm for k in ("message", "footer", "contact", "signal", "bunker")):
+                if _is_valid_image_file(full):
+                    return full
+
     return None
 
 
@@ -949,7 +1000,6 @@ def prepare_footer_layers(img_path, theme):
     bg += rng.normal(0.0, 2.8, (H, 1, 1)).astype(np.float32)
     bg += rng.normal(0.0, 2.0, (H, W, 1)).astype(np.float32)
 
-    # Subtle ambient neon bleed behind left comms bay
     d_left = np.sqrt(((xx - 280.0) / 420.0) ** 2 + ((yy - 320.0) / 310.0) ** 2)
     bg += (np.clip(1.0 - d_left, 0.0, 1.0) ** 2.2 * 0.13)[:, :, None] * c_main[None, None, :]
 
@@ -957,15 +1007,12 @@ def prepare_footer_layers(img_path, theme):
     src = Image.open(img_path).convert("RGB")
     sw, sh = src.size
 
-    # Slight 5% trim from very top/bottom so neon sign + glasses + cigarette + shirt fill cleanly
     crop_top = int(sh * 0.02)
     crop_bot = int(sh * 0.96)
     src_crop = src.crop((0, crop_top, sw, max(crop_top + 10, crop_bot)))
     cw, ch = src_crop.size
 
-    # Fit exact height H=648 while preserving full aspect ratio (zero squishing)
     scale_w = int(round(cw * (H / float(ch))))
-    # Keep photo width comfortably anchored on the right (around 500-680px at 2x)
     scale_w = min(scale_w, 720)
     portrait_hi = src_crop.resize((scale_w, H), resample)
     portrait_hi = ImageEnhance.Contrast(portrait_hi).enhance(1.07)
@@ -980,21 +1027,17 @@ def prepare_footer_layers(img_path, theme):
     t = np.linspace(0.0, 1.0, fade_px, dtype=np.float32)
     blend[:, :fade_px] = 0.5 * (1.0 - np.cos(np.pi * t))[None, :]
 
-    # Subtle bottom/top edge darkening inside the portrait
     yn = yy / float(H)
     edge_v = np.where(yn > 0.86, 1.0 - ((yn - 0.86) / 0.14) * 0.42, 1.0)
     edge_v *= np.where(yn < 0.07, 0.82 + (yn / 0.07) * 0.18, 1.0)
     p_arr *= edge_v[:, :scale_w, None]
 
-    # Composite portrait onto brushed steel canvas
     region = bg[:, x_start:W, :]
     bg[:, x_start:W, :] = region * (1.0 - blend[:, :, None]) + p_arr * blend[:, :, None]
 
-    # Subtle secondary rim wash near seam
     seam_dist = np.abs(xx - (x_start + fade_px * 0.45)) / 140.0
     bg += (np.clip(1.0 - seam_dist, 0.0, 1.0) ** 2.4 * 0.08)[:, :, None] * c_sec[None, None, :]
 
-    # Ultra-fine industrial scanlines (keeps 8K sharpness intact)
     bg[0::3, :, :] *= 0.94
 
     base_img = Image.fromarray(np.clip(bg, 0, 255).astype(np.uint8), mode="RGB")
@@ -1011,17 +1054,13 @@ def prepare_footer_layers(img_path, theme):
     chroma = max_c - min_c
     luma = 0.299 * larr[:, :, 0] + 0.587 * larr[:, :, 1] + 0.114 * larr[:, :, 2]
 
-    # Target the red/cyan ROGER RABBIT neon sign, glowing CRT monitors, server LEDs & cigarette ember
-    # Exclude neutral white/beige shirt highlights by requiring strong color saturation (chroma)
     neon_mask = np.clip((chroma - 48.0) / 100.0, 0.0, 1.0) * np.clip((max_c - 125.0) / 95.0, 0.0, 1.0)
 
-    # Extra boost in upper-right sign zone where ROGER RABBIT neon tubes glow white-hot at their core
     gy, gx = np.mgrid[0:GH, 0:p_lo_w].astype(np.float32)
     in_sign_zone = ((gy < GH * 0.34) & (gx > p_lo_w * 0.38)).astype(np.float32)
     sign_core = np.clip((luma - 205.0) / 48.0, 0.0, 1.0) * in_sign_zone
     energy = np.maximum(neon_mask, sign_core * 0.95)
 
-    # Respect the same left-edge dissolve mask
     fade_lo = max(1, fade_px // 2)
     t_lo = np.linspace(0.0, 1.0, fade_lo, dtype=np.float32)
     energy[:, :fade_lo] *= (0.5 * (1.0 - np.cos(np.pi * t_lo)))[None, :]
@@ -2259,9 +2298,11 @@ def make_footer_svg(cfg, theme):
     if footer_img_path:
         try:
             base_b64, glow_b64 = prepare_footer_layers(footer_img_path, theme)
-            print(f"Footer comms bay: wired living bunker art -> {os.path.basename(footer_img_path)}")
+            print(f"Footer comms bay: wired living bunker art -> {footer_img_path}")
         except Exception as e:
             print(f"Footer image note ({footer_img_path}): {e}")
+    else:
+        print("Footer comms bay: no rabbit message image found; using dark steel fallback.")
 
     outer_pts = "22,6 778,6 794,22 794,318 778,334 22,334 6,318 6,22"
     inner_pts = "24,9 776,9 791,24 791,316 776,331 24,331 9,316 9,24"
@@ -2706,7 +2747,7 @@ def main():
         f.write(build_readme(cfg, card_urls, has_showcase))
 
     print(
-        f"Rabbit Neon Engine v9 complete. Active theme: {active_key} | Cards: {len(card_urls)} | Showcase: {has_showcase}"
+        f"Rabbit Neon Engine v10 complete. Active theme: {active_key} | Cards: {len(card_urls)} | Showcase: {has_showcase}"
     )
 
 
