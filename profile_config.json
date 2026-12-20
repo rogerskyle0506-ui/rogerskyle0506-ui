@@ -3,32 +3,38 @@
   "brand_name": "RABBiT PRODUCTIONS",
   "tagline": "SOLO DEV // WIN7 REVIVAL // ANDROID & GOOGLE TV // CUSTOM BUILDS",
   "location": "Ontario, Canada",
-  "status_text": "SYSTEM ONLINE // LIVE ENGINE ACTIVE",
+  "status_text": "SYSTEM ONLINE // LIVE ENGINE ACTIVE // GROUNDBREAKING CODING ENGINES STARTING UP",
   "default_theme": "grunge-pink",
+  "music": {
+    "title": "RABBiT ANTHEM — ORIGINAL TRACK",
+    "artist": "RABBiT PRODUCTIONS",
+    "mp3_file": "theme.mp3",
+    "inline_video_url": ""
+  },
   "featured_projects": [
     {
       "name": "RABBiT TV 2.0",
       "repo": "RABBiT-TV-2.0",
-      "tag": "ANDROID & GOOGLE TV",
-      "desc": "Ad-free streaming catalog, live TV, custom updater & Monte Carlo sports sims."
+      "tag": "ANDROID & TV",
+      "desc": "Ad-free streaming catalog, live TV, custom updater & sports sims."
     },
     {
-      "name": "Master Rabbit Win7 Revival",
-      "repo": "Windows-7-VxKex-Toolkit",
-      "tag": "WINDOWS 7 PATCHER",
-      "desc": "Universal Win7 patcher, VxKex DLL triage & modern app/game compatibility."
+      "name": "Win7 Universal Revival",
+      "repo": "Windows-7-Compatibility-Patcher-VXKEX-addon",
+      "tag": "WIN7 PATCHER",
+      "desc": "VxKex patcher, DLL triage & modern app/game fixes for Win7."
     },
     {
       "name": "WhatsApp for r3dfox",
       "repo": "WhatsApp-for-RedFox-Browser-",
-      "tag": "DESKTOP ADD-ON",
-      "desc": "Custom desktop tray & mini-messenger built for r3dfox on Windows 7."
+      "tag": "WIN7 ADD-ON",
+      "desc": "Desktop tray helper & mini-messenger built for r3dfox on Win7."
     },
     {
       "name": "Sandor's Mirrorcast",
-      "repo": "SandorsPixelPortal",
-      "tag": "ANDROID CASTING",
-      "desc": "Two-app custom casting bridge connecting Pixel phones to Fire TV Stick."
+      "repo": "Sandors-portal",
+      "tag": "CASTING SUITE",
+      "desc": "Two-app casting bridge linking Pixel phones to Fire TV Stick."
     }
   ],
   "stack": [
@@ -37,9 +43,9 @@
     "Vite",
     "Python",
     "Capacitor",
-    "Android & Google TV",
+    "Android TV",
     "GitHub Actions",
-    "Windows 7 / VxKex",
-    "Custom UI & Motion SVGs"
+    "Win7 / VxKex",
+    "Live SVG UI"
   ]
 }
