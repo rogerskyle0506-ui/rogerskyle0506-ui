@@ -2,6 +2,8 @@ import html
 import json
 import os
 import shutil
+import subprocess
+import sys
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
@@ -57,6 +59,11 @@ def clip(text, max_len):
     return s if len(s) <= max_len else s[: max_len - 3].rstrip() + "..."
 
 
+def hex_to_rgb(h):
+    h = h.strip().lstrip("#")
+    return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
+
+
 def wrap_lines(text, width, max_lines=3):
     words = str(text).split()
     lines = []
@@ -80,7 +87,7 @@ def wrap_lines(text, width, max_lines=3):
 
 def github_request(url, method="GET", payload=None):
     headers = {
-        "User-Agent": "Rabbit-Neon-Engine-V4",
+        "User-Agent": "Rabbit-Neon-Engine-V5",
         "Accept": "application/vnd.github+json",
     }
     token = os.environ.get("GITHUB_TOKEN")
@@ -520,38 +527,228 @@ def make_video_bg_svg(cfg, theme):
   <rect x="6" y="6" width="788" height="148" rx="14" fill="url(#vBg)"/>
 
   <!-- Layered Neon Glow Frame -->
-  <rect x="6" y="6" width="788" height="148" rx="14" fill="none" stroke="url(#vBorder)" stroke-width="7" stroke-opacity="0.22"/>
+  <rect x="6" y="6" width="788" height="148" rx="14" fill="none" stroke="url(#vBorder)" stroke-width="7" stroke-opacity="0.24"/>
   <rect x="6" y="6" width="788" height="148" rx="14" fill="none" stroke="url(#vBorder)" stroke-width="2.6"/>
 
   <!-- Glowing Play Disc Emblem -->
-  <circle cx="72" cy="80" r="44" fill="#120b1c" stroke="{theme['primary']}" stroke-width="7" stroke-opacity="0.25"/>
-  <circle cx="72" cy="80" r="44" fill="#120b1c" stroke="{theme['primary']}" stroke-width="3"/>
-  <circle cx="72" cy="80" r="35" fill="none" stroke="{theme['secondary']}" stroke-width="1.2" stroke-dasharray="8 6" opacity="0.7"/>
-  <polygon points="62,58 62,102 96,80" fill="{theme['tertiary']}"/>
+  <circle cx="72" cy="80" r="42" fill="#120b1c" stroke="{theme['primary']}" stroke-width="7" stroke-opacity="0.25"/>
+  <circle cx="72" cy="80" r="42" fill="#120b1c" stroke="{theme['primary']}" stroke-width="3"/>
+  <circle cx="72" cy="80" r="33" fill="none" stroke="{theme['secondary']}" stroke-width="1.2" stroke-dasharray="8 6" opacity="0.75"/>
+  <polygon points="62,59 62,101 94,80" fill="{theme['tertiary']}"/>
 
-  <!-- Track Header & Title -->
-  <text x="138" y="38" font-family="'DejaVu Sans Mono', monospace" font-size="13" font-weight="bold" fill="{theme['secondary']}">// RABBiT SOUND SYSTEM :: {artist}</text>
-  <text x="140" y="74" font-family="'DejaVu Sans', Arial, sans-serif" font-size="24" font-weight="bold" fill="{theme['primary']}" opacity="0.55">{title}</text>
-  <text x="138" y="72" font-family="'DejaVu Sans', Arial, sans-serif" font-size="24" font-weight="bold" fill="#ffffff">{title}</text>
+  <!-- Track Header & Crisp Non-Clipping Title -->
+  <text x="138" y="40" font-family="'DejaVu Sans Mono', monospace" font-size="13" font-weight="bold" fill="{theme['secondary']}">// RABBiT SOUND SYSTEM :: {artist}</text>
+  <text x="140" y="74" font-family="'DejaVu Sans', Arial, sans-serif" font-size="20" font-weight="bold" fill="{theme['primary']}" opacity="0.55">{title}</text>
+  <text x="138" y="72" font-family="'DejaVu Sans', Arial, sans-serif" font-size="20" font-weight="bold" fill="#ffffff">{title}</text>
 
   <!-- Vector Play Icon + Live Audio Label -->
-  <polygon points="138,89 138,101 148,95" fill="{theme['tertiary']}"/>
-  <text x="156" y="99" font-family="'DejaVu Sans Mono', monospace" font-size="12.5" font-weight="bold" fill="{theme['tertiary']}">LIVE BEAT-SYNCED NEON DECK // PLAYING INSIDE PROFILE</text>
+  <polygon points="138,91 138,103 148,97" fill="{theme['tertiary']}"/>
+  <text x="156" y="101" font-family="'DejaVu Sans Mono', monospace" font-size="12" font-weight="bold" fill="{theme['tertiary']}">BEAT-SYNCED NEON DECK // PLAYING INSIDE PROFILE</text>
 
-  <!-- Inset Black OLED Screen for Live Waveform Strip -->
-  <rect x="138" y="113" width="444" height="26" rx="6" fill="#000000" stroke="{theme['primary']}" stroke-width="1.3" stroke-opacity="0.8"/>
+  <!-- Sleek Progress Track Groove -->
+  <rect x="138" y="116" width="444" height="16" rx="8" fill="#07070f" stroke="{theme['primary']}" stroke-width="1.4" stroke-opacity="0.85"/>
 
-  <!-- Inset Black OLED Screen for Live Equalizer Bars -->
-  <rect x="602" y="24" width="174" height="112" rx="10" fill="#000000" stroke="{theme['secondary']}" stroke-width="1.8"/>
+  <!-- Inset Dark Bay for Chunky Neon Equalizer Bars -->
+  <rect x="602" y="24" width="174" height="112" rx="10" fill="#06060d" stroke="{theme['secondary']}" stroke-width="1.8"/>
 </svg>
 """
+
+
+def render_deck_video():
+    import numpy as np
+    from PIL import Image, ImageDraw
+
+    mp3_path = "theme.mp3"
+    bg_path = "assets/video_bg.png"
+    colors_path = "assets/video_colors.txt"
+    out_path = "assets/profile_track.mp4"
+
+    if not os.path.exists(mp3_path) or not os.path.exists(bg_path):
+        print("Missing theme.mp3 or assets/video_bg.png; skipping video render.")
+        return
+
+    with open(colors_path, "r", encoding="utf-8") as f:
+        parts = f.read().strip().split("|")
+    c_primary = hex_to_rgb(parts[0] if len(parts) > 0 else "#ff007f")
+    c_secondary = hex_to_rgb(parts[1] if len(parts) > 1 else "#00f0ff")
+    c_tertiary = hex_to_rgb(parts[2] if len(parts) > 2 else "#39ff14")
+    bar_palette = [c_primary, c_secondary, c_tertiary]
+
+    sr = 22050
+    fps = 15
+    decode = subprocess.run(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-i",
+            mp3_path,
+            "-f",
+            "f32le",
+            "-ac",
+            "1",
+            "-ar",
+            str(sr),
+            "-",
+        ],
+        capture_output=True,
+        check=True,
+    )
+    samples = np.frombuffer(decode.stdout, dtype=np.float32)
+    n_samples = len(samples)
+    duration = n_samples / float(sr)
+    n_frames = max(1, int(duration * fps))
+
+    win_size = 1024
+    window = np.hanning(win_size).astype(np.float32)
+    freqs = np.fft.rfftfreq(win_size, 1.0 / sr)
+    band_edges = [40, 100, 210, 420, 820, 1600, 3200, 5800, 9600]
+    band_masks = [
+        (freqs >= band_edges[b]) & (freqs < band_edges[b + 1]) for b in range(8)
+    ]
+
+    raw_levels = np.zeros((n_frames, 8), dtype=np.float32)
+    for i in range(n_frames):
+        center = int((i / float(fps)) * sr)
+        start = max(0, center - win_size // 2)
+        chunk = samples[start : start + win_size]
+        if len(chunk) < win_size:
+            chunk = np.pad(chunk, (0, win_size - len(chunk)))
+        mag = np.abs(np.fft.rfft(chunk * window))
+        for b in range(8):
+            vals = mag[band_masks[b]]
+            raw_levels[i, b] = float(np.mean(vals)) if len(vals) else 0.0
+
+    # Normalize each band by its 94th percentile so all 8 neon bars dance evenly
+    for b in range(8):
+        p94 = float(np.percentile(raw_levels[:, b], 94))
+        scale = p94 if p94 > 1e-6 else 1.0
+        raw_levels[:, b] = np.clip((raw_levels[:, b] / scale) ** 0.85, 0.0, 1.0)
+
+    base_img = Image.open(bg_path).convert("RGB")
+
+    enc = subprocess.Popen(
+        [
+            "ffmpeg",
+            "-y",
+            "-v",
+            "error",
+            "-f",
+            "rawvideo",
+            "-vcodec",
+            "rawvideo",
+            "-pix_fmt",
+            "rgb24",
+            "-s",
+            "800x160",
+            "-r",
+            str(fps),
+            "-i",
+            "-",
+            "-i",
+            mp3_path,
+            "-map",
+            "0:v",
+            "-map",
+            "1:a",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "medium",
+            "-crf",
+            "23",
+            "-maxrate",
+            "260k",
+            "-bufsize",
+            "520k",
+            "-pix_fmt",
+            "yuv420p",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "128k",
+            "-movflags",
+            "+faststart",
+            "-shortest",
+            out_path,
+        ],
+        stdin=subprocess.PIPE,
+    )
+
+    smooth = np.full(8, 0.12, dtype=np.float32)
+    peaks = np.full(8, 0.12, dtype=np.float32)
+    y_bottom = 126
+    max_h = 88
+
+    for i in range(n_frames):
+        target = raw_levels[i]
+        for b in range(8):
+            if target[b] >= smooth[b]:
+                smooth[b] = 0.72 * target[b] + 0.28 * smooth[b]
+            else:
+                smooth[b] = max(0.10, smooth[b] * 0.78)
+            if smooth[b] >= peaks[b]:
+                peaks[b] = smooth[b]
+            else:
+                peaks[b] = max(smooth[b], peaks[b] - 0.032)
+
+        frame = base_img.copy()
+        draw = ImageDraw.Draw(frame)
+
+        # Bass-pulsing neon ring around the left play disc
+        bass = float((smooth[0] + smooth[1]) * 0.5)
+        if bass > 0.35:
+            pulse_r = 44 + int(bass * 5)
+            draw.ellipse(
+                (72 - pulse_r, 80 - pulse_r, 72 + pulse_r, 80 + pulse_r),
+                outline=c_tertiary,
+                width=2,
+            )
+
+        # 8 chunky glowing neon equalizer bars with floating peak caps
+        for b in range(8):
+            bx = 615 + b * 19
+            col = bar_palette[b % 3]
+            # Unlit dark LED bay slot
+            draw.rounded_rectangle(
+                (bx, 38, bx + 13, y_bottom), radius=3, fill=(20, 20, 36)
+            )
+            # Lit neon bar
+            bh = max(8, int(smooth[b] * max_h))
+            draw.rounded_rectangle(
+                (bx, y_bottom - bh, bx + 13, y_bottom), radius=3, fill=col
+            )
+            # Floating bright peak cap
+            py1 = min(y_bottom, max(40, y_bottom - int(peaks[b] * max_h)))
+            draw.rounded_rectangle(
+                (bx, py1 - 4, bx + 13, py1), radius=2, fill=(255, 255, 255)
+            )
+
+        # Smooth real-time neon progress bar
+        progress = i / float(max(1, n_frames - 1))
+        prog_w = max(10, int(progress * 436))
+        tip_x1 = min(578, 142 + prog_w)
+        tip_x0 = max(142, tip_x1 - 10)
+        draw.rounded_rectangle(
+            (142, 120, tip_x1, 128), radius=4, fill=c_primary
+        )
+        draw.rounded_rectangle(
+            (tip_x0, 119, tip_x1, 129), radius=4, fill=c_tertiary
+        )
+
+        enc.stdin.write(frame.tobytes())
+
+    enc.stdin.close()
+    rc = enc.wait()
+    if rc != 0:
+        raise RuntimeError(f"ffmpeg video encode failed with exit code {rc}")
+    print(f"Rendered crisp Neon Deck video: {out_path} ({n_frames} frames)")
 
 
 def make_music_deck_svg(cfg, theme, has_mp3):
     music = cfg.get("music", {})
     has_inline = bool((music.get("inline_video_url") or "").strip())
 
-    # Compact sleek neon launch bar when inline Rabbit Anthem video deck is active
     if has_inline:
         return f"""<svg xmlns="http://www.w3.org/2000/svg" width="800" height="72" viewBox="0 0 800 72">
   <defs>
@@ -920,6 +1117,10 @@ def build_readme(cfg, card_urls):
 
 
 def main():
+    if "--render-video" in sys.argv:
+        render_deck_video()
+        return
+
     with open("profile_config.json", "r", encoding="utf-8") as f:
         cfg = json.load(f)
 
@@ -955,7 +1156,7 @@ def main():
         f.write(make_video_bg_svg(cfg, theme))
 
     with open("assets/video_colors.txt", "w", encoding="utf-8") as f:
-        f.write(f"{theme['primary']}|{theme['secondary']}")
+        f.write(f"{theme['primary']}|{theme['secondary']}|{theme['tertiary']}|v5")
 
     with open("assets/music_deck.svg", "w", encoding="utf-8") as f:
         f.write(make_music_deck_svg(cfg, theme, has_mp3))
@@ -985,7 +1186,7 @@ def main():
     with open("README.md", "w", encoding="utf-8") as f:
         f.write(build_readme(cfg, card_urls))
 
-    print(f"Rabbit Neon Engine v4 complete. Active theme: {active_key}")
+    print(f"Rabbit Neon Engine v5 complete. Active theme: {active_key}")
 
 
 if __name__ == "__main__":
