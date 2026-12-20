@@ -1,1 +1,45 @@
-
+{
+  "username": "rogerskyle0506-ui",
+  "brand_name": "RABBiT PRODUCTIONS",
+  "tagline": "SOLO DEV // WIN7 REVIVAL // ANDROID & GOOGLE TV // CUSTOM BUILDS",
+  "location": "Ontario, Canada",
+  "status_text": "SYSTEM ONLINE // LIVE ENGINE ACTIVE",
+  "default_theme": "grunge-pink",
+  "featured_projects": [
+    {
+      "name": "RABBiT TV 2.0",
+      "repo": "RABBiT-TV-2.0",
+      "tag": "ANDROID & GOOGLE TV",
+      "desc": "Ad-free streaming catalog, live TV, custom updater & Monte Carlo sports sims."
+    },
+    {
+      "name": "Master Rabbit Win7 Revival",
+      "repo": "Windows-7-VxKex-Toolkit",
+      "tag": "WINDOWS 7 PATCHER",
+      "desc": "Universal Win7 patcher, VxKex DLL triage & modern app/game compatibility."
+    },
+    {
+      "name": "WhatsApp for r3dfox",
+      "repo": "WhatsApp-for-RedFox-Browser-",
+      "tag": "DESKTOP ADD-ON",
+      "desc": "Custom desktop tray & mini-messenger built for r3dfox on Windows 7."
+    },
+    {
+      "name": "Sandor's Mirrorcast",
+      "repo": "SandorsPixelPortal",
+      "tag": "ANDROID CASTING",
+      "desc": "Two-app custom casting bridge connecting Pixel phones to Fire TV Stick."
+    }
+  ],
+  "stack": [
+    "React",
+    "TypeScript",
+    "Vite",
+    "Python",
+    "Capacitor",
+    "Android & Google TV",
+    "GitHub Actions",
+    "Windows 7 / VxKex",
+    "Custom UI & Motion SVGs"
+  ]
+}
