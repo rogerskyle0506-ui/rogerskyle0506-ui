@@ -14,6 +14,10 @@ on:
     - cron: "0 */6 * * *"
   workflow_dispatch:
 
+concurrency:
+  group: rabbit-profile-engine
+  cancel-in-progress: false
+
 permissions:
   contents: write
   issues: write
@@ -30,12 +34,13 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Run Rabbit Neon Engine v4
+      - name: Run Rabbit Neon Engine v5
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python build_profile.py
 
-      - name: Auto-build Rabbit Anthem Neon Deck Video
+      - name: Render Crisp Chunky Neon Deck Video
+        continue-on-error: true
         run: |
           if [ -f "theme.mp3" ] && [ -f "assets/video_bg.svg" ]; then
             NEW_HASH=$(sha256sum theme.mp3 assets/video_bg.svg assets/video_colors.txt | sha256sum | awk '{print $1}')
@@ -46,17 +51,9 @@ jobs:
 
             if [ "$NEW_HASH" != "$OLD_HASH" ] || [ ! -f "assets/profile_track.mp4" ]; then
               sudo apt-get update && sudo apt-get install -y ffmpeg librsvg2-bin fonts-dejavu-core
+              pip install --quiet pillow numpy
               rsvg-convert -w 800 -h 160 assets/video_bg.svg -o assets/video_bg.png
-              COLORS=$(cat assets/video_colors.txt)
-              C1=$(echo "$COLORS" | cut -d'|' -f1)
-              C2=$(echo "$COLORS" | cut -d'|' -f2)
-
-              ffmpeg -y -loop 1 -framerate 15 -i assets/video_bg.png -i theme.mp3 \
-                -filter_complex "[1:a]asplit=2[a1][a2];[a1]showfreqs=s=166x100:mode=bar:ascale=sqrt:fscale=log:colors=${C1}|${C2},fps=15[eq];[a2]showwaves=s=440x22:mode=cline:colors=${C2}|${C1}:rate=15[wave];[0:v][eq]overlay=606:30:shortest=1[tmp];[tmp][wave]overlay=140:115:shortest=1,format=yuv420p[v]" \
-                -map "[v]" -map 1:a -c:v libx264 -preset medium -b:v 140k -maxrate 180k -bufsize 360k \
-                -c:a aac -b:a 128k -movflags +faststart -shortest \
-                assets/profile_track.mp4
-
+              python build_profile.py --render-video
               echo "$NEW_HASH" > assets/video_hash.txt
               ls -lh assets/profile_track.mp4
             fi
@@ -67,5 +64,8 @@ jobs:
           git config user.name "Rabbit Neon Bot"
           git config user.email "actions@github.com"
           git add assets/ docs/ README.md state.json
-          git diff --staged --quiet || git commit -m "⚡ Live update: Rabbit Anthem Neon Deck Video v4"
-          git push
+          if ! git diff --staged --quiet; then
+            git commit -m "⚡ Live update: Crisp Chunky Neon Deck Video v5"
+            git pull --rebase origin main
+            git push
+          fi
