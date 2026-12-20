@@ -8,7 +8,7 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       min-height: 100vh;
-      background: radial-gradient(circle at top, #29090f, #0f0709 70%);
+      background: radial-gradient(circle at top, #08202b, #070b12 70%);
       color: #ffffff;
       font-family: 'Segoe UI', Arial, sans-serif;
       display: flex;
@@ -20,9 +20,9 @@
       width: 100%;
       max-width: 780px;
       background: #07070c;
-      border: 2px solid #ff1138;
+      border: 2px solid #00e5ff;
       padding: 28px;
-      box-shadow: 0 0 40px #ff113855;
+      box-shadow: 0 0 40px #00e5ff55;
       text-align: center;
     }
     .tag {
@@ -36,14 +36,14 @@
     h1 {
       font-size: 32px;
       font-weight: 900;
-      text-shadow: 0 0 18px #ff1138;
+      text-shadow: 0 0 18px #00e5ff;
       margin-bottom: 18px;
     }
     canvas {
       width: 100%;
       height: 200px;
       background: #030306;
-      border: 1px solid #ff113888;
+      border: 1px solid #00e5ff88;
       margin-bottom: 20px;
       display: block;
     }
@@ -52,7 +52,7 @@
       display: inline-block;
       padding: 12px 24px;
       background: #100b14;
-      border: 2px solid #ff1138;
+      border: 2px solid #00e5ff;
       color: #ffffff;
       text-decoration: none;
       font-family: Consolas, monospace;
@@ -61,7 +61,7 @@
       cursor: pointer;
       margin: 6px;
     }
-    .btn:hover { background: #ff1138; color: #050509; }
+    .btn:hover { background: #00e5ff; color: #050509; }
   </style>
 </head>
 <body>
@@ -109,9 +109,9 @@
       let x = 0;
       for (let i = 0; i < dataArray.length; i++) {
         const h = (dataArray[i] / 255) * (canvas.height - 20);
-        ctx.shadowColor = '#ff1138';
+        ctx.shadowColor = '#00e5ff';
         ctx.shadowBlur = 12;
-        ctx.fillStyle = '#ff1138';
+        ctx.fillStyle = '#00e5ff';
         ctx.fillRect(x, canvas.height - h, barW - 3, h);
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(x, canvas.height - h - 3, barW - 3, 2);
