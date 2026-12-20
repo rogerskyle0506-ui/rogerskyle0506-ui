@@ -644,7 +644,6 @@ def prepare_card_layers(bg_path, accent_hex):
 
     if cur_ratio > target_ratio:
         new_w = int(round(sh * target_ratio))
-        # Anchor slightly right so right-side focal neon artwork stays completely unclipped
         x0 = max(0, sw - new_w)
         cropped = src.crop((x0, 0, x0 + new_w, sh))
     else:
@@ -656,29 +655,23 @@ def prepare_card_layers(bg_path, accent_hex):
     hi = ImageEnhance.Contrast(hi).enhance(1.08)
     hi = ImageEnhance.Color(hi).enhance(1.10)
 
-    # 1. Base card backdrop: deep obsidian shadow gradient on left for crisp text, full vivid 2K detail on right
     arr = np.array(hi, dtype=np.float32)
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
     xn = xx / float(W)
     yn = yy / float(H)
 
-    # Left readability veil: darkens left 56% smoothly while keeping right 44% blazing clear
     left_shade = np.clip((xn - 0.14) / 0.56, 0.0, 1.0)
     left_shade = 0.28 + 0.72 * (left_shade ** 1.35)
 
-    # Bottom command-bar readability strip
     bot_shade = np.where(yn > 0.74, 1.0 - ((yn - 0.74) / 0.26) * 0.55, 1.0)
-    # Top badge-bar gentle vignette
     top_shade = np.where(yn < 0.18, 0.78 + (yn / 0.18) * 0.22, 1.0)
 
     arr *= (left_shade * bot_shade * top_shade)[:, :, None]
 
-    # Subtle active-theme ambient edge glow on the far-left armor seam so cards unify with live theme
     ac = np.array(hex_to_rgb(accent_hex), dtype=np.float32)
     seam_glow = np.clip(1.0 - xn / 0.22, 0.0, 1.0) ** 2.4 * 0.14
     arr += seam_glow[:, :, None] * ac[None, None, :]
 
-    # Ultra-fine industrial scanline texture (very subtle, keeps full photo sharpness)
     arr[0::3, :, :] *= 0.94
 
     base_img = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), mode="RGB")
@@ -686,7 +679,6 @@ def prepare_card_layers(bg_path, accent_hex):
     base_img.save(buf_base, format="JPEG", quality=86, optimize=True)
     base_b64 = base64.b64encode(buf_base.getvalue()).decode("ascii")
 
-    # 2. Pixel-level Neon & Plasma Extraction Layer (transparent PNG that pulses live over the photo!)
     lo = cropped.resize((GW, GH), resample)
     larr = np.array(lo, dtype=np.float32)
     max_c = larr.max(axis=2)
@@ -694,26 +686,22 @@ def prepare_card_layers(bg_path, accent_hex):
     chroma = max_c - min_c
     luma = 0.299 * larr[:, :, 0] + 0.587 * larr[:, :, 1] + 0.114 * larr[:, :, 2]
 
-    # Isolate real glowing neon tubes, lightning arcs, laser rings & glowing screens
     neon_strength = np.clip((chroma - 42.0) / 115.0, 0.0, 1.0) * np.clip(
         (max_c - 105.0) / 110.0, 0.0, 1.0
     )
     hot_core = np.clip((luma - 195.0) / 55.0, 0.0, 1.0)
     energy = np.maximum(neon_strength, hot_core * 0.92)
 
-    # Keep text zone on the left clean; let the right-side artwork pulse with full high-voltage life
     gy, gx = np.mgrid[0:GH, 0:GW].astype(np.float32)
     right_mask = np.clip((gx / float(GW) - 0.28) / 0.24, 0.0, 1.0)
     energy *= right_mask
 
-    # Boost glowing RGB color & create optical halo bloom
     glow_rgb = np.clip(larr * 1.38 + 16.0, 0, 255)
     glow_alpha = np.clip(energy ** 0.75 * 245.0, 0, 255)
     raw_glow = Image.fromarray(
         np.dstack([glow_rgb, glow_alpha]).astype(np.uint8), mode="RGBA"
     )
     halo = raw_glow.filter(ImageFilter.GaussianBlur(radius=2.6))
-    # Composite sharp neon core back over the soft optical halo
     neon_layer = Image.alpha_composite(halo, raw_glow)
 
     buf_glow = io.BytesIO()
@@ -728,7 +716,6 @@ def make_card_fx_svg(fx, idx, accent, sec, tert):
         return f"""
   <!-- RABBiT TV LIVE SHADER FX: CYBER-EYE FLARE + NEON TUBE SURGE + CRT TEAR -->
   <g pointer-events="none">
-    <!-- Pulsing crimson optic flare locked onto cyber-rabbit eye -->
     <circle cx="319" cy="119" r="14" fill="{accent}" opacity="0.25" filter="url(#cardGlow{idx})">
       <animate attributeName="r" values="7;17;9;15;7" dur="2.9s" repeatCount="indefinite"/>
       <animate attributeName="opacity" values="0.18;0.65;0.22;0.55;0.18" dur="2.9s" repeatCount="indefinite"/>
@@ -736,14 +723,12 @@ def make_card_fx_svg(fx, idx, accent, sec, tert):
     <line x1="298" y1="119" x2="340" y2="119" stroke="#ffffff" stroke-width="1.4" opacity="0" filter="url(#cardGlow{idx})">
       <animate attributeName="opacity" values="0;0;0.95;0.15;0.85;0;0" keyTimes="0;0.42;0.45;0.47;0.49;0.54;1" dur="3.4s" repeatCount="indefinite"/>
     </line>
-    <!-- Live high-voltage current pulsing down right-side glass conduit -->
     <polyline points="237,16 237,96 254,106 254,126 266,144" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-dasharray="14 140" opacity="0.9" filter="url(#cardGlow{idx})">
       <animate attributeName="stroke-dashoffset" values="154;0" dur="1.9s" repeatCount="indefinite"/>
     </polyline>
     <polyline points="390,126 356,126 346,164 316,174 298,196" fill="none" stroke="{sec}" stroke-width="2" stroke-dasharray="18 140" opacity="0.9" filter="url(#cardSecGlow{idx})">
       <animate attributeName="stroke-dashoffset" values="158;0" dur="2.3s" repeatCount="indefinite"/>
     </polyline>
-    <!-- Subtle live broadcast scan bar -->
     <rect x="218" y="20" width="170" height="2.5" fill="{sec}" opacity="0">
       <animate attributeName="y" values="24;196" dur="3.6s" repeatCount="indefinite"/>
       <animate attributeName="opacity" values="0;0.38;0;0.28;0" dur="3.6s" repeatCount="indefinite"/>
@@ -754,19 +739,16 @@ def make_card_fx_svg(fx, idx, accent, sec, tert):
         return f"""
   <!-- WIN7 REVIVAL LIVE SHADER FX: CRACKLING HIGH-VOLTAGE CPU ARCS -->
   <g fill="none" stroke-linecap="round" stroke-linejoin="round" pointer-events="none">
-    <!-- Primary cyan plasma discharge cracking across silicon die -->
     <g filter="url(#cardSecGlow{idx})" opacity="0">
       <polyline points="234,158 256,136 268,140 284,116 306,122 332,88 358,68" stroke="{sec}" stroke-width="2.6"/>
       <polyline points="234,158 256,136 268,140 284,116 306,122 332,88 358,68" stroke="#ffffff" stroke-width="1"/>
       <animate attributeName="opacity" values="0;0;1;0.1;0.95;0;0" keyTimes="0;0.14;0.17;0.19;0.22;0.27;1" dur="2.8s" repeatCount="indefinite"/>
     </g>
-    <!-- Secondary amber/gold kernel revival arc -->
     <g filter="url(#cardGlow{idx})" opacity="0">
       <polyline points="292,52 288,82 298,94 282,118 274,148 258,186" stroke="{accent}" stroke-width="2.4"/>
       <polyline points="292,52 288,82 298,94 282,118 274,148 258,186" stroke="#ffffff" stroke-width="1"/>
       <animate attributeName="opacity" values="0;0;0.95;0.15;1;0;0" keyTimes="0;0.58;0.60;0.62;0.64;0.69;1" dur="3.3s" repeatCount="indefinite"/>
     </g>
-    <!-- Core overheat plasma spark node -->
     <circle cx="318" cy="96" r="5" fill="#ffffff" opacity="0" filter="url(#cardSecGlow{idx})">
       <animate attributeName="r" values="2;10;2" dur="2.1s" repeatCount="indefinite"/>
       <animate attributeName="opacity" values="0;0.85;0" dur="2.1s" repeatCount="indefinite"/>
@@ -777,14 +759,12 @@ def make_card_fx_svg(fx, idx, accent, sec, tert):
         return f"""
   <!-- R3DFOX LIVE SHADER FX: ENCRYPTED SIGNAL PULSE + NEON FOX EYE GLINT -->
   <g pointer-events="none">
-    <!-- Live animated encrypted oscilloscope pulse shooting across right wave -->
     <polyline points="300,114 316,114 324,102 331,126 340,94 348,132 356,104 364,122 372,114 388,114" fill="none" stroke="{tert}" stroke-width="2.4" stroke-dasharray="140" filter="url(#cardSecGlow{idx})">
       <animate attributeName="stroke-dashoffset" values="140;0;-140" dur="1.8s" repeatCount="indefinite"/>
     </polyline>
     <polyline points="300,114 316,114 324,102 331,126 340,94 348,132 356,104 364,122 372,114 388,114" fill="none" stroke="#ffffff" stroke-width="1" stroke-dasharray="40 120">
       <animate attributeName="stroke-dashoffset" values="160;0" dur="1.8s" repeatCount="indefinite"/>
     </polyline>
-    <!-- Fiber-optic packet pulses shooting down neon conduits -->
     <polyline points="334,14 334,48 318,86 300,104" fill="none" stroke="{accent}" stroke-width="2" stroke-dasharray="14 110" filter="url(#cardGlow{idx})">
       <animate attributeName="stroke-dashoffset" values="124;0" dur="2.1s" repeatCount="indefinite"/>
     </polyline>
@@ -797,7 +777,6 @@ def make_card_fx_svg(fx, idx, accent, sec, tert):
         return f"""
   <!-- MIRRORCAST LIVE SHADER FX: EXPANDING LASER TRANSMISSION RINGS + BEAM SURGE -->
   <g fill="none" pointer-events="none">
-    <!-- Expanding elliptical transmission shockwaves firing left from titanium array -->
     <ellipse cx="268" cy="112" rx="10" ry="30" stroke="{accent}" stroke-width="2.2" filter="url(#cardGlow{idx})" opacity="0">
       <animate attributeName="cx" values="296;212;176" dur="2.2s" repeatCount="indefinite"/>
       <animate attributeName="rx" values="8;18;24" dur="2.2s" repeatCount="indefinite"/>
@@ -810,7 +789,6 @@ def make_card_fx_svg(fx, idx, accent, sec, tert):
       <animate attributeName="ry" values="24;54;68" begin="1.1s" dur="2.2s" repeatCount="indefinite"/>
       <animate attributeName="opacity" values="0;0.85;0" begin="1.1s" dur="2.2s" repeatCount="indefinite"/>
     </ellipse>
-    <!-- High-voltage emitter beam surge -->
     <line x1="306" y1="112" x2="188" y2="112" stroke="{accent}" stroke-width="3" stroke-dasharray="28 110" filter="url(#cardGlow{idx})">
       <animate attributeName="stroke-dashoffset" values="0;138" dur="1.35s" repeatCount="indefinite"/>
     </line>
@@ -859,7 +837,6 @@ def make_card_fx_svg(fx, idx, accent, sec, tert):
     </line>
   </g>"""
 
-    # Generic underground high-voltage conduit pulse
     return f"""
   <!-- GENERIC UNDERGROUND SHADER FX: HIGH-VOLTAGE CONDUIT SURGE -->
   <g fill="none" pointer-events="none">
@@ -1957,7 +1934,6 @@ def make_project_card_svg(proj, idx, live, username, theme, cfg):
         except Exception as e:
             print(f"Card {idx} backdrop note ({bg_path}): {e}")
 
-    # Staggered organic surge rhythms so no two cards pulse identically
     surge_durs = ["3.4s", "4.1s", "3.7s", "4.5s"]
     surge_dur = surge_durs[idx % len(surge_durs)]
     trace_dur = f"{3.8 + (idx % 4) * 0.55:.2f}s"
@@ -1981,7 +1957,6 @@ def make_project_card_svg(proj, idx, live, username, theme, cfg):
 
     fx_svg = make_card_fx_svg(fx, idx, accent, sec, tert)
 
-    # Sharp chamfered tactical frame polygon (400x228)
     outer_pts = "20,6 380,6 394,20 394,208 380,222 20,222 6,208 6,20"
     inner_pts = "22,9 378,9 391,22 391,206 378,219 22,219 9,206 9,22"
 
@@ -2023,27 +1998,21 @@ def make_project_card_svg(proj, idx, live, username, theme, cfg):
     </filter>
   </defs>
 
-  <!-- Edge-to-Edge Dark Backing -->
   <rect width="400" height="228" fill="{CANVAS_BG}"/>
 
-  <!-- Clipped Living Artwork + Shader FX Layer -->
   <g clip-path="url(#cardClip{idx})">
     {photo_layers}
     {fx_svg}
 
-    <!-- Left-Side Stealth Readability Veil (keeps right artwork 100% unobstructed) -->
     <rect x="6" y="6" width="388" height="216" fill="url(#readVeil{idx})"/>
 
-    <!-- Recessed Bottom Tactical Command Bar -->
     <rect x="6" y="180" width="388" height="42" fill="url(#botBarGrad{idx})"/>
     <line x1="16" y1="180" x2="384" y2="180" stroke="{accent}" stroke-opacity="0.45" stroke-width="1"/>
   </g>
 
-  <!-- Chamfered Armor Chassis Frame -->
   <polygon points="{outer_pts}" fill="none" stroke="#2c3144" stroke-width="2.4"/>
   <polygon points="{inner_pts}" fill="none" stroke="{accent}" stroke-opacity="0.58" stroke-width="1.3"/>
 
-  <!-- Continuous High-Voltage Laser Perimeter Trace -->
   <polygon points="{outer_pts}" fill="none" stroke="{accent}" stroke-width="2.6" stroke-dasharray="76 1120" filter="url(#cardGlow{idx})">
     <animate attributeName="stroke-dashoffset" values="1196;0" dur="{trace_dur}" repeatCount="indefinite"/>
   </polygon>
@@ -2051,27 +2020,22 @@ def make_project_card_svg(proj, idx, live, username, theme, cfg):
     <animate attributeName="stroke-dashoffset" values="1196;0" dur="{trace_dur}" repeatCount="indefinite"/>
   </polygon>
 
-  <!-- Heavy Left Neon Power Rail -->
   <polygon points="6,22 12,16 12,212 6,206" fill="{accent}"/>
 
-  <!-- Industrial Corner Micro-Bolts -->
   <g fill="#0e1018" stroke="#545d78" stroke-width="1">
     <circle cx="20" cy="18" r="2.8"/><circle cx="380" cy="18" r="2.8"/>
     <circle cx="20" cy="210" r="2.8"/><circle cx="380" cy="210" r="2.8"/>
   </g>
 
-  <!-- Top-Left Category Tag Pill -->
   <polygon points="24,20 144,20 150,26 150,42 24,42" fill="#06070d" fill-opacity="0.88" stroke="{accent}" stroke-opacity="0.72" stroke-width="1.1"/>
   <text x="31" y="35" font-family="'Consolas', monospace" font-size="12" font-weight="bold" fill="{accent}">[{tag}]</text>
 
-  <!-- Top-Right Live GitHub Release / Sync Pill -->
   <polygon points="244,20 374,20 374,42 238,42 238,26" fill="#05060b" fill-opacity="0.90" stroke="{tert}" stroke-opacity="0.85" stroke-width="1.2"/>
   <circle cx="251" cy="31" r="3.8" fill="{tert}">
     <animate attributeName="opacity" values="1;0.2;1" dur="1.35s" repeatCount="indefinite"/>
   </circle>
   <text x="313" y="35" text-anchor="middle" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="{tert}">{status_badge}</text>
 
-  <!-- Crisp High-Contrast Project Title & Spec Copy -->
   <g filter="url(#txtShadow{idx})">
     <text x="24" y="78" font-family="'Segoe UI', Impact, Arial Black, sans-serif" font-size="22" font-weight="900" letter-spacing="0.4" fill="#ffffff">{name}</text>
     <rect x="24" y="86" width="58" height="2.4" fill="{accent}"/>
@@ -2080,7 +2044,6 @@ def make_project_card_svg(proj, idx, live, username, theme, cfg):
     <text x="24" y="149" font-family="'Segoe UI', Arial, sans-serif" font-size="14" font-weight="600" fill="#d4daf2">{esc(l3)}</text>
   </g>
 
-  <!-- Live Telemetry Metadata & Launch Trigger -->
   <text x="24" y="205" font-family="'Consolas', monospace" font-size="13.5" font-weight="bold" fill="{accent}">LAUNCH REPO</text>
   <text x="128" y="205" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="#9ca4c2">// {meta_label}</text>
   <text x="348" y="206" font-family="'Consolas', monospace" font-size="17" font-weight="bold" fill="{accent}" filter="url(#cardGlow{idx})">&gt;&gt;
