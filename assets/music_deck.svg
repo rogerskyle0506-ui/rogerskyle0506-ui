@@ -17,7 +17,7 @@
 
   <text x="140" y="46" font-family="'Consolas', monospace" font-size="14" font-weight="bold" fill="#ffae00">⚡ RABBiT SOUND SYSTEM // RABBiT PRODUCTIONS</text>
   <text x="140" y="82" font-family="'Segoe UI', Arial Black, sans-serif" font-size="25" font-weight="900" fill="#ffffff">RABBiT ANTHEM — ORIGINAL TRACK</text>
-  <text x="140" y="109" font-family="'Consolas', monospace" font-size="12.5" font-weight="bold" fill="#00f0ff">▶ CLICK TO LAUNCH LIVE NEON AUDIO PLAYER &amp; VISUALIZER</text>
+  <text x="140" y="109" font-family="'Consolas', monospace" font-size="12.5" font-weight="bold" fill="#00f0ff">▶ CLICK FOR FULL-SCREEN VISUALIZER  •  OR PRESS PLAY BELOW INSIDE PROFILE</text>
 
   <rect x="140" y="124" width="470" height="6" rx="3" fill="#1e1e33"/>
   <rect x="140" y="124" width="160" height="6" rx="3" fill="url(#deckGlow)">

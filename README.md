@@ -5,6 +5,9 @@
 <a href="https://github.com/rogerskyle0506-ui/rogerskyle0506-ui/issues/new?title=%5BTHEME%5D%20toxic-green&body=Just%20click%20the%20green%20%27Submit%20new%20issue%27%20button%20below%21%0A%0AMy%20GitHub%20bot%20will%20repaint%20my%20entire%20profile%20to%20TOXIC%20GREEN%2C%20log%20your%20username%20on%20my%20live%20HUD%2C%20and%20auto-close%20this%20ticket%20in%20~15%20seconds."><img src="./assets/btn_toxic-green.svg" width="50%" alt="Toxic Green" /></a><a href="https://github.com/rogerskyle0506-ui/rogerskyle0506-ui/issues/new?title=%5BTHEME%5D%20overdrive-red&body=Just%20click%20the%20green%20%27Submit%20new%20issue%27%20button%20below%21%0A%0AMy%20GitHub%20bot%20will%20repaint%20my%20entire%20profile%20to%20OVERDRIVE%20RED%2C%20log%20your%20username%20on%20my%20live%20HUD%2C%20and%20auto-close%20this%20ticket%20in%20~15%20seconds."><img src="./assets/btn_overdrive-red.svg" width="50%" alt="Overdrive Red" /></a>
 <a href="https://rogerskyle0506-ui.github.io/rogerskyle0506-ui/"><img src="./assets/music_deck.svg" width="100%" alt="RABBiT Sound System" /></a>
 </div>
+
+[theme.mp3](https://github.com/user-attachments/files/36602783/theme.mp3)
+
 <div align="center">
 <img src="./assets/projects_header.svg" width="100%" alt="Flagship Builds" />
 <a href="https://github.com/rogerskyle0506-ui/RABBiT-TV-2.0"><img src="./assets/card_0.svg" width="50%" alt="Project 1" /></a><a href="https://github.com/rogerskyle0506-ui?tab=repositories"><img src="./assets/card_1.svg" width="50%" alt="Project 2" /></a>
