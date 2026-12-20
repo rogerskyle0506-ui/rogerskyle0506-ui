@@ -14,7 +14,7 @@
   <circle cx="24" cy="19" r="6" fill="#ff2a4b"/>
   <circle cx="44" cy="19" r="6" fill="#ffae00"/>
   <circle cx="64" cy="19" r="6" fill="#00f0ff"/>
-  <text x="88" y="24" font-family="'Consolas', monospace" font-size="14" font-weight="bold" fill="#c0c0dc">RABBiT COMMAND HUD — SYNCED 2026-12-20 02:19 UTC</text>
+  <text x="88" y="24" font-family="'Consolas', monospace" font-size="14" font-weight="bold" fill="#c0c0dc">RABBiT COMMAND HUD — SYNCED 2026-12-20 02:21 UTC</text>
 
   <!-- Big Crisp Zero-Overlap Lines -->
   <text x="26" y="76" font-family="'Consolas', monospace" font-size="17" fill="#ff2a4b" font-weight="bold">&gt; OPERATOR:</text>
