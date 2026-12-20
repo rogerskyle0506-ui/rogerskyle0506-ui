@@ -1,4 +1,6 @@
+import base64
 import html
+import io
 import json
 import math
 import os
@@ -105,7 +107,7 @@ def wrap_lines(text, width, max_lines=3):
 
 def github_request(url, method="GET", payload=None):
     headers = {
-        "User-Agent": "Rabbit-Neon-Engine-V6",
+        "User-Agent": "Rabbit-Neon-Engine-V7",
         "Accept": "application/vnd.github+json",
     }
     token = os.environ.get("GITHUB_TOKEN")
@@ -522,6 +524,419 @@ def make_theme_button_svg(theme_key, theme_data, is_active):
 """
 
 
+def find_operator_assets():
+    portrait = None
+    overlay = None
+
+    exact_portrait = os.path.join("assets", "Rabbit.jpg")
+    exact_overlay = os.path.join("assets", "Rabbit border mask overlay.png")
+
+    if os.path.exists(exact_portrait):
+        portrait = exact_portrait
+    if os.path.exists(exact_overlay):
+        overlay = exact_overlay
+
+    if os.path.isdir("assets"):
+        for fname in sorted(os.listdir("assets")):
+            low = fname.lower()
+            full = os.path.join("assets", fname)
+            if not os.path.isfile(full):
+                continue
+            if overlay is None and low.endswith(".png") and any(
+                k in low for k in ("mask", "border", "overlay")
+            ):
+                overlay = full
+            elif (
+                portrait is None
+                and low.endswith((".jpg", ".jpeg", ".png"))
+                and "rabbit" in low
+                and not any(k in low for k in ("mask", "border", "overlay", "video_bg"))
+            ):
+                portrait = full
+
+    return portrait, overlay
+
+
+def encode_portrait_b64(path, size=560):
+    import numpy as np
+    from PIL import Image
+
+    resample = getattr(Image, "Resampling", Image).LANCZOS
+    img = Image.open(path).convert("RGB")
+    w, h = img.size
+    side = min(w, h)
+    x0 = (w - side) // 2
+    y0 = int((h - side) * 0.24) if h > w else (h - side) // 2
+    crop = img.crop((x0, y0, x0 + side, y0 + side)).resize((size, size), resample)
+
+    # Subtle dark edge vignette so the portrait seats deeply behind the neon ring
+    arr = np.array(crop, dtype=np.float32)
+    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
+    dist = np.sqrt((xx - size / 2.0) ** 2 + (yy - size / 2.0) ** 2) / (size / 2.0)
+    vig = np.clip(1.0 - np.maximum(0.0, dist - 0.72) * 0.95, 0.45, 1.0)
+    arr *= vig[:, :, None]
+
+    out_img = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), mode="RGB")
+    buf = io.BytesIO()
+    out_img.save(buf, format="JPEG", quality=91, optimize=True)
+    return base64.b64encode(buf.getvalue()).decode("ascii")
+
+
+def encode_neon_overlay_b64(path, size=620):
+    import numpy as np
+    from PIL import Image
+
+    resample = getattr(Image, "Resampling", Image).LANCZOS
+    img = Image.open(path).convert("RGBA").resize((size, size), resample)
+    arr = np.array(img, dtype=np.float32)
+    orig_a = arr[:, :, 3]
+
+    # If the PNG already has a real transparent channel, keep it clean
+    has_real_alpha = float((orig_a < 25.0).mean()) > 0.12
+    if not has_real_alpha:
+        rgb = arr[:, :, :3]
+        min_c = rgb.min(axis=2)
+        max_c = rgb.max(axis=2)
+        chroma = max_c - min_c
+        darkness = 255.0 - max_c
+        alpha_lin = (255.0 - min_c) / 255.0
+
+        # Recover true neon color from white-matte blending (zero white halo)
+        safe_a = np.maximum(alpha_lin, 0.02)[:, :, None]
+        unblended = np.clip((rgb - 255.0 * (1.0 - safe_a)) / safe_a, 0.0, 255.0)
+
+        # Lift dark slate circuits, clamps & etched text into crisp silver-cyan steel
+        is_ink = (darkness > 28.0) & (chroma < 72.0) & (max_c < 190.0)
+        ink_w = np.clip(1.0 - chroma / 72.0, 0.0, 1.0) * 0.80
+        steel = np.array([185.0, 226.0, 255.0], dtype=np.float32)
+        unblended = np.where(
+            is_ink[:, :, None],
+            unblended * (1.0 - ink_w[:, :, None]) + steel * ink_w[:, :, None],
+            unblended,
+        )
+
+        # Preserve hot luminous core inside vivid neon tubes
+        vivid = (chroma > 38.0)[:, :, None]
+        unblended = np.where(
+            vivid, np.clip(unblended * 0.82 + rgb * 0.18, 0.0, 255.0), unblended
+        )
+
+        alpha = np.where(
+            alpha_lin < 0.045, 0.0, np.clip((alpha_lin ** 0.70) * 1.28, 0.0, 1.0)
+        )
+
+        # Guarantee spotless clear portrait window in the center
+        yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
+        dist = np.sqrt((xx - size / 2.0) ** 2 + (yy - size / 2.0) ** 2) / float(size)
+        hole_fade = np.clip((dist - 0.305) / 0.025, 0.0, 1.0)
+        alpha *= hole_fade
+
+        out_arr = np.dstack([unblended, alpha * 255.0]).clip(0, 255).astype(np.uint8)
+        img = Image.fromarray(out_arr, mode="RGBA")
+
+    buf = io.BytesIO()
+    img.save(buf, format="PNG", optimize=True)
+    return base64.b64encode(buf.getvalue()).decode("ascii")
+
+
+def make_operator_showcase_svg(cfg, state, theme):
+    portrait_path, overlay_path = find_operator_assets()
+    if not portrait_path and not overlay_path:
+        print("No Rabbit.jpg or overlay mask found in assets/; skipping operator showcase.")
+        return None
+
+    portrait_b64 = encode_portrait_b64(portrait_path) if portrait_path else ""
+    overlay_b64 = encode_neon_overlay_b64(overlay_path) if overlay_path else ""
+
+    v_main = theme["video_main"]
+    v_hot = theme["video_hot"]
+    v_dim = theme["video_dim"]
+    v_sec = theme["secondary"]
+    user_handle = esc(cfg["username"])
+    location = esc(clip(cfg.get("location", "ONTARIO // CA"), 18).upper())
+    mode_lbl = esc(theme["label"])
+    overrides = int(state.get("override_count", 0))
+
+    portrait_tag = ""
+    if portrait_b64:
+        portrait_tag = (
+            f'<g clip-path="url(#opCircleClip)">'
+            f'<image x="252" y="72" width="296" height="296" preserveAspectRatio="xMidYMid slice" '
+            f'href="data:image/jpeg;base64,{portrait_b64}" '
+            f'xlink:href="data:image/jpeg;base64,{portrait_b64}"/>'
+            f'<circle cx="400" cy="220" r="147" fill="none" stroke="{v_main}" stroke-width="5" stroke-opacity="0.35"/>'
+            f"</g>"
+        )
+
+    overlay_tag = ""
+    if overlay_b64:
+        overlay_tag = (
+            f'<g filter="url(#opNeonBoost)">'
+            f'<image x="200" y="20" width="400" height="400" preserveAspectRatio="xMidYMid meet" '
+            f'href="data:image/png;base64,{overlay_b64}" '
+            f'xlink:href="data:image/png;base64,{overlay_b64}">'
+            f'<animate attributeName="opacity" values="1;0.96;1;0.84;1;0.98;1" keyTimes="0;0.42;0.45;0.48;0.51;0.88;1" dur="4.2s" repeatCount="indefinite"/>'
+            f"</image>"
+            f"</g>"
+        )
+
+    # Diagonal hazard hatch lines along top/bottom armor rails
+    hazards = []
+    for hx in range(36, 760, 20):
+        col = v_dim if (hx < 130 or hx > 660) else "#1b1d28"
+        hazards.append(
+            f'<polygon points="{hx},12 {hx+9},12 {hx+4},19 {hx-5},19" fill="{col}"/>'
+            f'<polygon points="{hx},421 {hx+9},421 {hx+4},428 {hx-5},428" fill="{col}"/>'
+        )
+
+    # Precision degree ticks around the outer perimeter of the centered badge
+    ticks = []
+    for deg in range(0, 360, 10):
+        rad = math.radians(deg)
+        r0 = 199 if deg % 30 == 0 else 202
+        r1 = 208
+        x0 = 400 + math.cos(rad) * r0
+        y0 = 220 + math.sin(rad) * r0
+        x1 = 400 + math.cos(rad) * r1
+        y1 = 220 + math.sin(rad) * r1
+        tc = v_main if deg % 90 == 0 else ("#3d4358" if deg % 30 == 0 else "#232736")
+        tw = "2" if deg % 90 == 0 else "1"
+        ticks.append(
+            f'<line x1="{x0:.1f}" y1="{y0:.1f}" x2="{x1:.1f}" y2="{y1:.1f}" stroke="{tc}" stroke-width="{tw}"/>'
+        )
+
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="800" height="440" viewBox="0 0 800 440">
+  <defs>
+    <radialGradient id="opChamber" cx="50%" cy="50%" r="60%">
+      <stop offset="0%" stop-color="{v_dim}" stop-opacity="0.45"/>
+      <stop offset="52%" stop-color="#0b0c13" stop-opacity="0.96"/>
+      <stop offset="100%" stop-color="#050609" stop-opacity="1"/>
+    </radialGradient>
+
+    <linearGradient id="opScan" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="{v_main}" stop-opacity="0"/>
+      <stop offset="50%" stop-color="{v_main}" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="{v_main}" stop-opacity="0"/>
+    </linearGradient>
+
+    <pattern id="opGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#1b1f2d" stroke-width="0.8"/>
+    </pattern>
+
+    <pattern id="opCrt" width="4" height="4" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="0" x2="4" y2="0" stroke="#000000" stroke-opacity="0.32" stroke-width="1"/>
+    </pattern>
+
+    <clipPath id="opCircleClip">
+      <circle cx="400" cy="220" r="147"/>
+    </clipPath>
+
+    <filter id="opBoltGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="0" stdDeviation="3.5" flood-color="{v_main}" flood-opacity="0.95"/>
+    </filter>
+
+    <filter id="opSecGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="0" stdDeviation="3.5" flood-color="{v_sec}" flood-opacity="0.95"/>
+    </filter>
+
+    <filter id="opNeonBoost" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="{v_main}" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+
+  <!-- Solid Dark Edge-to-Edge Backing -->
+  <rect width="800" height="440" fill="{CANVAS_BG}"/>
+
+  <!-- Chamfered Industrial Armor Frame -->
+  <polygon points="22,6 778,6 794,22 794,418 778,434 22,434 6,418 6,22" fill="url(#opChamber)" stroke="#323748" stroke-width="2"/>
+  <polygon points="24,10 776,10 790,24 790,416 776,430 24,430 10,416 10,24" fill="url(#opGrid)"/>
+  <polygon points="24,10 776,10 790,24 790,416 776,430 24,430 10,416 10,24" fill="url(#opCrt)"/>
+  <polygon points="24,10 776,10 790,24 790,416 776,430 24,430 10,416 10,24" fill="none" stroke="{v_dim}" stroke-width="1.5"/>
+
+  <!-- Top & Bottom Hazard Rails -->
+  {''.join(hazards)}
+
+  <!-- Vertical Laser Sweep -->
+  <rect x="12" y="-70" width="776" height="64" fill="url(#opScan)">
+    <animate attributeName="y" values="-70;450" dur="5.2s" repeatCount="indefinite"/>
+  </rect>
+
+  <!-- Corner Hex Bolts -->
+  <g fill="#12141c" stroke="#4a5168" stroke-width="1.4">
+    <circle cx="24" cy="28" r="5"/><line x1="21" y1="25" x2="27" y2="31"/>
+    <circle cx="776" cy="28" r="5"/><line x1="773" y1="25" x2="779" y2="31"/>
+    <circle cx="24" cy="412" r="5"/><line x1="21" y1="409" x2="27" y2="415"/>
+    <circle cx="776" cy="412" r="5"/><line x1="773" y1="409" x2="779" y2="415"/>
+  </g>
+
+  <!-- Power Conduits Connecting Left & Right Wings to Centered Badge -->
+  <g fill="none" stroke="#242838" stroke-width="2">
+    <polyline points="184,116 218,116 236,134"/>
+    <polyline points="184,220 202,220"/>
+    <polyline points="184,324 218,324 236,306"/>
+    <polyline points="616,116 582,116 564,134"/>
+    <polyline points="616,220 598,220"/>
+    <polyline points="616,324 582,324 564,306"/>
+  </g>
+
+  <!-- Live Flowing High-Voltage Pulses Along Conduits -->
+  <g fill="none" stroke-width="2.2" stroke-linecap="round">
+    <polyline points="184,116 218,116 236,134" stroke="{v_sec}" stroke-dasharray="14 66" filter="url(#opSecGlow)">
+      <animate attributeName="stroke-dashoffset" values="80;0" dur="1.7s" repeatCount="indefinite"/>
+    </polyline>
+    <polyline points="184,220 206,220" stroke="{v_main}" stroke-dasharray="10 30" filter="url(#opBoltGlow)">
+      <animate attributeName="stroke-dashoffset" values="40;0" dur="1.2s" repeatCount="indefinite"/>
+    </polyline>
+    <polyline points="184,324 218,324 236,306" stroke="{v_main}" stroke-dasharray="14 66" filter="url(#opBoltGlow)">
+      <animate attributeName="stroke-dashoffset" values="80;0" dur="2.0s" repeatCount="indefinite"/>
+    </polyline>
+    <polyline points="616,116 582,116 564,134" stroke="{v_main}" stroke-dasharray="14 66" filter="url(#opBoltGlow)">
+      <animate attributeName="stroke-dashoffset" values="80;0" dur="1.8s" repeatCount="indefinite"/>
+    </polyline>
+    <polyline points="616,220 594,220" stroke="{v_sec}" stroke-dasharray="10 30" filter="url(#opSecGlow)">
+      <animate attributeName="stroke-dashoffset" values="40;0" dur="1.3s" repeatCount="indefinite"/>
+    </polyline>
+    <polyline points="616,324 582,324 564,306" stroke="{v_sec}" stroke-dasharray="14 66" filter="url(#opSecGlow)">
+      <animate attributeName="stroke-dashoffset" values="80;0" dur="2.1s" repeatCount="indefinite"/>
+    </polyline>
+  </g>
+
+  <!-- LEFT ARMOR WING: UNDERGROUND OPERATOR DOSSIER -->
+  <polygon points="24,42 174,42 184,52 184,388 174,398 24,398 18,392 18,48" fill="#07080e" stroke="#2c3144" stroke-width="1.5"/>
+  <rect x="18" y="48" width="4" height="344" fill="{v_main}"/>
+  <text x="32" y="68" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="{v_main}">// OPERATOR_ID</text>
+  <line x1="30" y1="78" x2="172" y2="78" stroke="#1e2230" stroke-width="1"/>
+
+  <text x="32" y="102" font-family="'Consolas', monospace" font-size="10.5" fill="#7c849e">CALLSIGN</text>
+  <text x="32" y="120" font-family="'Segoe UI', Arial Black, sans-serif" font-size="14.5" font-weight="900" fill="#ffffff">ROGER RABBiT</text>
+
+  <text x="32" y="146" font-family="'Consolas', monospace" font-size="10.5" fill="#7c849e">HANDLE</text>
+  <text x="32" y="163" font-family="'Consolas', monospace" font-size="11" font-weight="bold" fill="{v_sec}">@{user_handle}</text>
+
+  <text x="32" y="189" font-family="'Consolas', monospace" font-size="10.5" fill="#7c849e">DIVISION</text>
+  <text x="32" y="206" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="#e6eaf8">ONE-MAN ARMY</text>
+
+  <text x="32" y="232" font-family="'Consolas', monospace" font-size="10.5" fill="#7c849e">SECTOR</text>
+  <text x="32" y="249" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="#e6eaf8">{location}</text>
+
+  <text x="32" y="275" font-family="'Consolas', monospace" font-size="10.5" fill="#7c849e">CLEARANCE</text>
+  <text x="32" y="292" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="{v_main}">ROOT // 0x7F</text>
+
+  <!-- Live Voltage Signal Bars (Left Wing Bottom) -->
+  <line x1="30" y1="308" x2="172" y2="308" stroke="#1e2230" stroke-width="1"/>
+  <text x="32" y="325" font-family="'Consolas', monospace" font-size="10" font-weight="bold" fill="#8c94b0">CORE VOLTAGE</text>
+  <g transform="translate(32, 336)">
+    <rect x="0" y="0" width="138" height="44" fill="#040508" stroke="#222636" stroke-width="1"/>
+    <rect x="8" y="24" width="8" height="14" fill="{v_main}"><animate attributeName="height" values="10;30;14;26;10" dur="1.1s" repeatCount="indefinite"/><animate attributeName="y" values="28;8;24;12;28" dur="1.1s" repeatCount="indefinite"/></rect>
+    <rect x="22" y="18" width="8" height="20" fill="{v_main}"><animate attributeName="height" values="24;10;32;16;24" dur="0.9s" repeatCount="indefinite"/><animate attributeName="y" values="14;28;6;22;14" dur="0.9s" repeatCount="indefinite"/></rect>
+    <rect x="36" y="14" width="8" height="24" fill="{v_hot}"><animate attributeName="height" values="16;34;12;28;16" dur="1.3s" repeatCount="indefinite"/><animate attributeName="y" values="22;4;26;10;22" dur="1.3s" repeatCount="indefinite"/></rect>
+    <rect x="50" y="22" width="8" height="16" fill="{v_main}"><animate attributeName="height" values="28;14;22;32;28" dur="1.0s" repeatCount="indefinite"/><animate attributeName="y" values="10;24;16;6;10" dur="1.0s" repeatCount="indefinite"/></rect>
+    <rect x="64" y="16" width="8" height="22" fill="{v_sec}"><animate attributeName="height" values="12;28;18;30;12" dur="1.2s" repeatCount="indefinite"/><animate attributeName="y" values="26;10;20;8;26" dur="1.2s" repeatCount="indefinite"/></rect>
+    <rect x="78" y="20" width="8" height="18" fill="{v_main}"><animate attributeName="height" values="30;16;26;12;30" dur="0.95s" repeatCount="indefinite"/><animate attributeName="y" values="8;22;12;26;8" dur="0.95s" repeatCount="indefinite"/></rect>
+    <rect x="92" y="26" width="8" height="12" fill="{v_main}"><animate attributeName="height" values="14;32;18;24;14" dur="1.15s" repeatCount="indefinite"/><animate attributeName="y" values="24;6;20;14;24" dur="1.15s" repeatCount="indefinite"/></rect>
+    <rect x="106" y="18" width="8" height="20" fill="{v_hot}"><animate attributeName="height" values="22;12;30;18;22" dur="1.05s" repeatCount="indefinite"/><animate attributeName="y" values="16;26;8;20;16" dur="1.05s" repeatCount="indefinite"/></rect>
+    <rect x="120" y="22" width="8" height="16" fill="{v_sec}"><animate attributeName="height" values="18;28;10;26;18" dur="1.25s" repeatCount="indefinite"/><animate attributeName="y" values="20;10;28;12;20" dur="1.25s" repeatCount="indefinite"/></rect>
+  </g>
+
+  <!-- RIGHT ARMOR WING: SYSTEM TELEMETRY -->
+  <polygon points="626,42 776,42 782,48 782,392 776,398 626,398 616,388 616,52" fill="#07080e" stroke="#2c3144" stroke-width="1.5"/>
+  <rect x="778" y="48" width="4" height="344" fill="{v_sec}"/>
+  <text x="630" y="68" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="{v_sec}">// CORE_TELEMETRY</text>
+  <line x1="628" y1="78" x2="770" y2="78" stroke="#1e2230" stroke-width="1"/>
+
+  <text x="630" y="102" font-family="'Consolas', monospace" font-size="10.5" fill="#7c849e">ENGINE</text>
+  <text x="630" y="120" font-family="'Segoe UI', Arial Black, sans-serif" font-size="13.5" font-weight="900" fill="#ffffff">PYTHON // LIVE</text>
+
+  <text x="630" y="146" font-family="'Consolas', monospace" font-size="10.5" fill="#7c849e">ACTIVE RIG</text>
+  <text x="630" y="163" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="{v_main}">{mode_lbl}</text>
+
+  <text x="630" y="189" font-family="'Consolas', monospace" font-size="10.5" fill="#7c849e">SPEC</text>
+  <text x="630" y="206" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="#e6eaf8">ZERO BLOAT</text>
+
+  <text x="630" y="232" font-family="'Consolas', monospace" font-size="10.5" fill="#7c849e">OVERRIDES</text>
+  <text x="630" y="249" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="{v_sec}">{overrides} LOGGED</text>
+
+  <text x="630" y="275" font-family="'Consolas', monospace" font-size="10.5" fill="#7c849e">PROTOCOL</text>
+  <text x="630" y="292" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="#e6eaf8">ENCRYPTED</text>
+
+  <!-- Live Pulse Waveform Box (Right Wing Bottom) -->
+  <line x1="628" y1="308" x2="770" y2="308" stroke="#1e2230" stroke-width="1"/>
+  <text x="630" y="325" font-family="'Consolas', monospace" font-size="10" font-weight="bold" fill="#8c94b0">SIGNAL TRACE</text>
+  <g transform="translate(630, 336)">
+    <rect x="0" y="0" width="138" height="44" fill="#040508" stroke="#222636" stroke-width="1"/>
+    <line x1="2" y1="22" x2="136" y2="22" stroke="#151824" stroke-width="1"/>
+    <polyline points="4,22 22,22 30,8 38,36 46,16 54,28 62,22 86,22 94,10 102,34 110,18 118,22 134,22" fill="none" stroke="{v_sec}" stroke-width="2" stroke-dasharray="180" filter="url(#opSecGlow)">
+      <animate attributeName="stroke-dashoffset" values="180;0;-180" dur="2.4s" repeatCount="indefinite"/>
+    </polyline>
+  </g>
+
+  <!-- CENTERPIECE BACKING + TACTICAL TARGETING RINGS -->
+  <circle cx="400" cy="220" r="206" fill="#05060a" stroke="#1e2232" stroke-width="1.5"/>
+  {''.join(ticks)}
+
+  <!-- Expanding Subtle Neon Energy Pulse -->
+  <circle cx="400" cy="220" r="176" fill="none" stroke="{v_main}" stroke-width="2" opacity="0.5">
+    <animate attributeName="r" values="172;208" dur="2.6s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0.65;0" dur="2.6s" repeatCount="indefinite"/>
+  </circle>
+
+  <!-- Counter-Rotating Tactical Arcs Around Badge Perimeter -->
+  <g>
+    <circle cx="400" cy="220" r="196" fill="none" stroke="{v_main}" stroke-width="2.2" stroke-dasharray="58 44 16 44" opacity="0.82" filter="url(#opBoltGlow)"/>
+    <animateTransform attributeName="transform" type="rotate" from="0 400 220" to="360 400 220" dur="22s" repeatCount="indefinite"/>
+  </g>
+  <g>
+    <circle cx="400" cy="220" r="203" fill="none" stroke="{v_sec}" stroke-width="1.6" stroke-dasharray="32 76 12 76" opacity="0.78" filter="url(#opSecGlow)"/>
+    <animateTransform attributeName="transform" type="rotate" from="360 400 220" to="0 400 220" dur="16s" repeatCount="indefinite"/>
+  </g>
+
+  <!-- HIGH-DEF CENTERED PORTRAIT -->
+  {portrait_tag}
+
+  <!-- TRANSPARENT STREET-ART NEON PYTHON BADGE OVERLAY -->
+  {overlay_tag}
+
+  <!-- HIGH-VOLTAGE CRACKLING LIGHTNING ARCS AROUND THE RING -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Top-Left Arc to Python Emblem -->
+    <g filter="url(#opSecGlow)" opacity="0">
+      <polyline points="264,84 286,74 294,58 322,52 338,38 368,36" stroke="{v_sec}" stroke-width="3"/>
+      <polyline points="264,84 286,74 294,58 322,52 338,38 368,36" stroke="#ffffff" stroke-width="1.2"/>
+      <animate attributeName="opacity" values="0;0;1;0.15;1;0;0" keyTimes="0;0.18;0.20;0.22;0.24;0.28;1" dur="3.1s" repeatCount="indefinite"/>
+    </g>
+
+    <!-- Top-Right High-Voltage Discharge -->
+    <g filter="url(#opBoltGlow)" opacity="0">
+      <polyline points="434,34 462,44 476,34 504,56 516,74 538,86" stroke="{v_main}" stroke-width="3"/>
+      <polyline points="434,34 462,44 476,34 504,56 516,74 538,86" stroke="#ffffff" stroke-width="1.2"/>
+      <animate attributeName="opacity" values="0;0;1;0;0.9;0;0" keyTimes="0;0.54;0.56;0.58;0.60;0.64;1" dur="2.7s" repeatCount="indefinite"/>
+    </g>
+
+    <!-- Left Rim Snap Bolt -->
+    <g filter="url(#opBoltGlow)" opacity="0">
+      <polyline points="204,166 218,184 206,204 220,226 208,248 218,274" stroke="{v_main}" stroke-width="2.8"/>
+      <polyline points="204,166 218,184 206,204 220,226 208,248 218,274" stroke="#ffffff" stroke-width="1.1"/>
+      <animate attributeName="opacity" values="0;0;0.95;0.1;1;0;0" keyTimes="0;0.34;0.36;0.38;0.40;0.44;1" dur="3.6s" repeatCount="indefinite"/>
+    </g>
+
+    <!-- Right Rim Snap Bolt -->
+    <g filter="url(#opSecGlow)" opacity="0">
+      <polyline points="596,164 582,188 594,208 580,232 592,254 582,278" stroke="{v_sec}" stroke-width="2.8"/>
+      <polyline points="596,164 582,188 594,208 580,232 592,254 582,278" stroke="#ffffff" stroke-width="1.1"/>
+      <animate attributeName="opacity" values="0;0;1;0.2;0.9;0;0" keyTimes="0;0.72;0.74;0.76;0.78;0.82;1" dur="2.9s" repeatCount="indefinite"/>
+    </g>
+
+    <!-- Bottom Surge Arc Under Rabbit Productions -->
+    <g filter="url(#opBoltGlow)" opacity="0">
+      <polyline points="304,386 336,396 356,386 392,402 426,390 456,398 494,386" stroke="{v_main}" stroke-width="2.6"/>
+      <polyline points="304,386 336,396 356,386 392,402 426,390 456,398 494,386" stroke="#ffffff" stroke-width="1"/>
+      <animate attributeName="opacity" values="0;0;1;0;1;0;0" keyTimes="0;0.82;0.84;0.86;0.88;0.92;1" dur="4.0s" repeatCount="indefinite"/>
+    </g>
+  </g>
+</svg>
+"""
+
+
 def load_font(paths, size):
     from PIL import ImageFont
 
@@ -559,29 +974,27 @@ def build_industrial_backdrop(W, H, cfg, theme):
 
     rng = np.random.default_rng(777)
 
-    # 1. Procedural dark brushed gunmetal + concrete grit + neon atmosphere
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
     arr = np.zeros((H, W, 3), dtype=np.float32)
     arr[:, :, 0] = 7.0
     arr[:, :, 1] = 8.0
     arr[:, :, 2] = 11.0
 
-    # Horizontal brushed-steel streaks + fine metallic grain
     row_streaks = rng.normal(0.0, 3.2, (H, 1, 1)).astype(np.float32)
     micro_grit = rng.normal(0.0, 2.4, (H, W, 1)).astype(np.float32)
     arr += row_streaks + micro_grit
 
-    # Subtle radial neon ambient bleed behind the left reactor and center analyzer
     d_reactor = np.sqrt(((xx - 166.0) / 190.0) ** 2 + ((yy - 180.0) / 160.0) ** 2)
     d_deck = np.sqrt(((xx - 790.0) / 480.0) ** 2 + ((yy - 245.0) / 145.0) ** 2)
-    glow_field = np.clip(1.0 - d_reactor, 0.0, 1.0) ** 2 * 0.16 + np.clip(1.0 - d_deck, 0.0, 1.0) ** 2 * 0.10
+    glow_field = (
+        np.clip(1.0 - d_reactor, 0.0, 1.0) ** 2 * 0.16
+        + np.clip(1.0 - d_deck, 0.0, 1.0) ** 2 * 0.10
+    )
     for ch in range(3):
         arr[:, :, ch] += glow_field * c_main[ch]
 
-    # Subtle dark industrial micro-scanlines
     arr[0::3, :, :] *= 0.86
 
-    # Deep outer vignette so it feels gritty and heavy
     vx = (xx - W * 0.5) / (W * 0.52)
     vy = (yy - H * 0.5) / (H * 0.55)
     vignette = np.clip(1.0 - 0.36 * (vx * vx + vy * vy), 0.52, 1.0)
@@ -590,7 +1003,6 @@ def build_industrial_backdrop(W, H, cfg, theme):
     base = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), mode="RGB")
     draw = ImageDraw.Draw(base)
 
-    # 2. Industrial micro-grid & metal scratches
     for gx in range(28, W - 20, 36):
         draw.line([(gx, 26), (gx, H - 26)], fill=(15, 17, 23), width=1)
     for gy in range(34, H - 26, 36):
@@ -602,18 +1014,19 @@ def build_industrial_backdrop(W, H, cfg, theme):
         slen = int(rng.integers(24, 140))
         dy = int(rng.integers(-6, 7))
         shade = int(rng.integers(20, 44))
-        draw.line([(sx, sy), (sx + slen, sy + dy)], fill=(shade, shade + 2, shade + 6), width=1)
+        draw.line(
+            [(sx, sy), (sx + slen, sy + dy)],
+            fill=(shade, shade + 2, shade + 6),
+            width=1,
+        )
 
-    # 3. Chamfered Armor Chassis Frame + Hex Bolts
     outer = chamfer_poly(8, 8, W - 9, H - 9, 20)
     inner = chamfer_poly(13, 13, W - 14, H - 14, 17)
     draw.polygon(outer, outline=(46, 50, 62))
     draw.line(outer + [outer[0]], fill=(54, 58, 72), width=2)
     draw.line(inner + [inner[0]], fill=c_dim, width=2)
 
-    # Industrial hazard caution stripes along top & bottom steel rails
     for stripe_x in range(44, W - 56, 22):
-        # Top rail chevrons
         draw.polygon(
             [
                 (stripe_x, 14),
@@ -623,7 +1036,6 @@ def build_industrial_backdrop(W, H, cfg, theme):
             ],
             fill=(26, 28, 36),
         )
-        # Bottom rail chevrons
         draw.polygon(
             [
                 (stripe_x, H - 22),
@@ -634,25 +1046,37 @@ def build_industrial_backdrop(W, H, cfg, theme):
             fill=(26, 28, 36),
         )
 
-    # Accent caution stripes near left & right brackets
     for sx in (44, 66, 88, W - 110, W - 88, W - 66):
-        draw.polygon([(sx, 14), (sx + 10, 14), (sx + 4, 22), (sx - 6, 22)], fill=c_dim)
-        draw.polygon([(sx, H - 22), (sx + 10, H - 22), (sx + 4, H - 14), (sx - 6, H - 14)], fill=c_dim)
+        draw.polygon(
+            [(sx, 14), (sx + 10, 14), (sx + 4, 22), (sx - 6, 22)], fill=c_dim
+        )
+        draw.polygon(
+            [(sx, H - 22), (sx + 10, H - 22), (sx + 4, H - 14), (sx - 6, H - 14)],
+            fill=c_dim,
+        )
 
-    # Corner armor hex bolts
-    for bx, by in [(30, 34), (W - 31, 34), (30, H - 35), (W - 31, H - 35), (314, 34), (314, H - 35)]:
-        draw.ellipse((bx - 6, by - 6, bx + 6, by + 6), fill=(18, 20, 27), outline=(66, 72, 88), width=1)
+    for bx, by in [
+        (30, 34),
+        (W - 31, 34),
+        (30, H - 35),
+        (W - 31, H - 35),
+        (314, 34),
+        (314, H - 35),
+    ]:
+        draw.ellipse(
+            (bx - 6, by - 6, bx + 6, by + 6),
+            fill=(18, 20, 27),
+            outline=(66, 72, 88),
+            width=1,
+        )
         draw.line([(bx - 3, by - 3), (bx + 3, by + 3)], fill=(95, 102, 120), width=1)
 
-    # Vertical armor divider between Reactor Bay and Main Deck
     draw.line([(314, 46), (314, H - 46)], fill=(38, 42, 54), width=2)
     draw.line([(317, 56), (317, H - 56)], fill=c_dim, width=1)
 
-    # 4. Left Cyber-Rabbit Reactor Housing (dark recessed chamber)
     draw.ellipse((46, 60, 286, 300), fill=(5, 6, 9), outline=(42, 46, 58), width=2)
     draw.ellipse((54, 68, 278, 292), outline=c_dim, width=1)
 
-    # Tactical crosshair tick marks around reactor ring
     for deg in range(0, 360, 15):
         rad = math.radians(deg)
         r0 = 114 if deg % 45 == 0 else 117
@@ -664,7 +1088,6 @@ def build_industrial_backdrop(W, H, cfg, theme):
         col = c_main if deg % 90 == 0 else (58, 62, 76)
         draw.line([(x0, y0), (x1, y1)], fill=col, width=2 if deg % 90 == 0 else 1)
 
-    # Aggressive Punk Cyber-Rabbit Armor Mask (dark gunmetal plate + hard neon edges)
     ear_l = [(145, 152), (120, 82), (138, 76), (146, 96), (151, 88), (160, 145)]
     ear_r = [(172, 145), (186, 82), (206, 78), (214, 108), (196, 102), (187, 152)]
     skull = [
@@ -684,13 +1107,11 @@ def build_industrial_backdrop(W, H, cfg, theme):
     draw.polygon(skull, fill=(16, 17, 25), outline=(105, 112, 134))
     draw.polygon(jaw_inner, fill=(8, 9, 14), outline=(58, 62, 78))
 
-    # Sharp metallic brow scar & respirator grill vents
     draw.line([(132, 165), (166, 176), (200, 165)], fill=(70, 76, 94), width=2)
     for vx in (156, 166, 176):
         draw.line([(vx, 210), (vx, 223)], fill=(86, 92, 112), width=2)
     draw.polygon([(161, 194), (171, 194), (166, 202)], fill=c_main)
 
-    # Static glowing neon outline baked onto mask edges
     static_neon = Image.new("RGB", (W, H), (0, 0, 0))
     sn = ImageDraw.Draw(static_neon)
     sn.line(ear_l + [ear_l[0]], fill=c_main, width=2)
@@ -698,7 +1119,6 @@ def build_industrial_backdrop(W, H, cfg, theme):
     sn.line(skull + [skull[0]], fill=c_main, width=2)
     sn.line(outer + [outer[0]], fill=c_dim, width=2)
 
-    # 5. Recessed Pitch-Black OLED Bays (Oscilloscope + 44-Band Spectrum + Peak Meter)
     osc_poly = chamfer_poly(334, 118, 1252, 188, 10)
     spec_poly = chamfer_poly(334, 196, 1252, 306, 10)
     db_poly = chamfer_poly(1078, 62, 1252, 110, 8)
@@ -716,10 +1136,8 @@ def build_industrial_backdrop(W, H, cfg, theme):
     draw.polygon(db_poly, fill=(4, 5, 8), outline=(54, 58, 72))
     draw.line(db_poly + [db_poly[0]], fill=c_dim, width=2)
 
-    # Progress rail groove at bottom
     draw.rectangle((514, 315, 1252, 326), fill=(4, 5, 8), outline=(46, 50, 64), width=1)
 
-    # 6. Sharp Industrial Typography
     bold_paths = [
         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
         "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
@@ -732,19 +1150,36 @@ def build_industrial_backdrop(W, H, cfg, theme):
     f_sub = load_font(mono_paths, 13)
     f_tiny = load_font(mono_paths, 11)
 
-    draw.text((336, 36), f"// RABBiT_AUDIO_CORE :: {artist}", font=f_sub, fill=(142, 150, 174))
-    draw.text((1250, 36), "RAW_SIGNAL // 44.1KHZ // OVERDRIVE", font=f_sub, fill=(102, 110, 132), anchor="ra")
-    draw.text((166, 309), "REACTOR // LIVE", font=f_tiny, fill=(120, 128, 152), anchor="ma")
+    draw.text(
+        (336, 36),
+        f"// RABBiT_AUDIO_CORE :: {artist}",
+        font=f_sub,
+        fill=(142, 150, 174),
+    )
+    draw.text(
+        (1250, 36),
+        "RAW_SIGNAL // 44.1KHZ // OVERDRIVE",
+        font=f_sub,
+        fill=(102, 110, 132),
+        anchor="ra",
+    )
+    draw.text(
+        (166, 309),
+        "REACTOR // LIVE",
+        font=f_tiny,
+        fill=(120, 128, 152),
+        anchor="ma",
+    )
 
-    # Chromatic-glitched industrial title
     draw.text((339, 69), title, font=f_title, fill=c_main)
     draw.text((334, 67), title, font=f_title, fill=(242, 245, 252))
     sn.text((336, 68), title, font=f_title, fill=c_dim)
 
-    # Bake static neon bloom onto the brushed steel backdrop
-    s_glow = static_neon.resize((320, 90), getattr(Image, "Resampling", Image).BILINEAR).filter(
-        ImageFilter.GaussianBlur(radius=4)
-    ).resize((W, H), getattr(Image, "Resampling", Image).BILINEAR)
+    s_glow = (
+        static_neon.resize((320, 90), getattr(Image, "Resampling", Image).BILINEAR)
+        .filter(ImageFilter.GaussianBlur(radius=4))
+        .resize((W, H), getattr(Image, "Resampling", Image).BILINEAR)
+    )
     base = ImageChops.add(base, s_glow)
     base = ImageChops.add(base, static_neon)
     return base
@@ -778,7 +1213,6 @@ def render_deck_video():
     c_dim = hex_to_rgb(theme["video_dim"])
     c_acc = hex_to_rgb(theme["video_accent"])
 
-    # Decode full audio to float32 PCM
     decode = subprocess.run(
         [
             "ffmpeg",
@@ -802,7 +1236,6 @@ def render_deck_video():
     duration = max(1.0, n_samples / float(sr))
     n_frames = max(1, int(duration * fps))
 
-    # 44-band logarithmic FFT spectrum analysis + frame RMS
     n_bands = 44
     win_size = 2048
     window = np.hanning(win_size).astype(np.float32)
@@ -832,13 +1265,14 @@ def render_deck_video():
         scale = p95 if p95 > 1e-6 else 1.0
         raw_levels[:, b] = np.clip((raw_levels[:, b] / scale) ** 0.82, 0.0, 1.0)
 
-    # Auto-calculate max crisp bitrate that guarantees total MP4 stays ~8.4 MB (<10 MB GitHub cap)
     audio_kbps = 112
     target_mb = 8.4
     video_kbps = int(max(150, min(900, (target_mb * 8192.0 / duration) - audio_kbps)))
     maxrate_kbps = int(video_kbps * 1.35)
     bufsize_kbps = int(video_kbps * 2.5)
-    print(f"Encoding {W}x{H} @ {fps}fps ({duration:.1f}s) -> video {video_kbps}k + audio {audio_kbps}k")
+    print(
+        f"Encoding {W}x{H} @ {fps}fps ({duration:.1f}s) -> video {video_kbps}k + audio {audio_kbps}k"
+    )
 
     base_img = build_industrial_backdrop(W, H, cfg, theme)
     mono_paths = [
@@ -927,29 +1361,38 @@ def render_deck_video():
         neon = Image.new("RGB", (W, H), (0, 0, 0))
         nd = ImageDraw.Draw(neon)
 
-        # 1. Spinning tactical neon arcs + bass-reactive cyber-rabbit eyes
         rot1 = (i * 2.4) % 360
         rot2 = (-i * 1.7) % 360
         ring_w = 4 if bass > 0.58 else 2
         nd.arc((56, 70, 276, 290), start=rot1, end=rot1 + 78, fill=c_main, width=ring_w)
-        nd.arc((56, 70, 276, 290), start=rot1 + 180, end=rot1 + 258, fill=c_main, width=ring_w)
+        nd.arc(
+            (56, 70, 276, 290),
+            start=rot1 + 180,
+            end=rot1 + 258,
+            fill=c_main,
+            width=ring_w,
+        )
         nd.arc((68, 82, 264, 278), start=rot2, end=rot2 + 54, fill=c_acc, width=2)
-        nd.arc((68, 82, 264, 278), start=rot2 + 180, end=rot2 + 234, fill=c_acc, width=2)
+        nd.arc(
+            (68, 82, 264, 278),
+            start=rot2 + 180,
+            end=rot2 + 234,
+            fill=c_acc,
+            width=2,
+        )
 
         eye_col = (255, 255, 255) if bass > 0.52 else c_hot
         nd.polygon(eye_l, fill=eye_col, outline=c_main)
         nd.polygon(eye_r, fill=eye_col, outline=c_main)
         if bass > 0.62:
-            # High-voltage eye flare streak on hard bass
             nd.line([(126, 179), (206, 179)], fill=c_main, width=2)
 
-        # 2. Live High-Voltage Laser Oscilloscope Waveform (raw audio samples)
         center_s = int((i / float(fps)) * sr)
         w_start = max(0, center_s - 256)
         w_chunk = samples[w_start : w_start + 512]
         if len(w_chunk) < 512:
             w_chunk = np.pad(w_chunk, (0, 512 - len(w_chunk)))
-        w_sub = w_chunk[::4]  # 128 sharp trace points
+        w_sub = w_chunk[::4]
         amp_norm = max(0.06, float(np.max(np.abs(w_sub))))
         gain = min(1.0, frame_rms[i] * 5.2) * 27.0
         pts = []
@@ -961,28 +1404,25 @@ def render_deck_video():
         nd.line(pts, fill=c_main, width=3)
         nd.line(pts, fill=c_hot, width=1)
 
-        # 3. 44-Band Rack-Mount Industrial LED Spectrum Analyzer + Wet-Floor Reflection
         for b in range(n_bands):
             bx = 353 + b * 20
             lvl = float(smooth[b])
             bh = max(4, int(lvl * 76))
             y_top = 280 - bh
 
-            # Main neon blade
             nd.rectangle((bx, y_top, bx + 13, 280), fill=c_main)
             if lvl > 0.55:
                 hot_h = max(4, int((lvl - 0.45) * 42))
-                nd.rectangle((bx + 2, y_top, bx + 11, min(280, y_top + hot_h)), fill=c_hot)
+                nd.rectangle(
+                    (bx + 2, y_top, bx + 11, min(280, y_top + hot_h)), fill=c_hot
+                )
 
-            # Floating white-hot peak needle
             pk_y = max(202, 280 - int(float(peaks[b]) * 76))
             nd.rectangle((bx, pk_y - 2, bx + 13, pk_y), fill=(255, 255, 255))
 
-            # Dim reflection on dark wet steel floor below y=284
             ref_h = max(2, int(bh * 0.24))
             nd.rectangle((bx, 284, bx + 13, min(302, 284 + ref_h)), fill=c_dim)
 
-            # Spawn hot welding sparks on strong energy peaks
             if lvl > 0.78 and prng.random() < 0.14 and len(sparks) < 36:
                 sparks.append(
                     [
@@ -994,11 +1434,9 @@ def render_deck_video():
                     ]
                 )
 
-        # Slice blades into precision rack-mount LED segments (fast full-width slits)
         for slit_y in range(206, 280, 6):
             nd.line([(342, slit_y), (1244, slit_y)], fill=(0, 0, 0), width=2)
 
-        # Update & draw flying sparks
         next_sparks = []
         for sp in sparks:
             sp[0] += sp[2]
@@ -1007,30 +1445,42 @@ def render_deck_video():
             sp[4] -= 1
             if sp[4] > 0 and 338 < sp[0] < 1248 and 198 < sp[1] < 280:
                 col_s = (255, 255, 255) if sp[4] > 6 else c_main
-                nd.rectangle((sp[0] - 1, sp[1] - 1, sp[0] + 1, sp[1] + 1), fill=col_s)
+                nd.rectangle(
+                    (sp[0] - 1, sp[1] - 1, sp[0] + 1, sp[1] + 1), fill=col_s
+                )
                 next_sparks.append(sp)
         sparks = next_sparks
 
-        # 4. Live Peak dB Meter Box (top-right)
         db_val = max(-48.0, min(0.0, 20.0 * math.log10(frame_rms[i] + 1e-6) + 6.0))
-        nd.text((1242, 68), f"{db_val:+.1f} dB", font=f_db, fill=c_hot if db_val > -4.0 else c_main, anchor="ra")
+        nd.text(
+            (1242, 68),
+            f"{db_val:+.1f} dB",
+            font=f_db,
+            fill=c_hot if db_val > -4.0 else c_main,
+            anchor="ra",
+        )
         meter_fill = int(max(0.0, min(1.0, (db_val + 42.0) / 42.0)) * 156)
         if meter_fill > 2:
             nd.rectangle((1088, 93, 1088 + meter_fill, 101), fill=c_main)
             if meter_fill > 125:
-                nd.rectangle((1088 + 125, 93, 1088 + meter_fill, 101), fill=(255, 255, 255))
+                nd.rectangle(
+                    (1088 + 125, 93, 1088 + meter_fill, 101), fill=(255, 255, 255)
+                )
 
-        # 5. Live Precision Timecode + Segmented Laser Progress Rail
         cur_sec = i / float(fps)
         cm, cs = divmod(cur_sec, 60.0)
-        nd.text((336, 312), f"{int(cm):02d}:{cs:04.1f} / {total_str}", font=f_hud, fill=c_hot)
+        nd.text(
+            (336, 312),
+            f"{int(cm):02d}:{cs:04.1f} / {total_str}",
+            font=f_hud,
+            fill=c_hot,
+        )
 
         prog = i / float(max(1, n_frames - 1))
         px_end = 516 + max(6, int(prog * 734))
         nd.rectangle((516, 317, px_end, 324), fill=c_main)
         nd.rectangle((max(516, px_end - 8), 316, px_end, 325), fill=(255, 255, 255))
 
-        # 6. Multi-Pass True Optical Neon Bloom (C-speed Pillow compositing)
         glow_wide = (
             neon.resize((320, 90), resample_bilinear)
             .filter(ImageFilter.GaussianBlur(radius=4))
@@ -1046,7 +1496,6 @@ def render_deck_video():
         frame = ImageChops.add(frame, glow_tight)
         frame = ImageChops.add(frame, neon)
 
-        # 7. Punk/Industrial Horizontal Glitch Tear on Hard Bass Drops
         if bass_jump > 0.14 and bass > 0.62:
             for _ in range(2):
                 gy = prng.randint(52, H - 72)
@@ -1062,7 +1511,9 @@ def render_deck_video():
     if rc != 0:
         raise RuntimeError(f"ffmpeg encode failed with exit code {rc}")
     size_mb = os.path.getsize(out_path) / (1024.0 * 1024.0)
-    print(f"Rendered Industrial Cyber-Rabbit Deck: {out_path} ({size_mb:.2f} MB, {n_frames} frames)")
+    print(
+        f"Rendered Industrial Cyber-Rabbit Deck: {out_path} ({size_mb:.2f} MB, {n_frames} frames)"
+    )
 
 
 def make_music_deck_svg(cfg, theme, has_mp3):
@@ -1397,7 +1848,7 @@ def build_music_player_page(cfg, theme):
         f.write(page_html)
 
 
-def build_readme(cfg, card_urls):
+def build_readme(cfg, card_urls, has_showcase):
     username = cfg["username"]
     repo_url = f"https://github.com/{username}/{username}"
     pages_url = f"https://{username}.github.io/{username}/"
@@ -1423,6 +1874,12 @@ def build_readme(cfg, card_urls):
             f'<a href="{pages_url}"><img src="./assets/music_deck.svg" width="100%" alt="RABBiT Sound System" /></a>\n'
         )
 
+    showcase_line = (
+        '<img src="./assets/operator_showcase.svg" width="100%" alt="Roger Rabbit // Core Developer" />\n'
+        if has_showcase
+        else ""
+    )
+
     return f"""<div align="center">
 <a href="https://github.com/{username}?tab=repositories"><img src="./assets/banner.svg" width="100%" alt="RABBiT PRODUCTIONS" /></a>
 <img src="./assets/hud_and_control.svg" width="100%" alt="Live Command HUD & Neon Control" />
@@ -1431,7 +1888,7 @@ def build_readme(cfg, card_urls):
 {sound_section}<img src="./assets/projects_header.svg" width="100%" alt="Flagship Builds" />
 <a href="{card_urls[0]}"><img src="./assets/card_0.svg" width="50%" alt="Project 1" /></a><a href="{card_urls[1]}"><img src="./assets/card_1.svg" width="50%" alt="Project 2" /></a>
 <a href="{card_urls[2]}"><img src="./assets/card_2.svg" width="50%" alt="Project 3" /></a><a href="{card_urls[3]}"><img src="./assets/card_3.svg" width="50%" alt="Project 4" /></a>
-<img src="./assets/stack_about.svg" width="100%" alt="Core Tech Stack & Studio Bio" />
+{showcase_line}<img src="./assets/stack_about.svg" width="100%" alt="Core Tech Stack & Studio Bio" />
 <a href="{repo_url}/issues/new?title=%5BHELLO%5D+Project+Inquiry&body=Tell+me+what+you+want+to+build!"><img src="./assets/footer.svg" width="100%" alt="Contact RABBiT PRODUCTIONS" /></a>
 </div>
 """
@@ -1493,6 +1950,12 @@ def main():
         with open(f"assets/btn_{key}.svg", "w", encoding="utf-8") as f:
             f.write(make_theme_button_svg(key, tdata, key == active_key))
 
+    showcase_svg = make_operator_showcase_svg(cfg, state, theme)
+    has_showcase = showcase_svg is not None
+    if has_showcase:
+        with open("assets/operator_showcase.svg", "w", encoding="utf-8") as f:
+            f.write(showcase_svg)
+
     with open("assets/stack_about.svg", "w", encoding="utf-8") as f:
         f.write(make_stack_about_svg(cfg, theme))
 
@@ -1505,9 +1968,11 @@ def main():
         json.dump(state, f, indent=2)
 
     with open("README.md", "w", encoding="utf-8") as f:
-        f.write(build_readme(cfg, card_urls))
+        f.write(build_readme(cfg, card_urls, has_showcase))
 
-    print(f"Rabbit Neon Engine v6 complete. Active theme: {active_key}")
+    print(
+        f"Rabbit Neon Engine v7 complete. Active theme: {active_key} | Showcase: {has_showcase}"
+    )
 
 
 if __name__ == "__main__":
