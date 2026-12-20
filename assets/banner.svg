@@ -1,172 +1,148 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="860" height="250" viewBox="0 0 860 250">
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="255" viewBox="0 0 800 255">
   <defs>
     <style><![CDATA[
       @keyframes flicker {
         0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% { opacity: 1; }
-        20%, 24%, 55% { opacity: 0.35; }
+        20%, 24%, 55% { opacity: 0.4; }
       }
       @keyframes glitchA {
-        0%, 88%, 100% { transform: translate(0px, 0px); opacity: 0.45; }
-        90% { transform: translate(-4px, 1px); opacity: 0.9; }
-        92% { transform: translate(3px, -2px); opacity: 0.8; }
+        0%, 88%, 100% { transform: translate(0px, 0px); opacity: 0.5; }
+        90% { transform: translate(-4px, 1px); opacity: 0.95; }
+        92% { transform: translate(3px, -2px); opacity: 0.85; }
         94% { transform: translate(-2px, 0px); opacity: 0.5; }
       }
       @keyframes glitchB {
-        0%, 88%, 100% { transform: translate(0px, 0px); opacity: 0.4; }
-        91% { transform: translate(4px, -1px); opacity: 0.9; }
+        0%, 88%, 100% { transform: translate(0px, 0px); opacity: 0.45; }
+        91% { transform: translate(4px, -1px); opacity: 0.95; }
         93% { transform: translate(-3px, 2px); opacity: 0.85; }
-        95% { transform: translate(2px, 0px); opacity: 0.4; }
+        95% { transform: translate(2px, 0px); opacity: 0.45; }
       }
       @keyframes pulse {
         0%, 100% { opacity: 1; }
-        50% { opacity: 0.3; }
+        50% { opacity: 0.35; }
       }
       @keyframes spinSlow {
         from { transform: rotate(0deg); }
         to { transform: rotate(360deg); }
       }
-      @keyframes floatUp {
-        0% { transform: translateY(18px); opacity: 0; }
-        30% { opacity: 0.85; }
-        100% { transform: translateY(-28px); opacity: 0; }
-      }
       .neon-flicker { animation: flicker 4.5s infinite; }
-      .glitch-cyan { animation: glitchA 3.6s infinite; }
-      .glitch-pink { animation: glitchB 3.6s infinite; }
-      .pulse-eye { animation: pulse 1.6s ease-in-out infinite; }
-      .halo { transform-origin: 84px 124px; animation: spinSlow 14s linear infinite; }
-      .spark1 { animation: floatUp 3.2s linear infinite; }
-      .spark2 { animation: floatUp 4.4s linear 1.1s infinite; }
-      .spark3 { animation: floatUp 3.8s linear 2.2s infinite; }
+      .glitch-cyan { animation: glitchA 3.4s infinite; }
+      .glitch-pink { animation: glitchB 3.4s infinite; }
+      .pulse-eye { animation: pulse 1.5s ease-in-out infinite; }
+      .halo { transform-origin: 78px 128px; animation: spinSlow 14s linear infinite; }
     ]]></style>
     <linearGradient id="bgShift" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0e0709">
-        <animate attributeName="stop-color" values="#0e0709;#24090e;#0e0709" dur="7s" repeatCount="indefinite"/>
+      <stop offset="0%" stop-color="#0f0709">
+        <animate attributeName="stop-color" values="#0f0709;#29090f;#0f0709" dur="7s" repeatCount="indefinite"/>
       </stop>
-      <stop offset="55%" stop-color="#24090e">
-        <animate attributeName="stop-color" values="#24090e;#1c1206;#24090e" dur="7s" repeatCount="indefinite"/>
+      <stop offset="55%" stop-color="#29090f">
+        <animate attributeName="stop-color" values="#29090f;#211406;#29090f" dur="7s" repeatCount="indefinite"/>
       </stop>
-      <stop offset="100%" stop-color="#1c1206">
-        <animate attributeName="stop-color" values="#1c1206;#0e0709;#1c1206" dur="7s" repeatCount="indefinite"/>
+      <stop offset="100%" stop-color="#211406">
+        <animate attributeName="stop-color" values="#211406;#0f0709;#211406" dur="7s" repeatCount="indefinite"/>
       </stop>
     </linearGradient>
 
     <linearGradient id="neonFlow" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="#ff2a4b">
-        <animate attributeName="stop-color" values="#ff2a4b;#ff9e00;#00f0ff;#ff2a4b" dur="5s" repeatCount="indefinite"/>
+        <animate attributeName="stop-color" values="#ff2a4b;#ffae00;#00f0ff;#ff2a4b" dur="5s" repeatCount="indefinite"/>
       </stop>
-      <stop offset="50%" stop-color="#ff9e00">
-        <animate attributeName="stop-color" values="#ff9e00;#00f0ff;#ff2a4b;#ff9e00" dur="5s" repeatCount="indefinite"/>
+      <stop offset="50%" stop-color="#ffae00">
+        <animate attributeName="stop-color" values="#ffae00;#00f0ff;#ff2a4b;#ffae00" dur="5s" repeatCount="indefinite"/>
       </stop>
       <stop offset="100%" stop-color="#00f0ff">
-        <animate attributeName="stop-color" values="#00f0ff;#ff2a4b;#ff9e00;#00f0ff" dur="5s" repeatCount="indefinite"/>
+        <animate attributeName="stop-color" values="#00f0ff;#ff2a4b;#ffae00;#00f0ff" dur="5s" repeatCount="indefinite"/>
       </stop>
     </linearGradient>
 
     <linearGradient id="laserBeam" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#ff9e00" stop-opacity="0"/>
-      <stop offset="50%" stop-color="#ff9e00" stop-opacity="0.35"/>
-      <stop offset="100%" stop-color="#ff9e00" stop-opacity="0"/>
+      <stop offset="0%" stop-color="#ffae00" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#ffae00" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#ffae00" stop-opacity="0"/>
     </linearGradient>
 
     <pattern id="cyberGrid" width="28" height="28" patternUnits="userSpaceOnUse">
-      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#ff9e00" stroke-opacity="0.08" stroke-width="1"/>
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#ffae00" stroke-opacity="0.09" stroke-width="1"/>
     </pattern>
 
     <pattern id="crtLines" width="4" height="4" patternUnits="userSpaceOnUse">
-      <line x1="0" y1="0" x2="4" y2="0" stroke="#000000" stroke-opacity="0.34" stroke-width="1"/>
+      <line x1="0" y1="0" x2="4" y2="0" stroke="#000000" stroke-opacity="0.3" stroke-width="1"/>
     </pattern>
 
     <filter id="glowPrimary" x="-30%" y="-30%" width="160%" height="160%">
       <feDropShadow dx="0" dy="0" stdDeviation="5" flood-color="#ff2a4b" flood-opacity="0.9"/>
     </filter>
     <filter id="glowSecondary" x="-30%" y="-30%" width="160%" height="160%">
-      <feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="#ff9e00" flood-opacity="0.85"/>
+      <feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="#ffae00" flood-opacity="0.85"/>
     </filter>
   </defs>
 
-  <!-- Animated Grunge Backdrop -->
-  <rect width="860" height="250" rx="16" fill="url(#bgShift)"/>
-  <rect width="860" height="250" rx="16" fill="url(#cyberGrid)"/>
-  <rect width="860" height="250" rx="16" fill="url(#crtLines)"/>
+  <rect width="800" height="255" rx="16" fill="url(#bgShift)"/>
+  <rect width="800" height="255" rx="16" fill="url(#cyberGrid)"/>
+  <rect width="800" height="255" rx="16" fill="url(#crtLines)"/>
 
-  <!-- Sweeping Neon Scanner Light -->
-  <rect x="-180" y="0" width="180" height="250" fill="url(#laserBeam)">
-    <animate attributeName="x" values="-180;920" dur="4.2s" repeatCount="indefinite"/>
+  <!-- Sweeping Scanner -->
+  <rect x="-180" y="0" width="180" height="255" fill="url(#laserBeam)">
+    <animate attributeName="x" values="-180;860" dur="4s" repeatCount="indefinite"/>
   </rect>
 
-  <!-- Floating Grunge Sparks -->
-  <circle class="spark1" cx="120" cy="195" r="2.5" fill="#ff2a4b"/>
-  <circle class="spark2" cx="460" cy="215" r="2" fill="#ff9e00"/>
-  <circle class="spark3" cx="690" cy="190" r="2.8" fill="#00f0ff"/>
-
-  <!-- Rotating Tech Ring Behind Rabbit -->
+  <!-- Rotating Halo + Mascot -->
   <g class="halo">
-    <circle cx="84" cy="124" r="54" fill="none" stroke="#ff9e00" stroke-width="1.5" stroke-dasharray="14 10 4 10" opacity="0.65"/>
-    <circle cx="84" cy="124" r="46" fill="none" stroke="#ff2a4b" stroke-width="1" stroke-dasharray="6 14" opacity="0.5"/>
+    <circle cx="78" cy="128" r="54" fill="none" stroke="#ffae00" stroke-width="1.8" stroke-dasharray="14 10 4 10" opacity="0.7"/>
+    <circle cx="78" cy="128" r="46" fill="none" stroke="#ff2a4b" stroke-width="1.2" stroke-dasharray="6 14" opacity="0.55"/>
+  </g>
+  <g transform="translate(42, 66)" class="neon-flicker" filter="url(#glowPrimary)">
+    <polygon points="20,56 8,4 32,30" fill="#100818" stroke="#ff2a4b" stroke-width="3.4" stroke-linejoin="round"/>
+    <polygon points="52,56 64,4 40,30" fill="#100818" stroke="#ffae00" stroke-width="3.4" stroke-linejoin="round"/>
+    <polygon points="15,60 36,44 57,60 50,94 36,106 22,94" fill="#0d0814" stroke="#ff2a4b" stroke-width="3.4" stroke-linejoin="round"/>
+    <circle class="pulse-eye" cx="28" cy="74" r="4" fill="#00f0ff"/>
+    <circle class="pulse-eye" cx="44" cy="74" r="4" fill="#00f0ff"/>
+    <polygon points="32,86 40,86 36,92" fill="#ffae00"/>
   </g>
 
-  <!-- Grunge Neon Rabbit Mascot -->
-  <g transform="translate(48, 62)" class="neon-flicker" filter="url(#glowPrimary)">
-    <polygon points="20,56 8,4 32,30" fill="#100818" stroke="#ff2a4b" stroke-width="3.2" stroke-linejoin="round"/>
-    <polygon points="52,56 64,4 40,30" fill="#100818" stroke="#ff9e00" stroke-width="3.2" stroke-linejoin="round"/>
-    <polygon points="15,60 36,44 57,60 50,94 36,106 22,94" fill="#0d0814" stroke="#ff2a4b" stroke-width="3.2" stroke-linejoin="round"/>
-    <!-- Cyber Visor Slit -->
-    <line x1="21" y1="74" x2="51" y2="74" stroke="#ff9e00" stroke-width="1.2" opacity="0.5"/>
-    <circle class="pulse-eye" cx="28" cy="74" r="3.6" fill="#00f0ff"/>
-    <circle class="pulse-eye" cx="44" cy="74" r="3.6" fill="#00f0ff"/>
-    <polygon points="32,86 40,86 36,92" fill="#ff9e00"/>
-  </g>
+  <!-- Big Glitch Title -->
+  <text class="glitch-cyan" x="155" y="96" font-family="'Segoe UI', Impact, Arial Black, sans-serif" font-size="44" font-weight="900" letter-spacing="2" fill="#ffae00">RABBiT PRODUCTIONS</text>
+  <text class="glitch-pink" x="149" y="92" font-family="'Segoe UI', Impact, Arial Black, sans-serif" font-size="44" font-weight="900" letter-spacing="2" fill="#ff2a4b">RABBiT PRODUCTIONS</text>
+  <text x="152" y="94" font-family="'Segoe UI', Impact, Arial Black, sans-serif" font-size="44" font-weight="900" letter-spacing="2" fill="#ffffff" filter="url(#glowPrimary)">RABBiT PRODUCTIONS</text>
 
-  <!-- RGB Glitching Brand Title -->
-  <text class="glitch-cyan" x="165" y="102" font-family="'Segoe UI', Impact, Arial Black, sans-serif" font-size="46" font-weight="900" letter-spacing="3" fill="#ff9e00">RABBiT PRODUCTIONS</text>
-  <text class="glitch-pink" x="159" y="98" font-family="'Segoe UI', Impact, Arial Black, sans-serif" font-size="46" font-weight="900" letter-spacing="3" fill="#ff2a4b">RABBiT PRODUCTIONS</text>
-  <text x="162" y="100" font-family="'Segoe UI', Impact, Arial Black, sans-serif" font-size="46" font-weight="900" letter-spacing="3" fill="#ffffff" filter="url(#glowPrimary)">RABBiT PRODUCTIONS</text>
+  <!-- Readable Tagline -->
+  <text x="154" y="132" font-family="'Segoe UI', Arial, sans-serif" font-size="14.5" font-weight="800" fill="#ffae00" letter-spacing="0.8">SOLO DEV // WIN7 REVIVAL // ANDROID &amp; GOOGLE TV // CUSTOM BUILDS</text>
 
-  <!-- Tagline -->
-  <text x="164" y="136" font-family="'Consolas', 'Courier New', monospace" font-size="13.5" font-weight="bold" fill="#ff9e00" letter-spacing="1.2">SOLO DEV // WIN7 REVIVAL // ANDROID &amp; GOOGLE TV // CUSTOM BUILDS</text>
-
-  <!-- Live Status Pill -->
-  <rect x="164" y="156" width="380" height="30" rx="6" fill="#0a0a12" stroke="#00f0ff" stroke-width="1.3" stroke-opacity="0.9"/>
-  <circle cx="182" cy="171" r="5" fill="#00f0ff">
-    <animate attributeName="r" values="4;6;4" dur="1.4s" repeatCount="indefinite"/>
+  <!-- Big Readable Status Pills -->
+  <rect x="154" y="154" width="352" height="38" rx="8" fill="#0a0a12" stroke="#00f0ff" stroke-width="1.6"/>
+  <circle cx="174" cy="173" r="6" fill="#00f0ff">
+    <animate attributeName="r" values="4.5;7;4.5" dur="1.4s" repeatCount="indefinite"/>
   </circle>
-  <text x="196" y="175" font-family="'Consolas', monospace" font-size="12" font-weight="bold" fill="#00f0ff">SYSTEM ONLINE // LIVE ENGINE ACTIVE // GROUNDBREAKING CODING ENGINES STARTING UP</text>
+  <text x="190" y="179" font-family="'Consolas', monospace" font-size="14" font-weight="bold" fill="#00f0ff">SYSTEM ONLINE // LIVE ENGINE ACTIVE // GROUNDBREAKING CODING ENGINES STARTING UP</text>
 
-  <!-- Active Neon Mode Tag -->
-  <rect x="556" y="156" width="170" height="30" rx="6" fill="#0a0a12" stroke="#ff2a4b" stroke-width="1.2"/>
-  <text x="641" y="175" text-anchor="middle" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="#ff2a4b">MODE: OVERDRIVE RED</text>
+  <rect x="518" y="154" width="182" height="38" rx="8" fill="#0a0a12" stroke="#ff2a4b" stroke-width="1.6"/>
+  <text x="609" y="179" text-anchor="middle" font-family="'Consolas', monospace" font-size="13.5" font-weight="bold" fill="#ff2a4b">OVERDRIVE RED</text>
 
-  <!-- Animated Equalizer Bars (Right Side) -->
-  <g transform="translate(755, 68)" filter="url(#glowSecondary)">
-    <rect x="0" y="60" width="8" height="40" rx="3" fill="#ff2a4b">
-      <animate attributeName="height" values="18;72;28;60;18" dur="1.4s" repeatCount="indefinite"/>
-      <animate attributeName="y" values="82;28;72;40;82" dur="1.4s" repeatCount="indefinite"/>
+  <!-- Equalizer Bars -->
+  <g transform="translate(716, 66)" filter="url(#glowSecondary)">
+    <rect x="0" y="60" width="9" height="40" rx="3" fill="#ff2a4b">
+      <animate attributeName="height" values="20;76;30;62;20" dur="1.35s" repeatCount="indefinite"/>
+      <animate attributeName="y" values="80;24;70;38;80" dur="1.35s" repeatCount="indefinite"/>
     </rect>
-    <rect x="14" y="40" width="8" height="60" rx="3" fill="#ff9e00">
-      <animate attributeName="height" values="55;22;80;34;55" dur="1.1s" repeatCount="indefinite"/>
-      <animate attributeName="y" values="45;78;20;66;45" dur="1.1s" repeatCount="indefinite"/>
+    <rect x="15" y="40" width="9" height="60" rx="3" fill="#ffae00">
+      <animate attributeName="height" values="58;24;84;36;58" dur="1.1s" repeatCount="indefinite"/>
+      <animate attributeName="y" values="42;76;16;64;42" dur="1.1s" repeatCount="indefinite"/>
     </rect>
-    <rect x="28" y="30" width="8" height="70" rx="3" fill="#00f0ff">
-      <animate attributeName="height" values="30;85;20;64;30" dur="1.6s" repeatCount="indefinite"/>
-      <animate attributeName="y" values="70;15;80;36;70" dur="1.6s" repeatCount="indefinite"/>
+    <rect x="30" y="30" width="9" height="70" rx="3" fill="#00f0ff">
+      <animate attributeName="height" values="32;88;22;68;32" dur="1.55s" repeatCount="indefinite"/>
+      <animate attributeName="y" values="68;12;78;32;68" dur="1.55s" repeatCount="indefinite"/>
     </rect>
-    <rect x="42" y="50" width="8" height="50" rx="3" fill="#ff2a4b">
-      <animate attributeName="height" values="65;24;50;78;65" dur="1.25s" repeatCount="indefinite"/>
-      <animate attributeName="y" values="35;76;50;22;35" dur="1.25s" repeatCount="indefinite"/>
-    </rect>
-    <rect x="56" y="45" width="8" height="55" rx="3" fill="#ff9e00">
-      <animate attributeName="height" values="20;60;35;82;20" dur="1.5s" repeatCount="indefinite"/>
-      <animate attributeName="y" values="80;40;65;18;80" dur="1.5s" repeatCount="indefinite"/>
+    <rect x="45" y="50" width="9" height="50" rx="3" fill="#ff2a4b">
+      <animate attributeName="height" values="68;26;52;80;68" dur="1.25s" repeatCount="indefinite"/>
+      <animate attributeName="y" values="32;74;48;20;32" dur="1.25s" repeatCount="indefinite"/>
     </rect>
   </g>
 
-  <!-- Animated Energy Track -->
-  <rect x="164" y="208" width="654" height="4" rx="2" fill="#1b1b2b"/>
-  <rect x="164" y="208" width="190" height="4" rx="2" fill="url(#neonFlow)">
-    <animate attributeName="x" values="164;628;164" dur="3.6s" repeatCount="indefinite"/>
+  <!-- Energy Track -->
+  <rect x="154" y="214" width="614" height="5" rx="2.5" fill="#1b1b2b"/>
+  <rect x="154" y="214" width="180" height="5" rx="2.5" fill="url(#neonFlow)">
+    <animate attributeName="x" values="154;588;154" dur="3.4s" repeatCount="indefinite"/>
   </rect>
 
-  <!-- Flowing Neon Frame Border -->
-  <rect x="2.5" y="2.5" width="855" height="245" rx="15" fill="none" stroke="url(#neonFlow)" stroke-width="3"/>
+  <rect x="2.5" y="2.5" width="795" height="250" rx="15" fill="none" stroke="url(#neonFlow)" stroke-width="3"/>
 </svg>
