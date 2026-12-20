@@ -11,29 +11,46 @@
     "mp3_file": "theme.mp3",
     "inline_video_url": "https://github.com/user-attachments/assets/65a54dbe-3dfe-4d03-97ef-fce91dce9a5d"
   },
+  "background_pool": {
+    "gaming": "gamingcard.jpg",
+    "computer": "computercard.jpg",
+    "tv": "tvcard.jpg",
+    "generic": [
+      "generic1.jpg",
+      "generic2.jpg"
+    ]
+  },
   "featured_projects": [
     {
       "name": "RABBiT TV 2.0",
       "repo": "RABBiT-TV-2.0",
       "tag": "ANDROID & TV",
+      "bg": "RabbitTv2.0.jpg",
+      "fx": "rabbit_tv",
       "desc": "Ad-free streaming catalog, live TV, custom updater & sports sims."
     },
     {
       "name": "Win7 Universal Revival",
       "repo": "Windows-7-Compatibility-Patcher-VXKEX-addon",
       "tag": "WIN7 PATCHER",
+      "bg": "win7patcher.jpg",
+      "fx": "win7",
       "desc": "VxKex patcher, DLL triage & modern app/game fixes for Win7."
     },
     {
       "name": "WhatsApp for r3dfox",
       "repo": "WhatsApp-for-RedFox-Browser-",
       "tag": "WIN7 ADD-ON",
+      "bg": "whatsappredfox.jpg",
+      "fx": "r3dfox",
       "desc": "Desktop tray helper & mini-messenger built for r3dfox on Win7."
     },
     {
       "name": "Sandor's Mirrorcast",
       "repo": "Sandors-portal",
       "tag": "CASTING SUITE",
+      "bg": "miracast.jpg",
+      "fx": "mirrorcast",
       "desc": "Two-app casting bridge linking Pixel phones to Fire TV Stick."
     }
   ],
