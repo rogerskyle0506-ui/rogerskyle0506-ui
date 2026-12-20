@@ -34,25 +34,24 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Run Rabbit Neon Engine v5
+      - name: Run Rabbit Neon Engine v6
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python build_profile.py
 
-      - name: Render Crisp Chunky Neon Deck Video
+      - name: Render High-Def Industrial Cyber-Rabbit Deck Video
         continue-on-error: true
         run: |
-          if [ -f "theme.mp3" ] && [ -f "assets/video_bg.svg" ]; then
-            NEW_HASH=$(sha256sum theme.mp3 assets/video_bg.svg assets/video_colors.txt | sha256sum | awk '{print $1}')
+          if [ -f "theme.mp3" ] && [ -f "assets/video_sig.txt" ]; then
+            NEW_HASH=$(sha256sum theme.mp3 assets/video_sig.txt | sha256sum | awk '{print $1}')
             OLD_HASH=""
             if [ -f "assets/video_hash.txt" ]; then
               OLD_HASH=$(cat assets/video_hash.txt)
             fi
 
             if [ "$NEW_HASH" != "$OLD_HASH" ] || [ ! -f "assets/profile_track.mp4" ]; then
-              sudo apt-get update && sudo apt-get install -y ffmpeg librsvg2-bin fonts-dejavu-core
+              sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
               pip install --quiet pillow numpy
-              rsvg-convert -w 800 -h 160 assets/video_bg.svg -o assets/video_bg.png
               python build_profile.py --render-video
               echo "$NEW_HASH" > assets/video_hash.txt
               ls -lh assets/profile_track.mp4
@@ -65,7 +64,7 @@ jobs:
           git config user.email "actions@github.com"
           git add assets/ docs/ README.md state.json
           if ! git diff --staged --quiet; then
-            git commit -m "⚡ Live update: Crisp Chunky Neon Deck Video v5"
+            git commit -m "⚡ Live update: Industrial Cyber-Rabbit Deck v6"
             git pull --rebase origin main
             git push
           fi
