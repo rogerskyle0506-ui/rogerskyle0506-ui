@@ -111,12 +111,12 @@
   <!-- Tagline -->
   <text x="156" y="124" font-family="'Segoe UI', Arial, sans-serif" font-size="14" font-weight="800" fill="#ffae00" letter-spacing="0.6">SOLO DEV // WIN7 REVIVAL // ANDROID &amp; GOOGLE TV // CUSTOM BUILDS</text>
 
-  <!-- Wide Status Pill (Zero Overflow) -->
-  <rect x="156" y="144" width="540" height="36" rx="8" fill="#0a0a12" stroke="#00f0ff" stroke-width="1.6"/>
-  <circle cx="176" cy="162" r="5.5" fill="#00f0ff">
-    <animate attributeName="r" values="4;6.5;4" dur="1.4s" repeatCount="indefinite"/>
+  <!-- Full-Width Status Pill (Auto-Sized, Zero Cutoff) -->
+  <rect x="156" y="144" width="548" height="36" rx="8" fill="#0a0a12" stroke="#00f0ff" stroke-width="1.6"/>
+  <circle cx="172" cy="162" r="5" fill="#00f0ff">
+    <animate attributeName="r" values="3.8;6;3.8" dur="1.4s" repeatCount="indefinite"/>
   </circle>
-  <text x="192" y="167" font-family="'Consolas', monospace" font-size="13.5" font-weight="bold" fill="#00f0ff">SYSTEM ONLINE // LIVE ENGINE ACTIVE // GROUNDBREA...</text>
+  <text x="186" y="166" font-family="'Consolas', monospace" font-size="9.5" font-weight="bold" fill="#00f0ff">SYSTEM ONLINE // LIVE ENGINE ACTIVE // GROUNDBREAKING CODING ENGINES STARTING UP</text>
 
   <!-- Active Mode Pill + Energy Rail Below -->
   <rect x="156" y="192" width="212" height="32" rx="8" fill="#0a0a12" stroke="#ff2a4b" stroke-width="1.6"/>
