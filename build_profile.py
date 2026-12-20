@@ -80,7 +80,7 @@ def wrap_lines(text, width, max_lines=3):
 
 def github_request(url, method="GET", payload=None):
     headers = {
-        "User-Agent": "Rabbit-Neon-Engine-V3",
+        "User-Agent": "Rabbit-Neon-Engine-V4",
         "Accept": "application/vnd.github+json",
     }
     token = os.environ.get("GITHUB_TOKEN")
@@ -321,19 +321,16 @@ def make_banner_svg(cfg, theme):
     </filter>
   </defs>
 
-  <!-- Solid Dark Edge-to-Edge Backing (Zero White Corners) -->
   <rect width="800" height="265" fill="{CANVAS_BG}"/>
 
   <rect x="6" y="6" width="788" height="253" rx="14" fill="url(#bgShift)"/>
   <rect x="6" y="6" width="788" height="253" rx="14" fill="url(#cyberGrid)"/>
   <rect x="6" y="6" width="788" height="253" rx="14" fill="url(#crtLines)"/>
 
-  <!-- Sweeping Scanner -->
   <rect x="-180" y="6" width="180" height="253" fill="url(#laserBeam)">
     <animate attributeName="x" values="-180;860" dur="4s" repeatCount="indefinite"/>
   </rect>
 
-  <!-- Rotating Halo + Mascot -->
   <g class="halo">
     <circle cx="82" cy="132" r="54" fill="none" stroke="{theme['secondary']}" stroke-width="1.8" stroke-dasharray="14 10 4 10" opacity="0.7"/>
     <circle cx="82" cy="132" r="46" fill="none" stroke="{theme['primary']}" stroke-width="1.2" stroke-dasharray="6 14" opacity="0.55"/>
@@ -347,22 +344,18 @@ def make_banner_svg(cfg, theme):
     <polygon points="32,86 40,86 36,92" fill="{theme['secondary']}"/>
   </g>
 
-  <!-- Big Glitch Title -->
   <text class="glitch-cyan" x="157" y="90" font-family="'Segoe UI', Impact, Arial Black, sans-serif" font-size="43" font-weight="900" letter-spacing="2" fill="{theme['secondary']}">{brand}</text>
   <text class="glitch-pink" x="151" y="86" font-family="'Segoe UI', Impact, Arial Black, sans-serif" font-size="43" font-weight="900" letter-spacing="2" fill="{theme['primary']}">{brand}</text>
   <text x="154" y="88" font-family="'Segoe UI', Impact, Arial Black, sans-serif" font-size="43" font-weight="900" letter-spacing="2" fill="#ffffff" filter="url(#glowPrimary)">{brand}</text>
 
-  <!-- Tagline -->
   <text x="156" y="124" font-family="'Segoe UI', Arial, sans-serif" font-size="14" font-weight="800" fill="{theme['secondary']}" letter-spacing="0.6">{tagline}</text>
 
-  <!-- Full-Width Status Pill (Auto-Sized, Zero Cutoff) -->
   <rect x="156" y="144" width="548" height="36" rx="8" fill="#0a0a12" stroke="{theme['tertiary']}" stroke-width="1.6"/>
   <circle cx="172" cy="162" r="5" fill="{theme['tertiary']}">
     <animate attributeName="r" values="3.8;6;3.8" dur="1.4s" repeatCount="indefinite"/>
   </circle>
   <text x="186" y="166" font-family="'Consolas', monospace" font-size="{status_size}" font-weight="bold" fill="{theme['tertiary']}">{status}</text>
 
-  <!-- Active Mode Pill + Energy Rail Below -->
   <rect x="156" y="192" width="212" height="32" rx="8" fill="#0a0a12" stroke="{theme['primary']}" stroke-width="1.6"/>
   <text x="262" y="213" text-anchor="middle" font-family="'Consolas', monospace" font-size="13.5" font-weight="bold" fill="{theme['primary']}">MODE: {esc(theme['label'])}</text>
 
@@ -371,7 +364,6 @@ def make_banner_svg(cfg, theme):
     <animate attributeName="x" values="382;640;382" dur="3.2s" repeatCount="indefinite"/>
   </rect>
 
-  <!-- Equalizer Bars -->
   <g transform="translate(714, 62)" filter="url(#glowSecondary)">
     <rect x="0" y="60" width="9" height="40" rx="3" fill="{theme['primary']}">
       <animate attributeName="height" values="20;76;30;62;20" dur="1.35s" repeatCount="indefinite"/>
@@ -416,10 +408,8 @@ def make_terminal_and_control_svg(cfg, live, state, theme):
     </linearGradient>
   </defs>
 
-  <!-- Solid Dark Backing -->
   <rect width="800" height="345" fill="{CANVAS_BG}"/>
 
-  <!-- Command HUD Panel -->
   <rect x="6" y="6" width="788" height="238" rx="14" fill="#0d0d17" stroke="url(#termBorder)" stroke-width="2.2"/>
   <rect x="6" y="6" width="788" height="38" rx="14" fill="#171728"/>
   <rect x="6" y="28" width="788" height="16" fill="#171728"/>
@@ -429,7 +419,6 @@ def make_terminal_and_control_svg(cfg, live, state, theme):
   <circle cx="68" cy="25" r="6" fill="{theme['tertiary']}"/>
   <text x="92" y="30" font-family="'Consolas', monospace" font-size="14" font-weight="bold" fill="#c0c0dc">RABBiT COMMAND HUD — SYNCED {now_str}</text>
 
-  <!-- Crisp Non-Clipping Lines -->
   <text x="26" y="80" font-family="'Consolas', monospace" font-size="16" fill="{theme['primary']}" font-weight="bold">&gt; OPERATOR:</text>
   <text x="158" y="80" font-family="'Consolas', monospace" font-size="16" fill="#ffffff" font-weight="bold">@{user_handle}</text>
 
@@ -447,7 +436,6 @@ def make_terminal_and_control_svg(cfg, live, state, theme):
     <animate attributeName="opacity" values="1;0;1" dur="0.85s" repeatCount="indefinite"/>
   </rect>
 
-  <!-- Stat Pods -->
   <rect x="536" y="60" width="116" height="164" rx="12" fill="#07070d" stroke="{theme['primary']}" stroke-width="1.8"/>
   <text x="594" y="128" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="46" font-weight="900" fill="{theme['primary']}">{live['public_repos']}</text>
   <text x="594" y="160" text-anchor="middle" font-family="'Consolas', monospace" font-size="14" font-weight="bold" fill="#e2e2f8">REPOS</text>
@@ -464,7 +452,6 @@ def make_terminal_and_control_svg(cfg, live, state, theme):
     <animate attributeName="x" values="683;729;683" dur="2.5s" repeatCount="indefinite"/>
   </rect>
 
-  <!-- Seamless Neon Control Header -->
   <rect x="6" y="254" width="788" height="84" rx="12" fill="#0d0d17" stroke="{accent}" stroke-width="1.8"/>
   <rect x="6" y="254" width="8" height="84" rx="4" fill="{accent}"/>
   <rect x="786" y="254" width="8" height="84" rx="4" fill="{accent}"/>
@@ -510,18 +497,88 @@ def make_theme_button_svg(theme_key, theme_data, is_active):
 """
 
 
+def make_video_bg_svg(cfg, theme):
+    music = cfg.get("music", {})
+    title = esc(clip(music.get("title", "RABBiT ANTHEM - ORIGINAL TRACK"), 32))
+    artist = esc(clip(music.get("artist", cfg["brand_name"]), 24))
+
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="800" height="160" viewBox="0 0 800 160">
+  <defs>
+    <linearGradient id="vBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="{theme['bg_a']}"/>
+      <stop offset="55%" stop-color="{theme['bg_b']}"/>
+      <stop offset="100%" stop-color="{theme['bg_c']}"/>
+    </linearGradient>
+    <linearGradient id="vBorder" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="{theme['primary']}"/>
+      <stop offset="50%" stop-color="{theme['secondary']}"/>
+      <stop offset="100%" stop-color="{theme['tertiary']}"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="160" fill="{CANVAS_BG}"/>
+  <rect x="6" y="6" width="788" height="148" rx="14" fill="url(#vBg)"/>
+
+  <!-- Layered Neon Glow Frame -->
+  <rect x="6" y="6" width="788" height="148" rx="14" fill="none" stroke="url(#vBorder)" stroke-width="7" stroke-opacity="0.22"/>
+  <rect x="6" y="6" width="788" height="148" rx="14" fill="none" stroke="url(#vBorder)" stroke-width="2.6"/>
+
+  <!-- Glowing Play Disc Emblem -->
+  <circle cx="72" cy="80" r="44" fill="#120b1c" stroke="{theme['primary']}" stroke-width="7" stroke-opacity="0.25"/>
+  <circle cx="72" cy="80" r="44" fill="#120b1c" stroke="{theme['primary']}" stroke-width="3"/>
+  <circle cx="72" cy="80" r="35" fill="none" stroke="{theme['secondary']}" stroke-width="1.2" stroke-dasharray="8 6" opacity="0.7"/>
+  <polygon points="62,58 62,102 96,80" fill="{theme['tertiary']}"/>
+
+  <!-- Track Header & Title -->
+  <text x="138" y="38" font-family="'DejaVu Sans Mono', monospace" font-size="13" font-weight="bold" fill="{theme['secondary']}">// RABBiT SOUND SYSTEM :: {artist}</text>
+  <text x="140" y="74" font-family="'DejaVu Sans', Arial, sans-serif" font-size="24" font-weight="bold" fill="{theme['primary']}" opacity="0.55">{title}</text>
+  <text x="138" y="72" font-family="'DejaVu Sans', Arial, sans-serif" font-size="24" font-weight="bold" fill="#ffffff">{title}</text>
+
+  <!-- Vector Play Icon + Live Audio Label -->
+  <polygon points="138,89 138,101 148,95" fill="{theme['tertiary']}"/>
+  <text x="156" y="99" font-family="'DejaVu Sans Mono', monospace" font-size="12.5" font-weight="bold" fill="{theme['tertiary']}">LIVE BEAT-SYNCED NEON DECK // PLAYING INSIDE PROFILE</text>
+
+  <!-- Inset Black OLED Screen for Live Waveform Strip -->
+  <rect x="138" y="113" width="444" height="26" rx="6" fill="#000000" stroke="{theme['primary']}" stroke-width="1.3" stroke-opacity="0.8"/>
+
+  <!-- Inset Black OLED Screen for Live Equalizer Bars -->
+  <rect x="602" y="24" width="174" height="112" rx="10" fill="#000000" stroke="{theme['secondary']}" stroke-width="1.8"/>
+</svg>
+"""
+
+
 def make_music_deck_svg(cfg, theme, has_mp3):
     music = cfg.get("music", {})
-    title = esc(clip(music.get("title", "RABBiT ANTHEM — ORIGINAL TRACK"), 34))
+    has_inline = bool((music.get("inline_video_url") or "").strip())
+
+    # Compact sleek neon launch bar when inline Rabbit Anthem video deck is active
+    if has_inline:
+        return f"""<svg xmlns="http://www.w3.org/2000/svg" width="800" height="72" viewBox="0 0 800 72">
+  <defs>
+    <linearGradient id="vizBarGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="{theme['primary']}"/>
+      <stop offset="50%" stop-color="{theme['secondary']}"/>
+      <stop offset="100%" stop-color="{theme['tertiary']}"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="72" fill="{CANVAS_BG}"/>
+  <rect x="6" y="6" width="788" height="60" rx="12" fill="#0d0d17" stroke="url(#vizBarGrad)" stroke-width="2"/>
+  <circle cx="34" cy="36" r="6" fill="{theme['tertiary']}">
+    <animate attributeName="opacity" values="1;0.25;1" dur="1.3s" repeatCount="indefinite"/>
+  </circle>
+  <text x="54" y="41" font-family="'Consolas', monospace" font-size="15.5" font-weight="bold" fill="#ffffff">⚡ CLICK TO LAUNCH FULL-SCREEN INTERACTIVE AUDIO VISUALIZER</text>
+  <text x="748" y="42" font-family="'Consolas', monospace" font-size="20" font-weight="bold" fill="{theme['tertiary']}">&gt;&gt;
+    <animate attributeName="x" values="742;756;742" dur="1.2s" repeatCount="indefinite"/>
+  </text>
+</svg>
+"""
+
+    title = esc(clip(music.get("title", "RABBiT ANTHEM — ORIGINAL TRACK"), 32))
     artist = esc(music.get("artist", cfg["brand_name"]))
     sub = (
-        "CLICK FOR FULL-SCREEN VISUALIZER  •  OR PRESS PLAY BELOW INSIDE PROFILE"
-        if (music.get("inline_video_url") or "").strip()
-        else (
-            "CLICK TO LAUNCH LIVE NEON AUDIO PLAYER &amp; VISUALIZER"
-            if has_mp3
-            else "UPLOAD theme.mp3 TO ACTIVATE FULL NEON AUDIO VISUALIZER"
-        )
+        "CLICK TO LAUNCH LIVE NEON AUDIO PLAYER &amp; VISUALIZER"
+        if has_mp3
+        else "UPLOAD theme.mp3 TO ACTIVATE FULL NEON AUDIO VISUALIZER"
     )
 
     bars = []
@@ -556,7 +613,7 @@ def make_music_deck_svg(cfg, theme, has_mp3):
 
   <text x="140" y="46" font-family="'Consolas', monospace" font-size="14" font-weight="bold" fill="{theme['secondary']}">⚡ RABBiT SOUND SYSTEM // {artist}</text>
   <text x="140" y="82" font-family="'Segoe UI', Arial Black, sans-serif" font-size="25" font-weight="900" fill="#ffffff">{title}</text>
-  <text x="140" y="109" font-family="'Consolas', monospace" font-size="12.5" font-weight="bold" fill="{theme['tertiary']}">▶ {sub}</text>
+  <text x="140" y="109" font-family="'Consolas', monospace" font-size="13" font-weight="bold" fill="{theme['tertiary']}">▶ {sub}</text>
 
   <rect x="140" y="124" width="470" height="6" rx="3" fill="#1e1e33"/>
   <rect x="140" y="124" width="160" height="6" rx="3" fill="url(#deckGlow)">
@@ -838,16 +895,22 @@ def build_readme(cfg, card_urls):
         )
         btn_links[key] = f"{repo_url}/issues/new?title={title}&body={body}"
 
-    video_section = f"\n\n{inline_video}\n\n" if inline_video else "\n"
+    if inline_video:
+        sound_section = (
+            f"</div>\n\n{inline_video}\n\n<div align=\"center\">\n"
+            f'<a href="{pages_url}"><img src="./assets/music_deck.svg" width="100%" alt="Launch Full-Screen Visualizer" /></a>\n'
+        )
+    else:
+        sound_section = (
+            f'<a href="{pages_url}"><img src="./assets/music_deck.svg" width="100%" alt="RABBiT Sound System" /></a>\n'
+        )
 
     return f"""<div align="center">
 <a href="https://github.com/{username}?tab=repositories"><img src="./assets/banner.svg" width="100%" alt="RABBiT PRODUCTIONS" /></a>
 <img src="./assets/hud_and_control.svg" width="100%" alt="Live Command HUD & Neon Control" />
 <a href="{btn_links['grunge-pink']}"><img src="./assets/btn_grunge-pink.svg" width="50%" alt="Grunge Pink" /></a><a href="{btn_links['cyber-cyan']}"><img src="./assets/btn_cyber-cyan.svg" width="50%" alt="Cyber Cyan" /></a>
 <a href="{btn_links['toxic-green']}"><img src="./assets/btn_toxic-green.svg" width="50%" alt="Toxic Green" /></a><a href="{btn_links['overdrive-red']}"><img src="./assets/btn_overdrive-red.svg" width="50%" alt="Overdrive Red" /></a>
-<a href="{pages_url}"><img src="./assets/music_deck.svg" width="100%" alt="RABBiT Sound System" /></a>
-</div>{video_section}<div align="center">
-<img src="./assets/projects_header.svg" width="100%" alt="Flagship Builds" />
+{sound_section}<img src="./assets/projects_header.svg" width="100%" alt="Flagship Builds" />
 <a href="{card_urls[0]}"><img src="./assets/card_0.svg" width="50%" alt="Project 1" /></a><a href="{card_urls[1]}"><img src="./assets/card_1.svg" width="50%" alt="Project 2" /></a>
 <a href="{card_urls[2]}"><img src="./assets/card_2.svg" width="50%" alt="Project 3" /></a><a href="{card_urls[3]}"><img src="./assets/card_3.svg" width="50%" alt="Project 4" /></a>
 <img src="./assets/stack_about.svg" width="100%" alt="Core Tech Stack & Studio Bio" />
@@ -888,6 +951,12 @@ def main():
             )
         )
 
+    with open("assets/video_bg.svg", "w", encoding="utf-8") as f:
+        f.write(make_video_bg_svg(cfg, theme))
+
+    with open("assets/video_colors.txt", "w", encoding="utf-8") as f:
+        f.write(f"{theme['primary']}|{theme['secondary']}")
+
     with open("assets/music_deck.svg", "w", encoding="utf-8") as f:
         f.write(make_music_deck_svg(cfg, theme, has_mp3))
 
@@ -916,7 +985,7 @@ def main():
     with open("README.md", "w", encoding="utf-8") as f:
         f.write(build_readme(cfg, card_urls))
 
-    print(f"Rabbit Neon Engine v3 complete. Active theme: {active_key}")
+    print(f"Rabbit Neon Engine v4 complete. Active theme: {active_key}")
 
 
 if __name__ == "__main__":
