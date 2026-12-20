@@ -77,19 +77,16 @@
     </filter>
   </defs>
 
-  <!-- Solid Dark Edge-to-Edge Backing (Zero White Corners) -->
   <rect width="800" height="265" fill="#09090f"/>
 
   <rect x="6" y="6" width="788" height="253" rx="14" fill="url(#bgShift)"/>
   <rect x="6" y="6" width="788" height="253" rx="14" fill="url(#cyberGrid)"/>
   <rect x="6" y="6" width="788" height="253" rx="14" fill="url(#crtLines)"/>
 
-  <!-- Sweeping Scanner -->
   <rect x="-180" y="6" width="180" height="253" fill="url(#laserBeam)">
     <animate attributeName="x" values="-180;860" dur="4s" repeatCount="indefinite"/>
   </rect>
 
-  <!-- Rotating Halo + Mascot -->
   <g class="halo">
     <circle cx="82" cy="132" r="54" fill="none" stroke="#ffae00" stroke-width="1.8" stroke-dasharray="14 10 4 10" opacity="0.7"/>
     <circle cx="82" cy="132" r="46" fill="none" stroke="#ff2a4b" stroke-width="1.2" stroke-dasharray="6 14" opacity="0.55"/>
@@ -103,22 +100,18 @@
     <polygon points="32,86 40,86 36,92" fill="#ffae00"/>
   </g>
 
-  <!-- Big Glitch Title -->
   <text class="glitch-cyan" x="157" y="90" font-family="'Segoe UI', Impact, Arial Black, sans-serif" font-size="43" font-weight="900" letter-spacing="2" fill="#ffae00">RABBiT PRODUCTIONS</text>
   <text class="glitch-pink" x="151" y="86" font-family="'Segoe UI', Impact, Arial Black, sans-serif" font-size="43" font-weight="900" letter-spacing="2" fill="#ff2a4b">RABBiT PRODUCTIONS</text>
   <text x="154" y="88" font-family="'Segoe UI', Impact, Arial Black, sans-serif" font-size="43" font-weight="900" letter-spacing="2" fill="#ffffff" filter="url(#glowPrimary)">RABBiT PRODUCTIONS</text>
 
-  <!-- Tagline -->
   <text x="156" y="124" font-family="'Segoe UI', Arial, sans-serif" font-size="14" font-weight="800" fill="#ffae00" letter-spacing="0.6">SOLO DEV // WIN7 REVIVAL // ANDROID &amp; GOOGLE TV // CUSTOM BUILDS</text>
 
-  <!-- Full-Width Status Pill (Auto-Sized, Zero Cutoff) -->
   <rect x="156" y="144" width="548" height="36" rx="8" fill="#0a0a12" stroke="#00f0ff" stroke-width="1.6"/>
   <circle cx="172" cy="162" r="5" fill="#00f0ff">
     <animate attributeName="r" values="3.8;6;3.8" dur="1.4s" repeatCount="indefinite"/>
   </circle>
   <text x="186" y="166" font-family="'Consolas', monospace" font-size="10.5" font-weight="bold" fill="#00f0ff">SYSTEM ONLINE // LIVE ENGINE ACTIVE // GROUND BREAKING ENGINES STARTING UP</text>
 
-  <!-- Active Mode Pill + Energy Rail Below -->
   <rect x="156" y="192" width="212" height="32" rx="8" fill="#0a0a12" stroke="#ff2a4b" stroke-width="1.6"/>
   <text x="262" y="213" text-anchor="middle" font-family="'Consolas', monospace" font-size="13.5" font-weight="bold" fill="#ff2a4b">MODE: OVERDRIVE RED</text>
 
@@ -127,7 +120,6 @@
     <animate attributeName="x" values="382;640;382" dur="3.2s" repeatCount="indefinite"/>
   </rect>
 
-  <!-- Equalizer Bars -->
   <g transform="translate(714, 62)" filter="url(#glowSecondary)">
     <rect x="0" y="60" width="9" height="40" rx="3" fill="#ff2a4b">
       <animate attributeName="height" values="20;76;30;62;20" dur="1.35s" repeatCount="indefinite"/>

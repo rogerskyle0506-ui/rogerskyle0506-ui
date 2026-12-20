@@ -1,28 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="800" height="154" viewBox="0 0 800 154">
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="72" viewBox="0 0 800 72">
   <defs>
-    <linearGradient id="deckGlow" x1="0%" y1="0%" x2="100%" y2="0%">
+    <linearGradient id="vizBarGrad" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="#ff2a4b"/>
       <stop offset="50%" stop-color="#ffae00"/>
       <stop offset="100%" stop-color="#00f0ff"/>
     </linearGradient>
   </defs>
-
-  <rect width="800" height="154" fill="#09090f"/>
-  <rect x="6" y="6" width="788" height="142" rx="14" fill="#0d0d17" stroke="url(#deckGlow)" stroke-width="2.4"/>
-
-  <circle cx="74" cy="77" r="44" fill="#120d1d" stroke="#ff2a4b" stroke-width="3">
-    <animate attributeName="stroke-opacity" values="1;0.35;1" dur="1.6s" repeatCount="indefinite"/>
+  <rect width="800" height="72" fill="#09090f"/>
+  <rect x="6" y="6" width="788" height="60" rx="12" fill="#0d0d17" stroke="url(#vizBarGrad)" stroke-width="2"/>
+  <circle cx="34" cy="36" r="6" fill="#00f0ff">
+    <animate attributeName="opacity" values="1;0.25;1" dur="1.3s" repeatCount="indefinite"/>
   </circle>
-  <polygon points="64,55 64,99 98,77" fill="#00f0ff"/>
-
-  <text x="140" y="46" font-family="'Consolas', monospace" font-size="14" font-weight="bold" fill="#ffae00">⚡ RABBiT SOUND SYSTEM // RABBiT PRODUCTIONS</text>
-  <text x="140" y="82" font-family="'Segoe UI', Arial Black, sans-serif" font-size="25" font-weight="900" fill="#ffffff">RABBiT ANTHEM — ORIGINAL TRACK</text>
-  <text x="140" y="109" font-family="'Consolas', monospace" font-size="12.5" font-weight="bold" fill="#00f0ff">▶ CLICK FOR FULL-SCREEN VISUALIZER  •  OR PRESS PLAY BELOW INSIDE PROFILE</text>
-
-  <rect x="140" y="124" width="470" height="6" rx="3" fill="#1e1e33"/>
-  <rect x="140" y="124" width="160" height="6" rx="3" fill="url(#deckGlow)">
-    <animate attributeName="x" values="140;450;140" dur="4.5s" repeatCount="indefinite"/>
-  </rect>
-
-  <g><rect x="636" y="62" width="10" height="40" rx="3" fill="#ff2a4b"><animate attributeName="height" values="18;68;26;56;18" dur="0.90s" repeatCount="indefinite"/><animate attributeName="y" values="94;44;86;56;94" dur="0.90s" repeatCount="indefinite"/></rect><rect x="652" y="62" width="10" height="40" rx="3" fill="#ffae00"><animate attributeName="height" values="18;80;26;74;18" dur="1.12s" repeatCount="indefinite"/><animate attributeName="y" values="94;32;86;38;94" dur="1.12s" repeatCount="indefinite"/></rect><rect x="668" y="62" width="10" height="40" rx="3" fill="#00f0ff"><animate attributeName="height" values="18;92;26;56;18" dur="1.34s" repeatCount="indefinite"/><animate attributeName="y" values="94;20;86;56;94" dur="1.34s" repeatCount="indefinite"/></rect><rect x="684" y="62" width="10" height="40" rx="3" fill="#ff2a4b"><animate attributeName="height" values="18;68;26;74;18" dur="1.56s" repeatCount="indefinite"/><animate attributeName="y" values="94;44;86;38;94" dur="1.56s" repeatCount="indefinite"/></rect><rect x="700" y="62" width="10" height="40" rx="3" fill="#ffae00"><animate attributeName="height" values="18;80;26;56;18" dur="0.90s" repeatCount="indefinite"/><animate attributeName="y" values="94;32;86;56;94" dur="0.90s" repeatCount="indefinite"/></rect><rect x="716" y="62" width="10" height="40" rx="3" fill="#00f0ff"><animate attributeName="height" values="18;92;26;74;18" dur="1.12s" repeatCount="indefinite"/><animate attributeName="y" values="94;20;86;38;94" dur="1.12s" repeatCount="indefinite"/></rect><rect x="732" y="62" width="10" height="40" rx="3" fill="#ff2a4b"><animate attributeName="height" values="18;68;26;56;18" dur="1.34s" repeatCount="indefinite"/><animate attributeName="y" values="94;44;86;56;94" dur="1.34s" repeatCount="indefinite"/></rect><rect x="748" y="62" width="10" height="40" rx="3" fill="#ffae00"><animate attributeName="height" values="18;80;26;74;18" dur="1.56s" repeatCount="indefinite"/><animate attributeName="y" values="94;32;86;38;94" dur="1.56s" repeatCount="indefinite"/></rect></g>
+  <text x="54" y="41" font-family="'Consolas', monospace" font-size="15.5" font-weight="bold" fill="#ffffff">⚡ CLICK TO LAUNCH FULL-SCREEN INTERACTIVE AUDIO VISUALIZER</text>
+  <text x="748" y="42" font-family="'Consolas', monospace" font-size="20" font-weight="bold" fill="#00f0ff">&gt;&gt;
+    <animate attributeName="x" values="742;756;742" dur="1.2s" repeatCount="indefinite"/>
+  </text>
 </svg>

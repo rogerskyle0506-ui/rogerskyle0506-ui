@@ -7,10 +7,8 @@
     </linearGradient>
   </defs>
 
-  <!-- Solid Dark Backing -->
   <rect width="800" height="345" fill="#09090f"/>
 
-  <!-- Command HUD Panel -->
   <rect x="6" y="6" width="788" height="238" rx="14" fill="#0d0d17" stroke="url(#termBorder)" stroke-width="2.2"/>
   <rect x="6" y="6" width="788" height="38" rx="14" fill="#171728"/>
   <rect x="6" y="28" width="788" height="16" fill="#171728"/>
@@ -18,9 +16,8 @@
   <circle cx="28" cy="25" r="6" fill="#ff2a4b"/>
   <circle cx="48" cy="25" r="6" fill="#ffae00"/>
   <circle cx="68" cy="25" r="6" fill="#00f0ff"/>
-  <text x="92" y="30" font-family="'Consolas', monospace" font-size="14" font-weight="bold" fill="#c0c0dc">RABBiT COMMAND HUD — SYNCED 2026-12-20 03:08 UTC</text>
+  <text x="92" y="30" font-family="'Consolas', monospace" font-size="14" font-weight="bold" fill="#c0c0dc">RABBiT COMMAND HUD — SYNCED 2026-12-20 03:12 UTC</text>
 
-  <!-- Crisp Non-Clipping Lines -->
   <text x="26" y="80" font-family="'Consolas', monospace" font-size="16" fill="#ff2a4b" font-weight="bold">&gt; OPERATOR:</text>
   <text x="158" y="80" font-family="'Consolas', monospace" font-size="16" fill="#ffffff" font-weight="bold">@rogerskyle0506-ui</text>
 
@@ -38,7 +35,6 @@
     <animate attributeName="opacity" values="1;0;1" dur="0.85s" repeatCount="indefinite"/>
   </rect>
 
-  <!-- Stat Pods -->
   <rect x="536" y="60" width="116" height="164" rx="12" fill="#07070d" stroke="#ff2a4b" stroke-width="1.8"/>
   <text x="594" y="128" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="46" font-weight="900" fill="#ff2a4b">5</text>
   <text x="594" y="160" text-anchor="middle" font-family="'Consolas', monospace" font-size="14" font-weight="bold" fill="#e2e2f8">REPOS</text>
@@ -55,7 +51,6 @@
     <animate attributeName="x" values="683;729;683" dur="2.5s" repeatCount="indefinite"/>
   </rect>
 
-  <!-- Seamless Neon Control Header -->
   <rect x="6" y="254" width="788" height="84" rx="12" fill="#0d0d17" stroke="#ff2a4b" stroke-width="1.8"/>
   <rect x="6" y="254" width="8" height="84" rx="4" fill="#ff2a4b"/>
   <rect x="786" y="254" width="8" height="84" rx="4" fill="#ff2a4b"/>
