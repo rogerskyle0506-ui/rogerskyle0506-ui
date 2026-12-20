@@ -15,7 +15,7 @@
   <circle cx="22" cy="17" r="5.5" fill="#ff2a4b"/>
   <circle cx="40" cy="17" r="5.5" fill="#ff9e00"/>
   <circle cx="58" cy="17" r="5.5" fill="#00f0ff"/>
-  <text x="80" y="21" font-family="'Consolas', monospace" font-size="12" fill="#9a9ab8">rabbit@command-hud:~/live-api — synced 2026-12-20 02:13 UTC</text>
+  <text x="80" y="21" font-family="'Consolas', monospace" font-size="12" fill="#9a9ab8">rabbit@command-hud:~/live-api — synced 2026-12-20 02:17 UTC</text>
 
   <!-- Live Command Lines -->
   <text x="26" y="68" font-family="'Consolas', monospace" font-size="14" fill="#ff2a4b" font-weight="bold">&gt; OPERATOR:</text>

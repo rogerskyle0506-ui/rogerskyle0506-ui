@@ -27,7 +27,7 @@
 <p align="center">
   <a href="https://github.com/rogerskyle0506-ui/WhatsApp-for-RedFox-Browser-"><img src="./assets/card_2.svg" width="48.5%" alt="Project 3" /></a>
   &nbsp;
-  <a href="https://github.com/rogerskyle0506-ui?tab=repositories"><img src="./assets/card_3.svg" width="48.5%" alt="Project 4" /></a>
+  <a href="https://github.com/rogerskyle0506-ui/Sandors-portal"><img src="./assets/card_3.svg" width="48.5%" alt="Project 4" /></a>
 </p>
 
 </div>
@@ -39,7 +39,7 @@
 <br/>
 <div align="center">
 
-**`React`** &nbsp;⚡&nbsp; **`TypeScript`** &nbsp;⚡&nbsp; **`Vite`** &nbsp;⚡&nbsp; **`Python`** &nbsp;⚡&nbsp; **`Capacitor`** &nbsp;⚡&nbsp; **`Android & Google TV`** &nbsp;⚡&nbsp; **`GitHub Actions`** &nbsp;⚡&nbsp; **`Windows 7 / VxKex`** &nbsp;⚡&nbsp; **`Custom UI & Motion SVGs`**
+**`React`** &nbsp;⚡&nbsp; **`TypeScript`** &nbsp;⚡&nbsp; **`Vite`** &nbsp;⚡&nbsp; **`Python`** &nbsp;⚡&nbsp; **`Capacitor`** &nbsp;⚡&nbsp; **`Android TV`** &nbsp;⚡&nbsp; **`GitHub Actions`** &nbsp;⚡&nbsp; **`Win7 / VxKex`** &nbsp;⚡&nbsp; **`Live SVG UI`**
 
 <br/><br/>
 

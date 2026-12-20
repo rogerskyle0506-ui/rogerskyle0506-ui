@@ -131,7 +131,7 @@
   <circle cx="182" cy="171" r="5" fill="#00f0ff">
     <animate attributeName="r" values="4;6;4" dur="1.4s" repeatCount="indefinite"/>
   </circle>
-  <text x="196" y="175" font-family="'Consolas', monospace" font-size="12" font-weight="bold" fill="#00f0ff">SYSTEM ONLINE // LIVE ENGINE ACTIVE</text>
+  <text x="196" y="175" font-family="'Consolas', monospace" font-size="12" font-weight="bold" fill="#00f0ff">SYSTEM ONLINE // LIVE ENGINE ACTIVE // GROUNDBREAKING CODING ENGINES STARTING UP</text>
 
   <!-- Active Neon Mode Tag -->
   <rect x="556" y="156" width="170" height="30" rx="6" fill="#0a0a12" stroke="#ff2a4b" stroke-width="1.2"/>

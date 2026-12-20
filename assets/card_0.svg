@@ -16,7 +16,7 @@
   </rect>
 
   <!-- Category Tag -->
-  <text x="22" y="30" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="#ff2a4b">[ANDROID &amp; GOOGLE TV]</text>
+  <text x="22" y="30" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="#ff2a4b">[ANDROID &amp; TV]</text>
 
   <!-- Live Status Badge -->
   <rect x="278" y="13" width="126" height="24" rx="6" fill="#090910" stroke="#00f0ff" stroke-width="1.1"/>
@@ -28,7 +28,7 @@
   <!-- Project Title & Description -->
   <text x="22" y="64" font-family="'Segoe UI', Arial, sans-serif" font-size="22" font-weight="900" fill="#ffffff">RABBiT TV 2.0</text>
   <text x="22" y="92" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" fill="#b4b4cc">Ad-free streaming catalog, live TV, custom</text>
-  <text x="22" y="112" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" fill="#b4b4cc">updater &amp; Monte Carlo sports sims.</text>
+  <text x="22" y="112" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" fill="#b4b4cc">updater &amp; sports sims.</text>
 
   <!-- Click Prompt Footer -->
   <line x1="22" y1="128" x2="398" y2="128" stroke="#222238" stroke-width="1"/>

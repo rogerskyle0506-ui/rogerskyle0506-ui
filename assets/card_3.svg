@@ -16,19 +16,19 @@
   </rect>
 
   <!-- Category Tag -->
-  <text x="22" y="30" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="#ff2a4b">[ANDROID CASTING]</text>
+  <text x="22" y="30" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="#ff2a4b">[CASTING SUITE]</text>
 
   <!-- Live Status Badge -->
   <rect x="278" y="13" width="126" height="24" rx="6" fill="#090910" stroke="#00f0ff" stroke-width="1.1"/>
   <circle cx="292" cy="25" r="3.5" fill="#00f0ff">
     <animate attributeName="opacity" values="1;0.2;1" dur="1.5s" repeatCount="indefinite"/>
   </circle>
-  <text x="348" y="29" text-anchor="middle" font-family="'Consolas', monospace" font-size="10.5" font-weight="bold" fill="#00f0ff">ACTIVE BUILD</text>
+  <text x="348" y="29" text-anchor="middle" font-family="'Consolas', monospace" font-size="10.5" font-weight="bold" fill="#00f0ff">LIVE 1.0</text>
 
   <!-- Project Title & Description -->
   <text x="22" y="64" font-family="'Segoe UI', Arial, sans-serif" font-size="22" font-weight="900" fill="#ffffff">Sandor&#x27;s Mirrorcast</text>
-  <text x="22" y="92" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" fill="#b4b4cc">Two-app custom casting bridge connecting</text>
-  <text x="22" y="112" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" fill="#b4b4cc">Pixel phones to Fire TV Stick.</text>
+  <text x="22" y="92" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" fill="#b4b4cc">Two-app casting bridge linking Pixel phones</text>
+  <text x="22" y="112" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" fill="#b4b4cc">to Fire TV Stick.</text>
 
   <!-- Click Prompt Footer -->
   <line x1="22" y1="128" x2="398" y2="128" stroke="#222238" stroke-width="1"/>
