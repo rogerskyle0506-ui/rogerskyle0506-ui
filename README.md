@@ -14,5 +14,5 @@ https://github.com/user-attachments/assets/65a54dbe-3dfe-4d03-97ef-fce91dce9a5d
 <a href="https://github.com/rogerskyle0506-ui/WhatsApp-for-RedFox-Browser-"><img src="./assets/card_2.svg" width="50%" alt="Project 3" /></a><a href="https://github.com/rogerskyle0506-ui/Sandors-portal"><img src="./assets/card_3.svg" width="50%" alt="Project 4" /></a>
 <img src="./assets/operator_showcase.svg" width="100%" alt="Roger Rabbit // Core Developer" />
 <img src="./assets/stack_about.svg" width="100%" alt="Core Tech Stack & Studio Bio" />
-<a href="https://github.com/rogerskyle0506-ui/rogerskyle0506-ui/issues/new?title=%5BHELLO%5D+Project+Inquiry&body=Tell+me+what+you+want+to+build!"><img src="./assets/footer.svg" width="100%" alt="Contact RABBiT PRODUCTIONS" /></a>
+<a href="https://github.com/rogerskyle0506-ui/rogerskyle0506-ui/issues/new?title=%5BHELLO%5D+Project+Inquiry&body=Tell+me+what+you+want+to+build!"><img src="./assets/footer.svg" width="100%" alt="Send Rabbit a Message" /></a>
 </div>
