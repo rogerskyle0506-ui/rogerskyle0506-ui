@@ -36,10 +36,8 @@
     </filter>
   </defs>
 
-  <!-- Edge-to-Edge Dark Backing -->
   <rect width="400" height="228" fill="#09090f"/>
 
-  <!-- Clipped Living Artwork + Shader FX Layer -->
   <g clip-path="url(#cardClip2)">
     
     <!-- 2K High-Def Underground Artwork Base -->
@@ -55,14 +53,12 @@
     
   <!-- R3DFOX LIVE SHADER FX: ENCRYPTED SIGNAL PULSE + NEON FOX EYE GLINT -->
   <g pointer-events="none">
-    <!-- Live animated encrypted oscilloscope pulse shooting across right wave -->
     <polyline points="300,114 316,114 324,102 331,126 340,94 348,132 356,104 364,122 372,114 388,114" fill="none" stroke="#b366ff" stroke-width="2.4" stroke-dasharray="140" filter="url(#cardSecGlow2)">
       <animate attributeName="stroke-dashoffset" values="140;0;-140" dur="1.8s" repeatCount="indefinite"/>
     </polyline>
     <polyline points="300,114 316,114 324,102 331,126 340,94 348,132 356,104 364,122 372,114 388,114" fill="none" stroke="#ffffff" stroke-width="1" stroke-dasharray="40 120">
       <animate attributeName="stroke-dashoffset" values="160;0" dur="1.8s" repeatCount="indefinite"/>
     </polyline>
-    <!-- Fiber-optic packet pulses shooting down neon conduits -->
     <polyline points="334,14 334,48 318,86 300,104" fill="none" stroke="#b366ff" stroke-width="2" stroke-dasharray="14 110" filter="url(#cardGlow2)">
       <animate attributeName="stroke-dashoffset" values="124;0" dur="2.1s" repeatCount="indefinite"/>
     </polyline>
@@ -71,19 +67,15 @@
     </polyline>
   </g>
 
-    <!-- Left-Side Stealth Readability Veil (keeps right artwork 100% unobstructed) -->
     <rect x="6" y="6" width="388" height="216" fill="url(#readVeil2)"/>
 
-    <!-- Recessed Bottom Tactical Command Bar -->
     <rect x="6" y="180" width="388" height="42" fill="url(#botBarGrad2)"/>
     <line x1="16" y1="180" x2="384" y2="180" stroke="#b366ff" stroke-opacity="0.45" stroke-width="1"/>
   </g>
 
-  <!-- Chamfered Armor Chassis Frame -->
   <polygon points="20,6 380,6 394,20 394,208 380,222 20,222 6,208 6,20" fill="none" stroke="#2c3144" stroke-width="2.4"/>
   <polygon points="22,9 378,9 391,22 391,206 378,219 22,219 9,206 9,22" fill="none" stroke="#b366ff" stroke-opacity="0.58" stroke-width="1.3"/>
 
-  <!-- Continuous High-Voltage Laser Perimeter Trace -->
   <polygon points="20,6 380,6 394,20 394,208 380,222 20,222 6,208 6,20" fill="none" stroke="#b366ff" stroke-width="2.6" stroke-dasharray="76 1120" filter="url(#cardGlow2)">
     <animate attributeName="stroke-dashoffset" values="1196;0" dur="4.90s" repeatCount="indefinite"/>
   </polygon>
@@ -91,27 +83,22 @@
     <animate attributeName="stroke-dashoffset" values="1196;0" dur="4.90s" repeatCount="indefinite"/>
   </polygon>
 
-  <!-- Heavy Left Neon Power Rail -->
   <polygon points="6,22 12,16 12,212 6,206" fill="#b366ff"/>
 
-  <!-- Industrial Corner Micro-Bolts -->
   <g fill="#0e1018" stroke="#545d78" stroke-width="1">
     <circle cx="20" cy="18" r="2.8"/><circle cx="380" cy="18" r="2.8"/>
     <circle cx="20" cy="210" r="2.8"/><circle cx="380" cy="210" r="2.8"/>
   </g>
 
-  <!-- Top-Left Category Tag Pill -->
   <polygon points="24,20 144,20 150,26 150,42 24,42" fill="#06070d" fill-opacity="0.88" stroke="#b366ff" stroke-opacity="0.72" stroke-width="1.1"/>
   <text x="31" y="35" font-family="'Consolas', monospace" font-size="12" font-weight="bold" fill="#b366ff">[WIN7 ADD-ON]</text>
 
-  <!-- Top-Right Live GitHub Release / Sync Pill -->
   <polygon points="244,20 374,20 374,42 238,42 238,26" fill="#05060b" fill-opacity="0.90" stroke="#b366ff" stroke-opacity="0.85" stroke-width="1.2"/>
   <circle cx="251" cy="31" r="3.8" fill="#b366ff">
     <animate attributeName="opacity" values="1;0.2;1" dur="1.35s" repeatCount="indefinite"/>
   </circle>
   <text x="313" y="35" text-anchor="middle" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="#b366ff">V1</text>
 
-  <!-- Crisp High-Contrast Project Title & Spec Copy -->
   <g filter="url(#txtShadow2)">
     <text x="24" y="78" font-family="'Segoe UI', Impact, Arial Black, sans-serif" font-size="22" font-weight="900" letter-spacing="0.4" fill="#ffffff">WhatsApp for r3dfox</text>
     <rect x="24" y="86" width="58" height="2.4" fill="#b366ff"/>
@@ -120,7 +107,6 @@
     <text x="24" y="149" font-family="'Segoe UI', Arial, sans-serif" font-size="14" font-weight="600" fill="#d4daf2">r3dfox on Win7.</text>
   </g>
 
-  <!-- Live Telemetry Metadata & Launch Trigger -->
   <text x="24" y="205" font-family="'Consolas', monospace" font-size="13.5" font-weight="bold" fill="#b366ff">LAUNCH REPO</text>
   <text x="128" y="205" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="#9ca4c2">// C# // LIVE</text>
   <text x="348" y="206" font-family="'Consolas', monospace" font-size="17" font-weight="bold" fill="#b366ff" filter="url(#cardGlow2)">&gt;&gt;
