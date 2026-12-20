@@ -7,8 +7,9 @@ on:
       - "profile_config.json"
       - "build_profile.py"
       - "theme.mp3"
-      - "assets/Rabbit.jpg"
-      - "assets/Rabbit border mask overlay.png"
+      - "assets/*.jpg"
+      - "assets/*.jpeg"
+      - "assets/*.png"
       - ".github/workflows/update-profile.yml"
   issues:
     types: [opened]
@@ -39,7 +40,7 @@ jobs:
       - name: Install Python image engine
         run: pip install --quiet pillow numpy
 
-      - name: Run Rabbit Neon Engine v7
+      - name: Run Rabbit Neon Engine v8
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python build_profile.py
@@ -68,7 +69,7 @@ jobs:
           git config user.email "actions@github.com"
           git add assets/ docs/ README.md state.json
           if ! git diff --staged --quiet; then
-            git commit -m "⚡ Live update: Underground Operator Showcase v7"
+            git commit -m "⚡ Live update: Living 2K Repo Shaders v8"
             git pull --rebase origin main
             git push
           fi
