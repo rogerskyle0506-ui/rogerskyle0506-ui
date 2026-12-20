@@ -6,6 +6,7 @@ on:
     paths:
       - "profile_config.json"
       - "build_profile.py"
+      - "theme.mp3"
       - ".github/workflows/update-profile.yml"
   issues:
     types: [opened]
@@ -29,15 +30,25 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Run Rabbit Neon Engine
+      - name: Run Rabbit Neon Engine v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python build_profile.py
+
+      - name: Auto-build Neon Visualizer Video if theme.mp3 exists
+        run: |
+          if [ -f "theme.mp3" ] && [ ! -f "assets/profile_track.mp4" ]; then
+            sudo apt-get update && sudo apt-get install -y ffmpeg
+            ffmpeg -y -i theme.mp3 -filter_complex \
+              "[0:a]showwaves=s=800x200:mode=cline:colors=#ff007f|#00f0ff:rate=25,format=yuv420p[v]" \
+              -map "[v]" -map 0:a -c:v libx264 -preset fast -crf 24 -c:a aac -b:a 192k -shortest \
+              assets/profile_track.mp4
+          fi
 
       - name: Push live moving profile
         run: |
           git config user.name "Rabbit Neon Bot"
           git config user.email "actions@github.com"
-          git add assets/ README.md state.json
-          git diff --staged --quiet || git commit -m "⚡ Live update: Grunge Rabbit Neon profile"
+          git add assets/ docs/ README.md state.json
+          git diff --staged --quiet || git commit -m "⚡ Live update: Grunge Rabbit Neon UI v2"
           git push
