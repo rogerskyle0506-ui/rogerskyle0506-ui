@@ -229,7 +229,16 @@ def get_live_data(username):
 def make_banner_svg(cfg, theme):
     brand = esc(cfg["brand_name"])
     tagline = esc(clip(cfg["tagline"], 64))
-    status = esc(clip(cfg["status_text"], 52))
+    raw_status = str(cfg["status_text"])
+    status = esc(raw_status)
+    if len(raw_status) <= 50:
+        status_size = 13.5
+    elif len(raw_status) <= 64:
+        status_size = 11.5
+    elif len(raw_status) <= 78:
+        status_size = 10.5
+    else:
+        status_size = 9.5
 
     css = """<![CDATA[
       @keyframes flicker {
@@ -346,12 +355,12 @@ def make_banner_svg(cfg, theme):
   <!-- Tagline -->
   <text x="156" y="124" font-family="'Segoe UI', Arial, sans-serif" font-size="14" font-weight="800" fill="{theme['secondary']}" letter-spacing="0.6">{tagline}</text>
 
-  <!-- Wide Status Pill (Zero Overflow) -->
-  <rect x="156" y="144" width="540" height="36" rx="8" fill="#0a0a12" stroke="{theme['tertiary']}" stroke-width="1.6"/>
-  <circle cx="176" cy="162" r="5.5" fill="{theme['tertiary']}">
-    <animate attributeName="r" values="4;6.5;4" dur="1.4s" repeatCount="indefinite"/>
+  <!-- Full-Width Status Pill (Auto-Sized, Zero Cutoff) -->
+  <rect x="156" y="144" width="548" height="36" rx="8" fill="#0a0a12" stroke="{theme['tertiary']}" stroke-width="1.6"/>
+  <circle cx="172" cy="162" r="5" fill="{theme['tertiary']}">
+    <animate attributeName="r" values="3.8;6;3.8" dur="1.4s" repeatCount="indefinite"/>
   </circle>
-  <text x="192" y="167" font-family="'Consolas', monospace" font-size="13.5" font-weight="bold" fill="{theme['tertiary']}">{status}</text>
+  <text x="186" y="166" font-family="'Consolas', monospace" font-size="{status_size}" font-weight="bold" fill="{theme['tertiary']}">{status}</text>
 
   <!-- Active Mode Pill + Energy Rail Below -->
   <rect x="156" y="192" width="212" height="32" rx="8" fill="#0a0a12" stroke="{theme['primary']}" stroke-width="1.6"/>
@@ -392,8 +401,8 @@ def make_terminal_and_control_svg(cfg, live, state, theme):
     user_handle = esc(cfg["username"])
     latest_repo = esc(clip(live["latest_repo"], 26))
     latest_push = esc(live["latest_push"])
-    top_langs = esc(clip(live["top_langs"], 26))
-    push_line = esc(clip(f"{latest_push} // {top_langs}", 33))
+    top_langs = esc(clip(live["top_langs"], 28))
+    push_line = esc(clip(f"{latest_push} // {top_langs}", 40))
     last_visitor = esc(clip(state.get("last_visitor", user_handle), 18))
     overrides = int(state.get("override_count", 0))
     accent = theme["primary"]
@@ -428,7 +437,7 @@ def make_terminal_and_control_svg(cfg, live, state, theme):
   <text x="158" y="114" font-family="'Consolas', monospace" font-size="16" fill="{theme['tertiary']}" font-weight="bold">{latest_repo}</text>
 
   <text x="26" y="148" font-family="'Consolas', monospace" font-size="16" fill="{theme['primary']}" font-weight="bold">&gt; PUSH DATE:</text>
-  <text x="158" y="148" font-family="'Consolas', monospace" font-size="15.5" fill="#d4d4ee" font-weight="bold">{push_line}</text>
+  <text x="158" y="148" font-family="'Consolas', monospace" font-size="14" fill="#d4d4ee" font-weight="bold">{push_line}</text>
 
   <text x="26" y="182" font-family="'Consolas', monospace" font-size="16" fill="{theme['secondary']}" font-weight="bold">&gt; OVERRIDE:</text>
   <text x="158" y="182" font-family="'Consolas', monospace" font-size="16" fill="{theme['primary']}" font-weight="bold">@{last_visitor} ({overrides} clicks)</text>
