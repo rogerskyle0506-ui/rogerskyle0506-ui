@@ -7,6 +7,8 @@ on:
       - "profile_config.json"
       - "build_profile.py"
       - "theme.mp3"
+      - "assets/Rabbit.jpg"
+      - "assets/Rabbit border mask overlay.png"
       - ".github/workflows/update-profile.yml"
   issues:
     types: [opened]
@@ -34,7 +36,10 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Run Rabbit Neon Engine v6
+      - name: Install Python image engine
+        run: pip install --quiet pillow numpy
+
+      - name: Run Rabbit Neon Engine v7
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python build_profile.py
@@ -51,7 +56,6 @@ jobs:
 
             if [ "$NEW_HASH" != "$OLD_HASH" ] || [ ! -f "assets/profile_track.mp4" ]; then
               sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
-              pip install --quiet pillow numpy
               python build_profile.py --render-video
               echo "$NEW_HASH" > assets/video_hash.txt
               ls -lh assets/profile_track.mp4
@@ -64,7 +68,7 @@ jobs:
           git config user.email "actions@github.com"
           git add assets/ docs/ README.md state.json
           if ! git diff --staged --quiet; then
-            git commit -m "⚡ Live update: Industrial Cyber-Rabbit Deck v6"
+            git commit -m "⚡ Live update: Underground Operator Showcase v7"
             git pull --rebase origin main
             git push
           fi
