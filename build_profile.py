@@ -107,7 +107,7 @@ def wrap_lines(text, width, max_lines=3):
 
 def github_request(url, method="GET", payload=None):
     headers = {
-        "User-Agent": "Rabbit-Neon-Engine-V8",
+        "User-Agent": "Rabbit-Neon-Engine-V9",
         "Accept": "application/vnd.github+json",
     }
     token = os.environ.get("GITHUB_TOKEN")
@@ -877,12 +877,171 @@ def find_operator_assets():
                 and "rabbit" in low
                 and not any(
                     k in low
-                    for k in ("mask", "border", "overlay", "video_bg", "rabbittv")
+                    for k in (
+                        "mask",
+                        "border",
+                        "overlay",
+                        "video_bg",
+                        "rabbittv",
+                        "footer",
+                        "contact",
+                        "message",
+                        "signal",
+                    )
                 )
             ):
                 portrait = full
 
     return portrait, overlay
+
+
+def find_footer_image(cfg):
+    explicit = (cfg.get("footer_image") or "").strip()
+    if explicit:
+        found = find_asset_file(explicit)
+        if found:
+            return found
+
+    for candidate in (
+        "footer_rabbit.jpg",
+        "rabbit_footer.jpg",
+        "contact_rabbit.jpg",
+        "message_rabbit.jpg",
+        "footer.jpg",
+        "7685.jpg",
+    ):
+        found = find_asset_file(candidate)
+        if found:
+            return found
+
+    if os.path.isdir("assets"):
+        for fname in sorted(os.listdir("assets")):
+            low = fname.lower()
+            full = os.path.join("assets", fname)
+            if not os.path.isfile(full):
+                continue
+            if low.endswith((".jpg", ".jpeg", ".png", ".webp")) and any(
+                k in low for k in ("footer", "contact", "message", "signal", "bunker")
+            ):
+                return full
+    return None
+
+
+def prepare_footer_layers(img_path, theme):
+    import numpy as np
+    from PIL import Image, ImageEnhance, ImageFilter
+
+    # 2x resolution inner canvas (matches 784x324 SVG viewport)
+    W, H = 1568, 648
+    GW, GH = 784, 324
+    resample = getattr(Image, "Resampling", Image).LANCZOS
+
+    c_main = np.array(hex_to_rgb(theme["video_main"]), dtype=np.float32)
+    c_sec = np.array(hex_to_rgb(theme["secondary"]), dtype=np.float32)
+
+    # 1. Procedural dark brushed gunmetal steel backdrop on full 1568x648 canvas
+    rng = np.random.default_rng(404)
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    bg = np.zeros((H, W, 3), dtype=np.float32)
+    bg[:, :, 0] = 7.5
+    bg[:, :, 1] = 8.5
+    bg[:, :, 2] = 12.0
+    bg += rng.normal(0.0, 2.8, (H, 1, 1)).astype(np.float32)
+    bg += rng.normal(0.0, 2.0, (H, W, 1)).astype(np.float32)
+
+    # Subtle ambient neon bleed behind left comms bay
+    d_left = np.sqrt(((xx - 280.0) / 420.0) ** 2 + ((yy - 320.0) / 310.0) ** 2)
+    bg += (np.clip(1.0 - d_left, 0.0, 1.0) ** 2.2 * 0.13)[:, :, None] * c_main[None, None, :]
+
+    # 2. Load & frame the high-def Roger Rabbit bunker portrait cleanly on the right
+    src = Image.open(img_path).convert("RGB")
+    sw, sh = src.size
+
+    # Slight 5% trim from very top/bottom so neon sign + glasses + cigarette + shirt fill cleanly
+    crop_top = int(sh * 0.02)
+    crop_bot = int(sh * 0.96)
+    src_crop = src.crop((0, crop_top, sw, max(crop_top + 10, crop_bot)))
+    cw, ch = src_crop.size
+
+    # Fit exact height H=648 while preserving full aspect ratio (zero squishing)
+    scale_w = int(round(cw * (H / float(ch))))
+    # Keep photo width comfortably anchored on the right (around 500-680px at 2x)
+    scale_w = min(scale_w, 720)
+    portrait_hi = src_crop.resize((scale_w, H), resample)
+    portrait_hi = ImageEnhance.Contrast(portrait_hi).enhance(1.07)
+    portrait_hi = ImageEnhance.Color(portrait_hi).enhance(1.08)
+
+    p_arr = np.array(portrait_hi, dtype=np.float32)
+    x_start = W - scale_w
+
+    # Smooth cosine dissolve along the left edge of the photo so it melts into dark steel
+    blend = np.ones((H, scale_w), dtype=np.float32)
+    fade_px = min(210, int(scale_w * 0.34))
+    t = np.linspace(0.0, 1.0, fade_px, dtype=np.float32)
+    blend[:, :fade_px] = 0.5 * (1.0 - np.cos(np.pi * t))[None, :]
+
+    # Subtle bottom/top edge darkening inside the portrait
+    yn = yy / float(H)
+    edge_v = np.where(yn > 0.86, 1.0 - ((yn - 0.86) / 0.14) * 0.42, 1.0)
+    edge_v *= np.where(yn < 0.07, 0.82 + (yn / 0.07) * 0.18, 1.0)
+    p_arr *= edge_v[:, :scale_w, None]
+
+    # Composite portrait onto brushed steel canvas
+    region = bg[:, x_start:W, :]
+    bg[:, x_start:W, :] = region * (1.0 - blend[:, :, None]) + p_arr * blend[:, :, None]
+
+    # Subtle secondary rim wash near seam
+    seam_dist = np.abs(xx - (x_start + fade_px * 0.45)) / 140.0
+    bg += (np.clip(1.0 - seam_dist, 0.0, 1.0) ** 2.4 * 0.08)[:, :, None] * c_sec[None, None, :]
+
+    # Ultra-fine industrial scanlines (keeps 8K sharpness intact)
+    bg[0::3, :, :] *= 0.94
+
+    base_img = Image.fromarray(np.clip(bg, 0, 255).astype(np.uint8), mode="RGB")
+    buf_base = io.BytesIO()
+    base_img.save(buf_base, format="JPEG", quality=88, optimize=True)
+    base_b64 = base64.b64encode(buf_base.getvalue()).decode("ascii")
+
+    # 3. Extract ONLY real glowing neon & monitor pixels from the portrait onto transparent live pulse layer
+    p_lo_w = max(1, scale_w // 2)
+    p_lo = portrait_hi.resize((p_lo_w, GH), resample)
+    larr = np.array(p_lo, dtype=np.float32)
+    max_c = larr.max(axis=2)
+    min_c = larr.min(axis=2)
+    chroma = max_c - min_c
+    luma = 0.299 * larr[:, :, 0] + 0.587 * larr[:, :, 1] + 0.114 * larr[:, :, 2]
+
+    # Target the red/cyan ROGER RABBIT neon sign, glowing CRT monitors, server LEDs & cigarette ember
+    # Exclude neutral white/beige shirt highlights by requiring strong color saturation (chroma)
+    neon_mask = np.clip((chroma - 48.0) / 100.0, 0.0, 1.0) * np.clip((max_c - 125.0) / 95.0, 0.0, 1.0)
+
+    # Extra boost in upper-right sign zone where ROGER RABBIT neon tubes glow white-hot at their core
+    gy, gx = np.mgrid[0:GH, 0:p_lo_w].astype(np.float32)
+    in_sign_zone = ((gy < GH * 0.34) & (gx > p_lo_w * 0.38)).astype(np.float32)
+    sign_core = np.clip((luma - 205.0) / 48.0, 0.0, 1.0) * in_sign_zone
+    energy = np.maximum(neon_mask, sign_core * 0.95)
+
+    # Respect the same left-edge dissolve mask
+    fade_lo = max(1, fade_px // 2)
+    t_lo = np.linspace(0.0, 1.0, fade_lo, dtype=np.float32)
+    energy[:, :fade_lo] *= (0.5 * (1.0 - np.cos(np.pi * t_lo)))[None, :]
+
+    glow_rgb = np.clip(larr * 1.42 + 18.0, 0, 255)
+    glow_alpha = np.clip((energy ** 0.72) * 245.0, 0, 255)
+    raw_glow = Image.fromarray(
+        np.dstack([glow_rgb, glow_alpha]).astype(np.uint8), mode="RGBA"
+    )
+    halo = raw_glow.filter(ImageFilter.GaussianBlur(radius=2.8))
+    neon_patch = Image.alpha_composite(halo, raw_glow)
+
+    full_glow = Image.new("RGBA", (GW, GH), (0, 0, 0, 0))
+    full_glow.paste(neon_patch, (GW - p_lo_w, 0))
+
+    buf_glow = io.BytesIO()
+    full_glow.save(buf_glow, format="PNG", optimize=True)
+    glow_b64 = base64.b64encode(buf_glow.getvalue()).decode("ascii")
+
+    return base_b64, glow_b64
 
 
 def encode_portrait_b64(path, size=560):
@@ -2087,19 +2246,188 @@ def make_stack_about_svg(cfg, theme):
 """
 
 
-def make_footer_svg(theme):
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="800" height="96" viewBox="0 0 800 96">
+def make_footer_svg(cfg, theme):
+    v_main = theme["video_main"]
+    v_sec = theme["secondary"]
+    v_tert = theme["tertiary"]
+    v_dim = theme["video_dim"]
+    user_handle = esc(cfg["username"])
+
+    footer_img_path = find_footer_image(cfg)
+    base_b64 = ""
+    glow_b64 = ""
+    if footer_img_path:
+        try:
+            base_b64, glow_b64 = prepare_footer_layers(footer_img_path, theme)
+            print(f"Footer comms bay: wired living bunker art -> {os.path.basename(footer_img_path)}")
+        except Exception as e:
+            print(f"Footer image note ({footer_img_path}): {e}")
+
+    outer_pts = "22,6 778,6 794,22 794,318 778,334 22,334 6,318 6,22"
+    inner_pts = "24,9 776,9 791,24 791,316 776,331 24,331 9,316 9,24"
+
+    hazards = []
+    for hx in range(36, 760, 20):
+        col = v_dim if (hx < 130 or hx > 660) else "#1b1d28"
+        hazards.append(
+            f'<polygon points="{hx},11 {hx+9},11 {hx+4},17 {hx-5},17" fill="{col}"/>'
+            f'<polygon points="{hx},323 {hx+9},323 {hx+4},329 {hx-5},329" fill="{col}"/>'
+        )
+
+    if base_b64:
+        art_block = f"""
+    <!-- High-Def Seamless Bunker Portrait + Brushed Steel Base -->
+    <image x="8" y="8" width="784" height="324" preserveAspectRatio="xMidYMid slice"
+           href="data:image/jpeg;base64,{base_b64}"
+           xlink:href="data:image/jpeg;base64,{base_b64}"/>
+    <!-- NumPy-Extracted Live Flickering ROGER RABBIT Neon & CRT Glow Layer -->
+    <image x="8" y="8" width="784" height="324" preserveAspectRatio="xMidYMid slice"
+           href="data:image/png;base64,{glow_b64}"
+           xlink:href="data:image/png;base64,{glow_b64}">
+      <animate attributeName="opacity" values="0.40;1;0.62;1;0.24;0.96;0.40" keyTimes="0;0.22;0.44;0.50;0.54;0.78;1" dur="3.8s" repeatCount="indefinite"/>
+    </image>
+    <!-- Live Neon Sign High-Voltage Snap Crackle -->
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round" filter="url(#ftSecGlow)" opacity="0">
+      <polyline points="638,44 662,38 688,36 720,40 748,50" stroke="{v_sec}" stroke-width="2.4"/>
+      <polyline points="638,44 662,38 688,36 720,40 748,50" stroke="#ffffff" stroke-width="1"/>
+      <animate attributeName="opacity" values="0;0;1;0.15;0.95;0;0" keyTimes="0;0.30;0.32;0.34;0.36;0.41;1" dur="4.1s" repeatCount="indefinite"/>
+    </g>
+    <!-- Left Comms Terminal Readability Veil -->
+    <rect x="8" y="8" width="540" height="324" fill="url(#ftLeftVeil)"/>"""
+    else:
+        art_block = """
+    <rect x="8" y="8" width="784" height="324" fill="url(#ftFallback)"/>"""
+
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="800" height="340" viewBox="0 0 800 340">
   <defs>
-    <linearGradient id="footGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="{theme['primary']}"/>
-      <stop offset="50%" stop-color="{theme['secondary']}"/>
-      <stop offset="100%" stop-color="{theme['tertiary']}"/>
+    <radialGradient id="ftFallback" cx="76%" cy="50%" r="65%">
+      <stop offset="0%" stop-color="{v_dim}" stop-opacity="0.55"/>
+      <stop offset="60%" stop-color="#0a0b12" stop-opacity="0.98"/>
+      <stop offset="100%" stop-color="#05060a" stop-opacity="1"/>
+    </radialGradient>
+
+    <linearGradient id="ftLeftVeil" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#05060b" stop-opacity="0.90"/>
+      <stop offset="68%" stop-color="#05060b" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#05060b" stop-opacity="0"/>
     </linearGradient>
+
+    <linearGradient id="ftBtnGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="{v_main}"/>
+      <stop offset="50%" stop-color="{v_sec}"/>
+      <stop offset="100%" stop-color="{v_tert}"/>
+    </linearGradient>
+
+    <linearGradient id="ftScan" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="{v_sec}" stop-opacity="0"/>
+      <stop offset="50%" stop-color="{v_sec}" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="{v_sec}" stop-opacity="0"/>
+    </linearGradient>
+
+    <pattern id="ftGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#1b2030" stroke-opacity="0.45" stroke-width="0.8"/>
+    </pattern>
+
+    <clipPath id="ftClip">
+      <polygon points="{inner_pts}"/>
+    </clipPath>
+
+    <filter id="ftMainGlow" x="-35%" y="-35%" width="170%" height="170%">
+      <feDropShadow dx="0" dy="0" stdDeviation="3.4" flood-color="{v_main}" flood-opacity="0.95"/>
+    </filter>
+
+    <filter id="ftSecGlow" x="-35%" y="-35%" width="170%" height="170%">
+      <feDropShadow dx="0" dy="0" stdDeviation="3.4" flood-color="{v_sec}" flood-opacity="0.95"/>
+    </filter>
+
+    <filter id="ftTxtShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#000000" flood-opacity="0.98"/>
+    </filter>
   </defs>
-  <rect width="800" height="96" fill="{CANVAS_BG}"/>
-  <rect x="6" y="6" width="788" height="84" rx="14" fill="#0d0d17" stroke="url(#footGrad)" stroke-width="2.4"/>
-  <text x="400" y="42" text-anchor="middle" font-family="'Segoe UI', Arial Black, sans-serif" font-size="20" font-weight="900" fill="#ffffff">💬 WANT A CUSTOM APP, PATCHER, OR COLLAB?</text>
-  <text x="400" y="70" text-anchor="middle" font-family="'Consolas', monospace" font-size="15.5" font-weight="bold" fill="{theme['tertiary']}">▶ CLICK HERE TO SEND A DIRECT SIGNAL TO RABBiT PRODUCTIONS &gt;&gt;</text>
+
+  <rect width="800" height="340" fill="{CANVAS_BG}"/>
+
+  <g clip-path="url(#ftClip)">
+    {art_block}
+
+    <!-- Subtle Industrial Grid Across Left Comms Bay -->
+    <rect x="8" y="8" width="490" height="324" fill="url(#ftGrid)"/>
+
+    <!-- Slow Vertical Tactical Scanner Beam -->
+    <rect x="8" y="-56" width="784" height="52" fill="url(#ftScan)">
+      <animate attributeName="y" values="-56;346" dur="5.8s" repeatCount="indefinite"/>
+    </rect>
+
+    <!-- Live Power Conduits Linking Message Panel Into Bunker -->
+    <g fill="none" stroke="#222738" stroke-width="1.6">
+      <polyline points="452,82 486,82 504,100 546,100"/>
+      <polyline points="452,258 486,258 504,240 546,240"/>
+    </g>
+    <g fill="none" stroke-width="2" stroke-linecap="round">
+      <polyline points="452,82 486,82 504,100 546,100" stroke="{v_sec}" stroke-dasharray="18 90" filter="url(#ftSecGlow)">
+        <animate attributeName="stroke-dashoffset" values="108;0" dur="1.7s" repeatCount="indefinite"/>
+      </polyline>
+      <polyline points="452,258 486,258 504,240 546,240" stroke="{v_main}" stroke-dasharray="18 90" filter="url(#ftMainGlow)">
+        <animate attributeName="stroke-dashoffset" values="108;0" dur="2.1s" repeatCount="indefinite"/>
+      </polyline>
+    </g>
+  </g>
+
+  <!-- Hazard Caution Rails Top & Bottom -->
+  {''.join(hazards)}
+
+  <!-- Chamfered Armor Chassis Frame -->
+  <polygon points="{outer_pts}" fill="none" stroke="#30364a" stroke-width="2.4"/>
+  <polygon points="{inner_pts}" fill="none" stroke="{v_dim}" stroke-width="1.4"/>
+
+  <!-- Continuous High-Voltage Laser Perimeter Trace -->
+  <polygon points="{outer_pts}" fill="none" stroke="{v_main}" stroke-width="2.6" stroke-dasharray="96 2080" filter="url(#ftMainGlow)">
+    <animate attributeName="stroke-dashoffset" values="2176;0" dur="4.6s" repeatCount="indefinite"/>
+  </polygon>
+  <polygon points="{outer_pts}" fill="none" stroke="#ffffff" stroke-width="1.1" stroke-dasharray="32 2144">
+    <animate attributeName="stroke-dashoffset" values="2176;0" dur="4.6s" repeatCount="indefinite"/>
+  </polygon>
+
+  <!-- Heavy Left Neon Power Rail -->
+  <polygon points="6,24 13,17 13,323 6,316" fill="{v_main}"/>
+
+  <!-- Corner Hex Armor Bolts -->
+  <g fill="#10121b" stroke="#505872" stroke-width="1.2">
+    <circle cx="22" cy="24" r="4.5"/><line x1="19" y1="21" x2="25" y2="27"/>
+    <circle cx="778" cy="24" r="4.5"/><line x1="775" y1="21" x2="781" y2="27"/>
+    <circle cx="22" cy="316" r="4.5"/><line x1="19" y1="313" x2="25" y2="319"/>
+    <circle cx="778" cy="316" r="4.5"/><line x1="775" y1="313" x2="781" y2="319"/>
+  </g>
+
+  <!-- LEFT DIRECT-COMMS TERMINAL CONTENT -->
+  <polygon points="32,36 276,36 284,44 284,64 32,64" fill="#06070d" fill-opacity="0.90" stroke="{v_sec}" stroke-opacity="0.80" stroke-width="1.2"/>
+  <circle cx="48" cy="50" r="4.5" fill="{v_tert}">
+    <animate attributeName="opacity" values="1;0.2;1" dur="1.2s" repeatCount="indefinite"/>
+  </circle>
+  <text x="62" y="55" font-family="'Consolas', monospace" font-size="12.5" font-weight="bold" fill="{v_sec}">DIRECT_UPLINK // SIGNAL OPEN</text>
+
+  <g filter="url(#ftTxtShadow)">
+    <text x="32" y="106" font-family="'Segoe UI', Impact, Arial Black, sans-serif" font-size="33" font-weight="900" letter-spacing="1.2" fill="#ffffff">SEND RABBiT A MESSAGE</text>
+    <rect x="32" y="116" width="124" height="3.2" fill="{v_main}" filter="url(#ftMainGlow)"/>
+    <text x="32" y="146" font-family="'Consolas', monospace" font-size="14" font-weight="bold" fill="{v_sec}">CUSTOM APPS // WIN7 PATCHERS // COLLABS</text>
+    <text x="32" y="172" font-family="'Segoe UI', Arial, sans-serif" font-size="14.5" fill="#dde2f8">Direct line straight to Roger Rabbit (@{user_handle}).</text>
+    <text x="32" y="193" font-family="'Segoe UI', Arial, sans-serif" font-size="14.5" fill="#b4bcd8">Zero middlemen. Tell me what you want built or fixed.</text>
+  </g>
+
+  <!-- Live Encrypted Transmission Trace Strip -->
+  <rect x="32" y="210" width="418" height="30" fill="#04050a" fill-opacity="0.88" stroke="#22283a" stroke-width="1"/>
+  <text x="44" y="229" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="#8b94b4">TX_LINE</text>
+  <polyline points="110,225 148,225 160,215 170,235 182,218 194,232 206,225 258,225 270,214 280,236 292,219 304,230 316,225 388,225 400,216 410,234 422,225 442,225" fill="none" stroke="{v_tert}" stroke-width="2" stroke-dasharray="360" filter="url(#ftSecGlow)">
+    <animate attributeName="stroke-dashoffset" values="360;0;-360" dur="2.8s" repeatCount="indefinite"/>
+  </polyline>
+
+  <!-- Chamfered High-Voltage Clickable CTA Bar -->
+  <polygon points="32,254 440,254 450,264 450,302 42,302 32,292" fill="#0c0914" stroke="url(#ftBtnGrad)" stroke-width="2.2" filter="url(#ftMainGlow)"/>
+  <polygon points="32,254 42,254 42,302 32,292" fill="{v_main}"/>
+  <text x="58" y="284" font-family="'Consolas', monospace" font-size="15.5" font-weight="bold" fill="#ffffff">▶ CLICK TO SEND DIRECT SIGNAL</text>
+  <text x="404" y="285" font-family="'Consolas', monospace" font-size="20" font-weight="bold" fill="{v_tert}">&gt;&gt;
+    <animate attributeName="x" values="398;414;398" dur="1.1s" repeatCount="indefinite"/>
+  </text>
 </svg>
 """
 
@@ -2296,7 +2624,7 @@ def build_readme(cfg, card_urls, has_showcase):
 <a href="{btn_links['toxic-green']}"><img src="./assets/btn_toxic-green.svg" width="50%" alt="Toxic Green" /></a><a href="{btn_links['overdrive-red']}"><img src="./assets/btn_overdrive-red.svg" width="50%" alt="Overdrive Red" /></a>
 {sound_section}<img src="./assets/projects_header.svg" width="100%" alt="Flagship Builds" />
 {cards_block}{showcase_line}<img src="./assets/stack_about.svg" width="100%" alt="Core Tech Stack & Studio Bio" />
-<a href="{repo_url}/issues/new?title=%5BHELLO%5D+Project+Inquiry&body=Tell+me+what+you+want+to+build!"><img src="./assets/footer.svg" width="100%" alt="Contact RABBiT PRODUCTIONS" /></a>
+<a href="{repo_url}/issues/new?title=%5BHELLO%5D+Project+Inquiry&body=Tell+me+what+you+want+to+build!"><img src="./assets/footer.svg" width="100%" alt="Send Rabbit a Message" /></a>
 </div>
 """
 
@@ -2367,7 +2695,7 @@ def main():
         f.write(make_stack_about_svg(cfg, theme))
 
     with open("assets/footer.svg", "w", encoding="utf-8") as f:
-        f.write(make_footer_svg(theme))
+        f.write(make_footer_svg(cfg, theme))
 
     build_music_player_page(cfg, theme)
 
@@ -2378,7 +2706,7 @@ def main():
         f.write(build_readme(cfg, card_urls, has_showcase))
 
     print(
-        f"Rabbit Neon Engine v8 complete. Active theme: {active_key} | Cards: {len(card_urls)} | Showcase: {has_showcase}"
+        f"Rabbit Neon Engine v9 complete. Active theme: {active_key} | Cards: {len(card_urls)} | Showcase: {has_showcase}"
     )
 
 
