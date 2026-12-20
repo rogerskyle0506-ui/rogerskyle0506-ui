@@ -107,7 +107,7 @@ def wrap_lines(text, width, max_lines=3):
 
 def github_request(url, method="GET", payload=None):
     headers = {
-        "User-Agent": "Rabbit-Neon-Engine-V7",
+        "User-Agent": "Rabbit-Neon-Engine-V8",
         "Accept": "application/vnd.github+json",
     }
     token = os.environ.get("GITHUB_TOKEN")
@@ -524,6 +524,354 @@ def make_theme_button_svg(theme_key, theme_data, is_active):
 """
 
 
+def find_asset_file(filename):
+    if not filename:
+        return None
+    direct = os.path.join("assets", filename)
+    if os.path.isfile(direct):
+        return direct
+    if os.path.isfile(filename):
+        return filename
+    if not os.path.isdir("assets"):
+        return None
+
+    target_low = os.path.basename(filename).lower()
+    target_stem = os.path.splitext(target_low)[0]
+    for fname in sorted(os.listdir("assets")):
+        low = fname.lower()
+        if low == target_low:
+            return os.path.join("assets", fname)
+    for fname in sorted(os.listdir("assets")):
+        stem, ext = os.path.splitext(fname.lower())
+        if stem == target_stem and ext in (".jpg", ".jpeg", ".png", ".webp"):
+            return os.path.join("assets", fname)
+    return None
+
+
+def resolve_project_bg_and_fx(proj, idx, cfg):
+    pool = cfg.get("background_pool", {})
+    generics = pool.get("generic", ["generic1.jpg", "generic2.jpg"])
+    if isinstance(generics, str):
+        generics = [generics]
+
+    hay = " ".join(
+        [
+            str(proj.get("name", "")),
+            str(proj.get("repo", "")),
+            str(proj.get("tag", "")),
+            str(proj.get("category", "")),
+            str(proj.get("desc", "")),
+        ]
+    ).lower()
+
+    fx = (proj.get("fx") or "").strip().lower()
+    explicit_bg = (proj.get("bg") or "").strip()
+    bg_path = find_asset_file(explicit_bg) if explicit_bg else None
+
+    if not bg_path:
+        cat = (proj.get("category") or "").strip().lower()
+        if cat in ("gaming", "game") or any(
+            k in hay for k in ("game", "gaming", "gta", "fortnite", "mod", "script", "emulator")
+        ):
+            bg_path = find_asset_file(pool.get("gaming", "gamingcard.jpg"))
+            fx = fx or "gaming"
+        elif "rabbit" in hay and "tv" in hay:
+            bg_path = find_asset_file("RabbitTv2.0.jpg") or find_asset_file(
+                pool.get("tv", "tvcard.jpg")
+            )
+            fx = fx or "rabbit_tv"
+        elif any(k in hay for k in ("whatsapp", "r3dfox", "redfox", "messenger", "chat")):
+            bg_path = find_asset_file("whatsappredfox.jpg")
+            fx = fx or "r3dfox"
+        elif any(k in hay for k in ("mirrorcast", "miracast", "cast", "portal", "fire tv")):
+            bg_path = find_asset_file("miracast.jpg")
+            fx = fx or "mirrorcast"
+        elif any(k in hay for k in ("win7", "vxkex", "patcher", "revival", "dll")):
+            bg_path = find_asset_file("win7patcher.jpg") or find_asset_file(
+                pool.get("computer", "computercard.jpg")
+            )
+            fx = fx or "win7"
+        elif cat == "tv" or any(k in hay for k in ("tv", "stream", "video", "broadcast", "media")):
+            bg_path = find_asset_file(pool.get("tv", "tvcard.jpg"))
+            fx = fx or "tv"
+        elif cat in ("computer", "pc", "hardware") or any(
+            k in hay for k in ("windows", "pc", "hardware", "kernel", "system", "linux", "cpu")
+        ):
+            bg_path = find_asset_file(pool.get("computer", "computercard.jpg"))
+            fx = fx or "computer"
+        else:
+            pick = generics[idx % max(1, len(generics))]
+            bg_path = find_asset_file(pick)
+            fx = fx or "generic"
+
+    if not bg_path and generics:
+        bg_path = find_asset_file(generics[idx % len(generics)])
+
+    if not fx:
+        low_path = (bg_path or "").lower()
+        if "rabbittv" in low_path:
+            fx = "rabbit_tv"
+        elif "win7" in low_path:
+            fx = "win7"
+        elif "whatsapp" in low_path or "redfox" in low_path:
+            fx = "r3dfox"
+        elif "miracast" in low_path:
+            fx = "mirrorcast"
+        elif "gaming" in low_path:
+            fx = "gaming"
+        elif "computer" in low_path:
+            fx = "computer"
+        elif "tvcard" in low_path:
+            fx = "tv"
+        else:
+            fx = "generic"
+
+    return bg_path, fx
+
+
+def prepare_card_layers(bg_path, accent_hex):
+    import numpy as np
+    from PIL import Image, ImageEnhance, ImageFilter
+
+    W, H = 760, 434
+    GW, GH = 380, 217
+    resample = getattr(Image, "Resampling", Image).LANCZOS
+
+    src = Image.open(bg_path).convert("RGB")
+    sw, sh = src.size
+    target_ratio = W / float(H)
+    cur_ratio = sw / float(sh)
+
+    if cur_ratio > target_ratio:
+        new_w = int(round(sh * target_ratio))
+        # Anchor slightly right so right-side focal neon artwork stays completely unclipped
+        x0 = max(0, sw - new_w)
+        cropped = src.crop((x0, 0, x0 + new_w, sh))
+    else:
+        new_h = int(round(sw / target_ratio))
+        y0 = max(0, (sh - new_h) // 2)
+        cropped = src.crop((0, y0, sw, y0 + new_h))
+
+    hi = cropped.resize((W, H), resample)
+    hi = ImageEnhance.Contrast(hi).enhance(1.08)
+    hi = ImageEnhance.Color(hi).enhance(1.10)
+
+    # 1. Base card backdrop: deep obsidian shadow gradient on left for crisp text, full vivid 2K detail on right
+    arr = np.array(hi, dtype=np.float32)
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    xn = xx / float(W)
+    yn = yy / float(H)
+
+    # Left readability veil: darkens left 56% smoothly while keeping right 44% blazing clear
+    left_shade = np.clip((xn - 0.14) / 0.56, 0.0, 1.0)
+    left_shade = 0.28 + 0.72 * (left_shade ** 1.35)
+
+    # Bottom command-bar readability strip
+    bot_shade = np.where(yn > 0.74, 1.0 - ((yn - 0.74) / 0.26) * 0.55, 1.0)
+    # Top badge-bar gentle vignette
+    top_shade = np.where(yn < 0.18, 0.78 + (yn / 0.18) * 0.22, 1.0)
+
+    arr *= (left_shade * bot_shade * top_shade)[:, :, None]
+
+    # Subtle active-theme ambient edge glow on the far-left armor seam so cards unify with live theme
+    ac = np.array(hex_to_rgb(accent_hex), dtype=np.float32)
+    seam_glow = np.clip(1.0 - xn / 0.22, 0.0, 1.0) ** 2.4 * 0.14
+    arr += seam_glow[:, :, None] * ac[None, None, :]
+
+    # Ultra-fine industrial scanline texture (very subtle, keeps full photo sharpness)
+    arr[0::3, :, :] *= 0.94
+
+    base_img = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), mode="RGB")
+    buf_base = io.BytesIO()
+    base_img.save(buf_base, format="JPEG", quality=86, optimize=True)
+    base_b64 = base64.b64encode(buf_base.getvalue()).decode("ascii")
+
+    # 2. Pixel-level Neon & Plasma Extraction Layer (transparent PNG that pulses live over the photo!)
+    lo = cropped.resize((GW, GH), resample)
+    larr = np.array(lo, dtype=np.float32)
+    max_c = larr.max(axis=2)
+    min_c = larr.min(axis=2)
+    chroma = max_c - min_c
+    luma = 0.299 * larr[:, :, 0] + 0.587 * larr[:, :, 1] + 0.114 * larr[:, :, 2]
+
+    # Isolate real glowing neon tubes, lightning arcs, laser rings & glowing screens
+    neon_strength = np.clip((chroma - 42.0) / 115.0, 0.0, 1.0) * np.clip(
+        (max_c - 105.0) / 110.0, 0.0, 1.0
+    )
+    hot_core = np.clip((luma - 195.0) / 55.0, 0.0, 1.0)
+    energy = np.maximum(neon_strength, hot_core * 0.92)
+
+    # Keep text zone on the left clean; let the right-side artwork pulse with full high-voltage life
+    gy, gx = np.mgrid[0:GH, 0:GW].astype(np.float32)
+    right_mask = np.clip((gx / float(GW) - 0.28) / 0.24, 0.0, 1.0)
+    energy *= right_mask
+
+    # Boost glowing RGB color & create optical halo bloom
+    glow_rgb = np.clip(larr * 1.38 + 16.0, 0, 255)
+    glow_alpha = np.clip(energy ** 0.75 * 245.0, 0, 255)
+    raw_glow = Image.fromarray(
+        np.dstack([glow_rgb, glow_alpha]).astype(np.uint8), mode="RGBA"
+    )
+    halo = raw_glow.filter(ImageFilter.GaussianBlur(radius=2.6))
+    # Composite sharp neon core back over the soft optical halo
+    neon_layer = Image.alpha_composite(halo, raw_glow)
+
+    buf_glow = io.BytesIO()
+    neon_layer.save(buf_glow, format="PNG", optimize=True)
+    glow_b64 = base64.b64encode(buf_glow.getvalue()).decode("ascii")
+
+    return base_b64, glow_b64
+
+
+def make_card_fx_svg(fx, idx, accent, sec, tert):
+    if fx == "rabbit_tv":
+        return f"""
+  <!-- RABBiT TV LIVE SHADER FX: CYBER-EYE FLARE + NEON TUBE SURGE + CRT TEAR -->
+  <g pointer-events="none">
+    <!-- Pulsing crimson optic flare locked onto cyber-rabbit eye -->
+    <circle cx="319" cy="119" r="14" fill="{accent}" opacity="0.25" filter="url(#cardGlow{idx})">
+      <animate attributeName="r" values="7;17;9;15;7" dur="2.9s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.18;0.65;0.22;0.55;0.18" dur="2.9s" repeatCount="indefinite"/>
+    </circle>
+    <line x1="298" y1="119" x2="340" y2="119" stroke="#ffffff" stroke-width="1.4" opacity="0" filter="url(#cardGlow{idx})">
+      <animate attributeName="opacity" values="0;0;0.95;0.15;0.85;0;0" keyTimes="0;0.42;0.45;0.47;0.49;0.54;1" dur="3.4s" repeatCount="indefinite"/>
+    </line>
+    <!-- Live high-voltage current pulsing down right-side glass conduit -->
+    <polyline points="237,16 237,96 254,106 254,126 266,144" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-dasharray="14 140" opacity="0.9" filter="url(#cardGlow{idx})">
+      <animate attributeName="stroke-dashoffset" values="154;0" dur="1.9s" repeatCount="indefinite"/>
+    </polyline>
+    <polyline points="390,126 356,126 346,164 316,174 298,196" fill="none" stroke="{sec}" stroke-width="2" stroke-dasharray="18 140" opacity="0.9" filter="url(#cardSecGlow{idx})">
+      <animate attributeName="stroke-dashoffset" values="158;0" dur="2.3s" repeatCount="indefinite"/>
+    </polyline>
+    <!-- Subtle live broadcast scan bar -->
+    <rect x="218" y="20" width="170" height="2.5" fill="{sec}" opacity="0">
+      <animate attributeName="y" values="24;196" dur="3.6s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0;0.38;0;0.28;0" dur="3.6s" repeatCount="indefinite"/>
+    </rect>
+  </g>"""
+
+    if fx == "win7":
+        return f"""
+  <!-- WIN7 REVIVAL LIVE SHADER FX: CRACKLING HIGH-VOLTAGE CPU ARCS -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" pointer-events="none">
+    <!-- Primary cyan plasma discharge cracking across silicon die -->
+    <g filter="url(#cardSecGlow{idx})" opacity="0">
+      <polyline points="234,158 256,136 268,140 284,116 306,122 332,88 358,68" stroke="{sec}" stroke-width="2.6"/>
+      <polyline points="234,158 256,136 268,140 284,116 306,122 332,88 358,68" stroke="#ffffff" stroke-width="1"/>
+      <animate attributeName="opacity" values="0;0;1;0.1;0.95;0;0" keyTimes="0;0.14;0.17;0.19;0.22;0.27;1" dur="2.8s" repeatCount="indefinite"/>
+    </g>
+    <!-- Secondary amber/gold kernel revival arc -->
+    <g filter="url(#cardGlow{idx})" opacity="0">
+      <polyline points="292,52 288,82 298,94 282,118 274,148 258,186" stroke="{accent}" stroke-width="2.4"/>
+      <polyline points="292,52 288,82 298,94 282,118 274,148 258,186" stroke="#ffffff" stroke-width="1"/>
+      <animate attributeName="opacity" values="0;0;0.95;0.15;1;0;0" keyTimes="0;0.58;0.60;0.62;0.64;0.69;1" dur="3.3s" repeatCount="indefinite"/>
+    </g>
+    <!-- Core overheat plasma spark node -->
+    <circle cx="318" cy="96" r="5" fill="#ffffff" opacity="0" filter="url(#cardSecGlow{idx})">
+      <animate attributeName="r" values="2;10;2" dur="2.1s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0;0.85;0" dur="2.1s" repeatCount="indefinite"/>
+    </circle>
+  </g>"""
+
+    if fx == "r3dfox":
+        return f"""
+  <!-- R3DFOX LIVE SHADER FX: ENCRYPTED SIGNAL PULSE + NEON FOX EYE GLINT -->
+  <g pointer-events="none">
+    <!-- Live animated encrypted oscilloscope pulse shooting across right wave -->
+    <polyline points="300,114 316,114 324,102 331,126 340,94 348,132 356,104 364,122 372,114 388,114" fill="none" stroke="{tert}" stroke-width="2.4" stroke-dasharray="140" filter="url(#cardSecGlow{idx})">
+      <animate attributeName="stroke-dashoffset" values="140;0;-140" dur="1.8s" repeatCount="indefinite"/>
+    </polyline>
+    <polyline points="300,114 316,114 324,102 331,126 340,94 348,132 356,104 364,122 372,114 388,114" fill="none" stroke="#ffffff" stroke-width="1" stroke-dasharray="40 120">
+      <animate attributeName="stroke-dashoffset" values="160;0" dur="1.8s" repeatCount="indefinite"/>
+    </polyline>
+    <!-- Fiber-optic packet pulses shooting down neon conduits -->
+    <polyline points="334,14 334,48 318,86 300,104" fill="none" stroke="{accent}" stroke-width="2" stroke-dasharray="14 110" filter="url(#cardGlow{idx})">
+      <animate attributeName="stroke-dashoffset" values="124;0" dur="2.1s" repeatCount="indefinite"/>
+    </polyline>
+    <polyline points="346,14 344,54 328,90" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-dasharray="10 100">
+      <animate attributeName="stroke-dashoffset" values="110;0" dur="1.6s" repeatCount="indefinite"/>
+    </polyline>
+  </g>"""
+
+    if fx == "mirrorcast":
+        return f"""
+  <!-- MIRRORCAST LIVE SHADER FX: EXPANDING LASER TRANSMISSION RINGS + BEAM SURGE -->
+  <g fill="none" pointer-events="none">
+    <!-- Expanding elliptical transmission shockwaves firing left from titanium array -->
+    <ellipse cx="268" cy="112" rx="10" ry="30" stroke="{accent}" stroke-width="2.2" filter="url(#cardGlow{idx})" opacity="0">
+      <animate attributeName="cx" values="296;212;176" dur="2.2s" repeatCount="indefinite"/>
+      <animate attributeName="rx" values="8;18;24" dur="2.2s" repeatCount="indefinite"/>
+      <animate attributeName="ry" values="24;54;68" dur="2.2s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0;0.92;0" dur="2.2s" repeatCount="indefinite"/>
+    </ellipse>
+    <ellipse cx="268" cy="112" rx="10" ry="30" stroke="#ffffff" stroke-width="1.4" opacity="0">
+      <animate attributeName="cx" values="296;212;176" begin="1.1s" dur="2.2s" repeatCount="indefinite"/>
+      <animate attributeName="rx" values="8;18;24" begin="1.1s" dur="2.2s" repeatCount="indefinite"/>
+      <animate attributeName="ry" values="24;54;68" begin="1.1s" dur="2.2s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0;0.85;0" begin="1.1s" dur="2.2s" repeatCount="indefinite"/>
+    </ellipse>
+    <!-- High-voltage emitter beam surge -->
+    <line x1="306" y1="112" x2="188" y2="112" stroke="{accent}" stroke-width="3" stroke-dasharray="28 110" filter="url(#cardGlow{idx})">
+      <animate attributeName="stroke-dashoffset" values="0;138" dur="1.35s" repeatCount="indefinite"/>
+    </line>
+    <line x1="306" y1="112" x2="188" y2="112" stroke="#ffffff" stroke-width="1.2" stroke-dasharray="16 122">
+      <animate attributeName="stroke-dashoffset" values="0;138" dur="1.35s" repeatCount="indefinite"/>
+    </line>
+  </g>"""
+
+    if fx == "gaming":
+        return f"""
+  <!-- GAMING LIVE SHADER FX: ARCADE RIG VOLTAGE SURGE + TACTICAL CROSSHAIR -->
+  <g fill="none" pointer-events="none">
+    <rect x="226" y="34" width="150" height="122" stroke="{accent}" stroke-width="2" stroke-dasharray="36 480" filter="url(#cardGlow{idx})">
+      <animate attributeName="stroke-dashoffset" values="516;0" dur="2.6s" repeatCount="indefinite"/>
+    </rect>
+    <circle cx="242" cy="70" r="11" stroke="{sec}" stroke-width="1.8" stroke-dasharray="14 10" filter="url(#cardSecGlow{idx})">
+      <animateTransform attributeName="transform" type="rotate" from="0 242 70" to="360 242 70" dur="4s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="282" cy="134" r="11" stroke="{accent}" stroke-width="1.8" stroke-dasharray="14 10" filter="url(#cardGlow{idx})">
+      <animateTransform attributeName="transform" type="rotate" from="360 282 134" to="0 282 134" dur="3.4s" repeatCount="indefinite"/>
+    </circle>
+  </g>"""
+
+    if fx == "computer":
+        return f"""
+  <!-- COMPUTER LIVE SHADER FX: LIQUID COOLANT ENERGY FLOW + LOOP PULSE -->
+  <g fill="none" pointer-events="none">
+    <polyline points="246,56 356,30 370,70 364,178 244,176 246,56" stroke="{sec}" stroke-width="2.2" stroke-dasharray="26 520" filter="url(#cardSecGlow{idx})">
+      <animate attributeName="stroke-dashoffset" values="546;0" dur="2.5s" repeatCount="indefinite"/>
+    </polyline>
+    <polyline points="246,56 356,30 370,70 364,178 244,176 246,56" stroke="#ffffff" stroke-width="1" stroke-dasharray="12 534">
+      <animate attributeName="stroke-dashoffset" values="546;0" dur="2.5s" repeatCount="indefinite"/>
+    </polyline>
+  </g>"""
+
+    if fx == "tv":
+        return f"""
+  <!-- TV BROADCAST LIVE SHADER FX: CRT SWEEP + RACK SIGNAL PULSE -->
+  <g pointer-events="none">
+    <rect x="228" y="34" width="142" height="3" fill="{sec}" opacity="0.45" filter="url(#cardSecGlow{idx})">
+      <animate attributeName="y" values="36;186;36" dur="4.2s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.15;0.55;0.15" dur="4.2s" repeatCount="indefinite"/>
+    </rect>
+    <line x1="230" y1="74" x2="230" y2="176" stroke="{accent}" stroke-width="2.2" stroke-dasharray="18 90" filter="url(#cardGlow{idx})">
+      <animate attributeName="stroke-dashoffset" values="108;0" dur="1.8s" repeatCount="indefinite"/>
+    </line>
+  </g>"""
+
+    # Generic underground high-voltage conduit pulse
+    return f"""
+  <!-- GENERIC UNDERGROUND SHADER FX: HIGH-VOLTAGE CONDUIT SURGE -->
+  <g fill="none" pointer-events="none">
+    <polyline points="274,16 274,108 308,120 308,204" stroke="{sec}" stroke-width="2.2" stroke-dasharray="18 180" filter="url(#cardSecGlow{idx})">
+      <animate attributeName="stroke-dashoffset" values="198;0" dur="2.1s" repeatCount="indefinite"/>
+    </polyline>
+    <polyline points="330,16 330,90 306,120 338,142 338,204" stroke="{accent}" stroke-width="2.2" stroke-dasharray="20 190" filter="url(#cardGlow{idx})">
+      <animate attributeName="stroke-dashoffset" values="210;0" dur="2.5s" repeatCount="indefinite"/>
+    </polyline>
+  </g>"""
+
+
 def find_operator_assets():
     portrait = None
     overlay = None
@@ -550,7 +898,10 @@ def find_operator_assets():
                 portrait is None
                 and low.endswith((".jpg", ".jpeg", ".png"))
                 and "rabbit" in low
-                and not any(k in low for k in ("mask", "border", "overlay", "video_bg"))
+                and not any(
+                    k in low
+                    for k in ("mask", "border", "overlay", "video_bg", "rabbittv")
+                )
             ):
                 portrait = full
 
@@ -569,7 +920,6 @@ def encode_portrait_b64(path, size=560):
     y0 = int((h - side) * 0.24) if h > w else (h - side) // 2
     crop = img.crop((x0, y0, x0 + side, y0 + side)).resize((size, size), resample)
 
-    # Subtle dark edge vignette so the portrait seats deeply behind the neon ring
     arr = np.array(crop, dtype=np.float32)
     yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
     dist = np.sqrt((xx - size / 2.0) ** 2 + (yy - size / 2.0) ** 2) / (size / 2.0)
@@ -591,7 +941,6 @@ def encode_neon_overlay_b64(path, size=620):
     arr = np.array(img, dtype=np.float32)
     orig_a = arr[:, :, 3]
 
-    # If the PNG already has a real transparent channel, keep it clean
     has_real_alpha = float((orig_a < 25.0).mean()) > 0.12
     if not has_real_alpha:
         rgb = arr[:, :, :3]
@@ -601,11 +950,9 @@ def encode_neon_overlay_b64(path, size=620):
         darkness = 255.0 - max_c
         alpha_lin = (255.0 - min_c) / 255.0
 
-        # Recover true neon color from white-matte blending (zero white halo)
         safe_a = np.maximum(alpha_lin, 0.02)[:, :, None]
         unblended = np.clip((rgb - 255.0 * (1.0 - safe_a)) / safe_a, 0.0, 255.0)
 
-        # Lift dark slate circuits, clamps & etched text into crisp silver-cyan steel
         is_ink = (darkness > 28.0) & (chroma < 72.0) & (max_c < 190.0)
         ink_w = np.clip(1.0 - chroma / 72.0, 0.0, 1.0) * 0.80
         steel = np.array([185.0, 226.0, 255.0], dtype=np.float32)
@@ -615,7 +962,6 @@ def encode_neon_overlay_b64(path, size=620):
             unblended,
         )
 
-        # Preserve hot luminous core inside vivid neon tubes
         vivid = (chroma > 38.0)[:, :, None]
         unblended = np.where(
             vivid, np.clip(unblended * 0.82 + rgb * 0.18, 0.0, 255.0), unblended
@@ -625,7 +971,6 @@ def encode_neon_overlay_b64(path, size=620):
             alpha_lin < 0.045, 0.0, np.clip((alpha_lin ** 0.70) * 1.28, 0.0, 1.0)
         )
 
-        # Guarantee spotless clear portrait window in the center
         yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
         dist = np.sqrt((xx - size / 2.0) ** 2 + (yy - size / 2.0) ** 2) / float(size)
         hole_fade = np.clip((dist - 0.305) / 0.025, 0.0, 1.0)
@@ -680,7 +1025,6 @@ def make_operator_showcase_svg(cfg, state, theme):
             f"</g>"
         )
 
-    # Diagonal hazard hatch lines along top/bottom armor rails
     hazards = []
     for hx in range(36, 760, 20):
         col = v_dim if (hx < 130 or hx > 660) else "#1b1d28"
@@ -689,7 +1033,6 @@ def make_operator_showcase_svg(cfg, state, theme):
             f'<polygon points="{hx},421 {hx+9},421 {hx+4},428 {hx-5},428" fill="{col}"/>'
         )
 
-    # Precision degree ticks around the outer perimeter of the centered badge
     ticks = []
     for deg in range(0, 360, 10):
         rad = math.radians(deg)
@@ -744,24 +1087,19 @@ def make_operator_showcase_svg(cfg, state, theme):
     </filter>
   </defs>
 
-  <!-- Solid Dark Edge-to-Edge Backing -->
   <rect width="800" height="440" fill="{CANVAS_BG}"/>
 
-  <!-- Chamfered Industrial Armor Frame -->
   <polygon points="22,6 778,6 794,22 794,418 778,434 22,434 6,418 6,22" fill="url(#opChamber)" stroke="#323748" stroke-width="2"/>
   <polygon points="24,10 776,10 790,24 790,416 776,430 24,430 10,416 10,24" fill="url(#opGrid)"/>
   <polygon points="24,10 776,10 790,24 790,416 776,430 24,430 10,416 10,24" fill="url(#opCrt)"/>
   <polygon points="24,10 776,10 790,24 790,416 776,430 24,430 10,416 10,24" fill="none" stroke="{v_dim}" stroke-width="1.5"/>
 
-  <!-- Top & Bottom Hazard Rails -->
   {''.join(hazards)}
 
-  <!-- Vertical Laser Sweep -->
   <rect x="12" y="-70" width="776" height="64" fill="url(#opScan)">
     <animate attributeName="y" values="-70;450" dur="5.2s" repeatCount="indefinite"/>
   </rect>
 
-  <!-- Corner Hex Bolts -->
   <g fill="#12141c" stroke="#4a5168" stroke-width="1.4">
     <circle cx="24" cy="28" r="5"/><line x1="21" y1="25" x2="27" y2="31"/>
     <circle cx="776" cy="28" r="5"/><line x1="773" y1="25" x2="779" y2="31"/>
@@ -769,7 +1107,6 @@ def make_operator_showcase_svg(cfg, state, theme):
     <circle cx="776" cy="412" r="5"/><line x1="773" y1="409" x2="779" y2="415"/>
   </g>
 
-  <!-- Power Conduits Connecting Left & Right Wings to Centered Badge -->
   <g fill="none" stroke="#242838" stroke-width="2">
     <polyline points="184,116 218,116 236,134"/>
     <polyline points="184,220 202,220"/>
@@ -779,7 +1116,6 @@ def make_operator_showcase_svg(cfg, state, theme):
     <polyline points="616,324 582,324 564,306"/>
   </g>
 
-  <!-- Live Flowing High-Voltage Pulses Along Conduits -->
   <g fill="none" stroke-width="2.2" stroke-linecap="round">
     <polyline points="184,116 218,116 236,134" stroke="{v_sec}" stroke-dasharray="14 66" filter="url(#opSecGlow)">
       <animate attributeName="stroke-dashoffset" values="80;0" dur="1.7s" repeatCount="indefinite"/>
@@ -801,7 +1137,6 @@ def make_operator_showcase_svg(cfg, state, theme):
     </polyline>
   </g>
 
-  <!-- LEFT ARMOR WING: UNDERGROUND OPERATOR DOSSIER -->
   <polygon points="24,42 174,42 184,52 184,388 174,398 24,398 18,392 18,48" fill="#07080e" stroke="#2c3144" stroke-width="1.5"/>
   <rect x="18" y="48" width="4" height="344" fill="{v_main}"/>
   <text x="32" y="68" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="{v_main}">// OPERATOR_ID</text>
@@ -822,7 +1157,6 @@ def make_operator_showcase_svg(cfg, state, theme):
   <text x="32" y="275" font-family="'Consolas', monospace" font-size="10.5" fill="#7c849e">CLEARANCE</text>
   <text x="32" y="292" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="{v_main}">ROOT // 0x7F</text>
 
-  <!-- Live Voltage Signal Bars (Left Wing Bottom) -->
   <line x1="30" y1="308" x2="172" y2="308" stroke="#1e2230" stroke-width="1"/>
   <text x="32" y="325" font-family="'Consolas', monospace" font-size="10" font-weight="bold" fill="#8c94b0">CORE VOLTAGE</text>
   <g transform="translate(32, 336)">
@@ -838,7 +1172,6 @@ def make_operator_showcase_svg(cfg, state, theme):
     <rect x="120" y="22" width="8" height="16" fill="{v_sec}"><animate attributeName="height" values="18;28;10;26;18" dur="1.25s" repeatCount="indefinite"/><animate attributeName="y" values="20;10;28;12;20" dur="1.25s" repeatCount="indefinite"/></rect>
   </g>
 
-  <!-- RIGHT ARMOR WING: SYSTEM TELEMETRY -->
   <polygon points="626,42 776,42 782,48 782,392 776,398 626,398 616,388 616,52" fill="#07080e" stroke="#2c3144" stroke-width="1.5"/>
   <rect x="778" y="48" width="4" height="344" fill="{v_sec}"/>
   <text x="630" y="68" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="{v_sec}">// CORE_TELEMETRY</text>
@@ -859,7 +1192,6 @@ def make_operator_showcase_svg(cfg, state, theme):
   <text x="630" y="275" font-family="'Consolas', monospace" font-size="10.5" fill="#7c849e">PROTOCOL</text>
   <text x="630" y="292" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="#e6eaf8">ENCRYPTED</text>
 
-  <!-- Live Pulse Waveform Box (Right Wing Bottom) -->
   <line x1="628" y1="308" x2="770" y2="308" stroke="#1e2230" stroke-width="1"/>
   <text x="630" y="325" font-family="'Consolas', monospace" font-size="10" font-weight="bold" fill="#8c94b0">SIGNAL TRACE</text>
   <g transform="translate(630, 336)">
@@ -870,17 +1202,14 @@ def make_operator_showcase_svg(cfg, state, theme):
     </polyline>
   </g>
 
-  <!-- CENTERPIECE BACKING + TACTICAL TARGETING RINGS -->
   <circle cx="400" cy="220" r="206" fill="#05060a" stroke="#1e2232" stroke-width="1.5"/>
   {''.join(ticks)}
 
-  <!-- Expanding Subtle Neon Energy Pulse -->
   <circle cx="400" cy="220" r="176" fill="none" stroke="{v_main}" stroke-width="2" opacity="0.5">
     <animate attributeName="r" values="172;208" dur="2.6s" repeatCount="indefinite"/>
     <animate attributeName="opacity" values="0.65;0" dur="2.6s" repeatCount="indefinite"/>
   </circle>
 
-  <!-- Counter-Rotating Tactical Arcs Around Badge Perimeter -->
   <g>
     <circle cx="400" cy="220" r="196" fill="none" stroke="{v_main}" stroke-width="2.2" stroke-dasharray="58 44 16 44" opacity="0.82" filter="url(#opBoltGlow)"/>
     <animateTransform attributeName="transform" type="rotate" from="0 400 220" to="360 400 220" dur="22s" repeatCount="indefinite"/>
@@ -890,43 +1219,34 @@ def make_operator_showcase_svg(cfg, state, theme):
     <animateTransform attributeName="transform" type="rotate" from="360 400 220" to="0 400 220" dur="16s" repeatCount="indefinite"/>
   </g>
 
-  <!-- HIGH-DEF CENTERED PORTRAIT -->
   {portrait_tag}
-
-  <!-- TRANSPARENT STREET-ART NEON PYTHON BADGE OVERLAY -->
   {overlay_tag}
 
-  <!-- HIGH-VOLTAGE CRACKLING LIGHTNING ARCS AROUND THE RING -->
   <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <!-- Top-Left Arc to Python Emblem -->
     <g filter="url(#opSecGlow)" opacity="0">
       <polyline points="264,84 286,74 294,58 322,52 338,38 368,36" stroke="{v_sec}" stroke-width="3"/>
       <polyline points="264,84 286,74 294,58 322,52 338,38 368,36" stroke="#ffffff" stroke-width="1.2"/>
       <animate attributeName="opacity" values="0;0;1;0.15;1;0;0" keyTimes="0;0.18;0.20;0.22;0.24;0.28;1" dur="3.1s" repeatCount="indefinite"/>
     </g>
 
-    <!-- Top-Right High-Voltage Discharge -->
     <g filter="url(#opBoltGlow)" opacity="0">
       <polyline points="434,34 462,44 476,34 504,56 516,74 538,86" stroke="{v_main}" stroke-width="3"/>
       <polyline points="434,34 462,44 476,34 504,56 516,74 538,86" stroke="#ffffff" stroke-width="1.2"/>
       <animate attributeName="opacity" values="0;0;1;0;0.9;0;0" keyTimes="0;0.54;0.56;0.58;0.60;0.64;1" dur="2.7s" repeatCount="indefinite"/>
     </g>
 
-    <!-- Left Rim Snap Bolt -->
     <g filter="url(#opBoltGlow)" opacity="0">
       <polyline points="204,166 218,184 206,204 220,226 208,248 218,274" stroke="{v_main}" stroke-width="2.8"/>
       <polyline points="204,166 218,184 206,204 220,226 208,248 218,274" stroke="#ffffff" stroke-width="1.1"/>
       <animate attributeName="opacity" values="0;0;0.95;0.1;1;0;0" keyTimes="0;0.34;0.36;0.38;0.40;0.44;1" dur="3.6s" repeatCount="indefinite"/>
     </g>
 
-    <!-- Right Rim Snap Bolt -->
     <g filter="url(#opSecGlow)" opacity="0">
       <polyline points="596,164 582,188 594,208 580,232 592,254 582,278" stroke="{v_sec}" stroke-width="2.8"/>
       <polyline points="596,164 582,188 594,208 580,232 592,254 582,278" stroke="#ffffff" stroke-width="1.1"/>
       <animate attributeName="opacity" values="0;0;1;0.2;0.9;0;0" keyTimes="0;0.72;0.74;0.76;0.78;0.82;1" dur="2.9s" repeatCount="indefinite"/>
     </g>
 
-    <!-- Bottom Surge Arc Under Rabbit Productions -->
     <g filter="url(#opBoltGlow)" opacity="0">
       <polyline points="304,386 336,396 356,386 392,402 426,390 456,398 494,386" stroke="{v_main}" stroke-width="2.6"/>
       <polyline points="304,386 336,396 356,386 392,402 426,390 456,398 494,386" stroke="#ffffff" stroke-width="1"/>
@@ -1593,94 +1913,178 @@ def make_music_deck_svg(cfg, theme, has_mp3):
 """
 
 
-def make_project_card_svg(proj, idx, live, username, theme):
+def make_project_card_svg(proj, idx, live, username, theme, cfg):
     accents = [theme["primary"], theme["secondary"], theme["tertiary"], theme["primary"]]
     accent = accents[idx % len(accents)]
+    sec = theme["secondary"] if accent != theme["secondary"] else theme["primary"]
+    tert = theme["tertiary"]
     dim_bg = theme["video_dim"]
-    name = esc(clip(proj["name"], 24))
-    tag = esc(clip(proj["tag"], 16))
+
+    name = esc(clip(proj["name"], 22))
+    tag = esc(clip(proj["tag"], 15))
     repo_name = proj.get("repo", "")
 
     status_badge = "ACTIVE BUILD"
+    meta_label = "ONLINE"
     repo_info = live["repo_map"].get(repo_name.lower())
     card_url = f"https://github.com/{username}?tab=repositories"
 
     if repo_info:
         card_url = repo_info.get("html_url", card_url)
+        stars = int(repo_info.get("stargazers_count", 0))
+        lang = repo_info.get("language") or "CODE"
+        meta_label = f"{lang.upper()} // ★ {stars}" if stars > 0 else f"{lang.upper()} // LIVE"
         rel = github_request(
             f"https://api.github.com/repos/{username}/{repo_info['name']}/releases/latest"
         )
         if rel and rel.get("tag_name"):
             clean_tag = rel["tag_name"].replace("-nightly", "").replace("-alpha", "")
-            status_badge = clip(clean_tag, 13)
+            status_badge = clip(clean_tag, 12)
         elif repo_info.get("pushed_at"):
             status_badge = repo_info["pushed_at"].split("T")[0]
 
     status_badge = esc(status_badge)
-    l1, l2, l3 = wrap_lines(proj["desc"], 36, max_lines=3)
+    meta_label = esc(clip(meta_label, 18))
+    l1, l2, l3 = wrap_lines(proj["desc"], 27, max_lines=3)
 
-    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="400" height="228" viewBox="0 0 400 228">
+    bg_path, fx = resolve_project_bg_and_fx(proj, idx, cfg)
+    base_b64 = ""
+    glow_b64 = ""
+    if bg_path:
+        try:
+            base_b64, glow_b64 = prepare_card_layers(bg_path, accent)
+            print(f"Card {idx} ({proj['name']}): wired living 2K art -> {os.path.basename(bg_path)} [fx={fx}]")
+        except Exception as e:
+            print(f"Card {idx} backdrop note ({bg_path}): {e}")
+
+    # Staggered organic surge rhythms so no two cards pulse identically
+    surge_durs = ["3.4s", "4.1s", "3.7s", "4.5s"]
+    surge_dur = surge_durs[idx % len(surge_durs)]
+    trace_dur = f"{3.8 + (idx % 4) * 0.55:.2f}s"
+
+    photo_layers = ""
+    if base_b64:
+        photo_layers = f"""
+    <!-- 2K High-Def Underground Artwork Base -->
+    <image x="7" y="7" width="386" height="214" preserveAspectRatio="xMidYMid slice"
+           href="data:image/jpeg;base64,{base_b64}"
+           xlink:href="data:image/jpeg;base64,{base_b64}"/>
+    <!-- Python NumPy-Extracted Live Pulsing Neon Energy Map -->
+    <image x="7" y="7" width="386" height="214" preserveAspectRatio="xMidYMid slice"
+           href="data:image/png;base64,{glow_b64}"
+           xlink:href="data:image/png;base64,{glow_b64}">
+      <animate attributeName="opacity" values="0.28;0.96;0.42;1;0.18;0.88;0.28" keyTimes="0;0.24;0.45;0.54;0.58;0.82;1" dur="{surge_dur}" repeatCount="indefinite"/>
+    </image>"""
+    else:
+        photo_layers = f"""
+    <rect x="7" y="7" width="386" height="214" fill="url(#cardFallback{idx})"/>"""
+
+    fx_svg = make_card_fx_svg(fx, idx, accent, sec, tert)
+
+    # Sharp chamfered tactical frame polygon (400x228)
+    outer_pts = "20,6 380,6 394,20 394,208 380,222 20,222 6,208 6,20"
+    inner_pts = "22,9 378,9 391,22 391,206 378,219 22,219 9,206 9,22"
+
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="400" height="228" viewBox="0 0 400 228">
   <defs>
-    <radialGradient id="cardPlate{idx}" cx="78%" cy="22%" r="85%">
+    <radialGradient id="cardFallback{idx}" cx="78%" cy="22%" r="85%">
       <stop offset="0%" stop-color="{dim_bg}" stop-opacity="0.72"/>
-      <stop offset="52%" stop-color="#0d0e16" stop-opacity="0.96"/>
+      <stop offset="55%" stop-color="#0d0e16" stop-opacity="0.96"/>
       <stop offset="100%" stop-color="#06070c" stop-opacity="1"/>
     </radialGradient>
 
-    <pattern id="cardGrid{idx}" width="20" height="20" patternUnits="userSpaceOnUse">
-      <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#1e2230" stroke-width="0.7"/>
-    </pattern>
-
-    <pattern id="cardRibs{idx}" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)">
-      <rect x="0" y="0" width="9" height="24" fill="#ffffff" fill-opacity="0.025"/>
-    </pattern>
-
-    <linearGradient id="scan{idx}" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="{accent}" stop-opacity="0"/>
-      <stop offset="50%" stop-color="{accent}" stop-opacity="1"/>
-      <stop offset="100%" stop-color="{accent}" stop-opacity="0"/>
+    <linearGradient id="readVeil{idx}" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#05060a" stop-opacity="0.82"/>
+      <stop offset="52%" stop-color="#05060a" stop-opacity="0.52"/>
+      <stop offset="76%" stop-color="#05060a" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#05060a" stop-opacity="0"/>
     </linearGradient>
+
+    <linearGradient id="botBarGrad{idx}" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#05060b" stop-opacity="0.94"/>
+      <stop offset="72%" stop-color="#07080f" stop-opacity="0.82"/>
+      <stop offset="100%" stop-color="#05060b" stop-opacity="0.92"/>
+    </linearGradient>
+
+    <clipPath id="cardClip{idx}">
+      <polygon points="{inner_pts}"/>
+    </clipPath>
+
+    <filter id="cardGlow{idx}" x="-35%" y="-35%" width="170%" height="170%">
+      <feDropShadow dx="0" dy="0" stdDeviation="3.2" flood-color="{accent}" flood-opacity="0.95"/>
+    </filter>
+
+    <filter id="cardSecGlow{idx}" x="-35%" y="-35%" width="170%" height="170%">
+      <feDropShadow dx="0" dy="0" stdDeviation="3.2" flood-color="{sec}" flood-opacity="0.95"/>
+    </filter>
+
+    <filter id="txtShadow{idx}" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="2.4" flood-color="#000000" flood-opacity="0.98"/>
+    </filter>
   </defs>
 
+  <!-- Edge-to-Edge Dark Backing -->
   <rect width="400" height="228" fill="{CANVAS_BG}"/>
-  <rect x="6" y="6" width="388" height="216" rx="14" fill="url(#cardPlate{idx})" stroke="{accent}" stroke-width="2"/>
-  <rect x="10" y="10" width="380" height="208" rx="11" fill="url(#cardGrid{idx})"/>
-  <rect x="10" y="10" width="380" height="208" rx="11" fill="url(#cardRibs{idx})"/>
 
-  <!-- Subtle Industrial Corner Circuit & Rivet Accents -->
-  <g fill="none" stroke="{accent}" stroke-opacity="0.22" stroke-width="1.2">
-    <polyline points="260,188 310,188 332,166 376,166"/>
-    <circle cx="376" cy="166" r="3" fill="{accent}" fill-opacity="0.35"/>
-    <polyline points="38,56 82,56 96,42"/>
+  <!-- Clipped Living Artwork + Shader FX Layer -->
+  <g clip-path="url(#cardClip{idx})">
+    {photo_layers}
+    {fx_svg}
+
+    <!-- Left-Side Stealth Readability Veil (keeps right artwork 100% unobstructed) -->
+    <rect x="6" y="6" width="388" height="216" fill="url(#readVeil{idx})"/>
+
+    <!-- Recessed Bottom Tactical Command Bar -->
+    <rect x="6" y="180" width="388" height="42" fill="url(#botBarGrad{idx})"/>
+    <line x1="16" y1="180" x2="384" y2="180" stroke="{accent}" stroke-opacity="0.45" stroke-width="1"/>
   </g>
-  <g fill="#151822" stroke="#42495e" stroke-width="1">
-    <circle cx="26" cy="22" r="3.2"/><circle cx="378" cy="22" r="3.2"/>
-    <circle cx="26" cy="208" r="3.2"/><circle cx="378" cy="208" r="3.2"/>
+
+  <!-- Chamfered Armor Chassis Frame -->
+  <polygon points="{outer_pts}" fill="none" stroke="#2c3144" stroke-width="2.4"/>
+  <polygon points="{inner_pts}" fill="none" stroke="{accent}" stroke-opacity="0.58" stroke-width="1.3"/>
+
+  <!-- Continuous High-Voltage Laser Perimeter Trace -->
+  <polygon points="{outer_pts}" fill="none" stroke="{accent}" stroke-width="2.6" stroke-dasharray="76 1120" filter="url(#cardGlow{idx})">
+    <animate attributeName="stroke-dashoffset" values="1196;0" dur="{trace_dur}" repeatCount="indefinite"/>
+  </polygon>
+  <polygon points="{outer_pts}" fill="none" stroke="#ffffff" stroke-width="1.1" stroke-dasharray="28 1168">
+    <animate attributeName="stroke-dashoffset" values="1196;0" dur="{trace_dur}" repeatCount="indefinite"/>
+  </polygon>
+
+  <!-- Heavy Left Neon Power Rail -->
+  <polygon points="6,22 12,16 12,212 6,206" fill="{accent}"/>
+
+  <!-- Industrial Corner Micro-Bolts -->
+  <g fill="#0e1018" stroke="#545d78" stroke-width="1">
+    <circle cx="20" cy="18" r="2.8"/><circle cx="380" cy="18" r="2.8"/>
+    <circle cx="20" cy="210" r="2.8"/><circle cx="380" cy="210" r="2.8"/>
   </g>
 
-  <rect x="6" y="6" width="8" height="216" rx="4" fill="{accent}"/>
+  <!-- Top-Left Category Tag Pill -->
+  <polygon points="24,20 144,20 150,26 150,42 24,42" fill="#06070d" fill-opacity="0.88" stroke="{accent}" stroke-opacity="0.72" stroke-width="1.1"/>
+  <text x="31" y="35" font-family="'Consolas', monospace" font-size="12" font-weight="bold" fill="{accent}">[{tag}]</text>
 
-  <rect x="-130" y="6" width="130" height="4" fill="url(#scan{idx})">
-    <animate attributeName="x" values="-130;420" dur="{2.7 + idx * 0.45:.2f}s" repeatCount="indefinite"/>
-  </rect>
-
-  <text x="24" y="38" font-family="'Consolas', monospace" font-size="14" font-weight="bold" fill="{accent}">[{tag}]</text>
-
-  <rect x="224" y="17" width="156" height="30" rx="7" fill="#07070d" stroke="{theme['tertiary']}" stroke-width="1.4"/>
-  <circle cx="240" cy="32" r="4.5" fill="{theme['tertiary']}">
-    <animate attributeName="opacity" values="1;0.2;1" dur="1.4s" repeatCount="indefinite"/>
+  <!-- Top-Right Live GitHub Release / Sync Pill -->
+  <polygon points="244,20 374,20 374,42 238,42 238,26" fill="#05060b" fill-opacity="0.90" stroke="{tert}" stroke-opacity="0.85" stroke-width="1.2"/>
+  <circle cx="251" cy="31" r="3.8" fill="{tert}">
+    <animate attributeName="opacity" values="1;0.2;1" dur="1.35s" repeatCount="indefinite"/>
   </circle>
-  <text x="310" y="37" text-anchor="middle" font-family="'Consolas', monospace" font-size="13" font-weight="bold" fill="{theme['tertiary']}">{status_badge}</text>
+  <text x="313" y="35" text-anchor="middle" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="{tert}">{status_badge}</text>
 
-  <text x="24" y="82" font-family="'Segoe UI', Arial Black, sans-serif" font-size="24" font-weight="900" fill="#ffffff">{name}</text>
-  <text x="24" y="114" font-family="'Segoe UI', Arial, sans-serif" font-size="16" fill="#d4d4ec">{esc(l1)}</text>
-  <text x="24" y="137" font-family="'Segoe UI', Arial, sans-serif" font-size="16" fill="#d4d4ec">{esc(l2)}</text>
-  <text x="24" y="160" font-family="'Segoe UI', Arial, sans-serif" font-size="16" fill="#d4d4ec">{esc(l3)}</text>
+  <!-- Crisp High-Contrast Project Title & Spec Copy -->
+  <g filter="url(#txtShadow{idx})">
+    <text x="24" y="78" font-family="'Segoe UI', Impact, Arial Black, sans-serif" font-size="22" font-weight="900" letter-spacing="0.4" fill="#ffffff">{name}</text>
+    <rect x="24" y="86" width="58" height="2.4" fill="{accent}"/>
+    <text x="24" y="109" font-family="'Segoe UI', Arial, sans-serif" font-size="14" font-weight="600" fill="#eef1ff">{esc(l1)}</text>
+    <text x="24" y="129" font-family="'Segoe UI', Arial, sans-serif" font-size="14" font-weight="600" fill="#eef1ff">{esc(l2)}</text>
+    <text x="24" y="149" font-family="'Segoe UI', Arial, sans-serif" font-size="14" font-weight="600" fill="#d4daf2">{esc(l3)}</text>
+  </g>
 
-  <line x1="24" y1="176" x2="376" y2="176" stroke="#24243b" stroke-width="1.5"/>
-  <text x="24" y="203" font-family="'Consolas', monospace" font-size="15.5" font-weight="bold" fill="{accent}">CLICK TO LAUNCH REPO</text>
-  <text x="350" y="203" font-family="'Consolas', monospace" font-size="18" font-weight="bold" fill="{accent}">&gt;&gt;
-    <animate attributeName="x" values="344;358;344" dur="1.2s" repeatCount="indefinite"/>
+  <!-- Live Telemetry Metadata & Launch Trigger -->
+  <text x="24" y="205" font-family="'Consolas', monospace" font-size="13.5" font-weight="bold" fill="{accent}">LAUNCH REPO</text>
+  <text x="128" y="205" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="#9ca4c2">// {meta_label}</text>
+  <text x="348" y="206" font-family="'Consolas', monospace" font-size="17" font-weight="bold" fill="{accent}" filter="url(#cardGlow{idx})">&gt;&gt;
+    <animate attributeName="x" values="344;358;344" dur="1.15s" repeatCount="indefinite"/>
   </text>
 </svg>
 """
@@ -1903,6 +2307,19 @@ def build_readme(cfg, card_urls, has_showcase):
             f'<a href="{pages_url}"><img src="./assets/music_deck.svg" width="100%" alt="RABBiT Sound System" /></a>\n'
         )
 
+    card_rows = []
+    for i in range(0, len(card_urls), 2):
+        if i + 1 < len(card_urls):
+            card_rows.append(
+                f'<a href="{card_urls[i]}"><img src="./assets/card_{i}.svg" width="50%" alt="Project {i + 1}" /></a>'
+                f'<a href="{card_urls[i + 1]}"><img src="./assets/card_{i + 1}.svg" width="50%" alt="Project {i + 2}" /></a>'
+            )
+        else:
+            card_rows.append(
+                f'<a href="{card_urls[i]}"><img src="./assets/card_{i}.svg" width="50%" alt="Project {i + 1}" /></a>'
+            )
+    cards_block = "\n".join(card_rows) + ("\n" if card_rows else "")
+
     showcase_line = (
         '<img src="./assets/operator_showcase.svg" width="100%" alt="Roger Rabbit // Core Developer" />\n'
         if has_showcase
@@ -1915,9 +2332,7 @@ def build_readme(cfg, card_urls, has_showcase):
 <a href="{btn_links['grunge-pink']}"><img src="./assets/btn_grunge-pink.svg" width="50%" alt="Grunge Pink" /></a><a href="{btn_links['cyber-cyan']}"><img src="./assets/btn_cyber-cyan.svg" width="50%" alt="Cyber Cyan" /></a>
 <a href="{btn_links['toxic-green']}"><img src="./assets/btn_toxic-green.svg" width="50%" alt="Toxic Green" /></a><a href="{btn_links['overdrive-red']}"><img src="./assets/btn_overdrive-red.svg" width="50%" alt="Overdrive Red" /></a>
 {sound_section}<img src="./assets/projects_header.svg" width="100%" alt="Flagship Builds" />
-<a href="{card_urls[0]}"><img src="./assets/card_0.svg" width="50%" alt="Project 1" /></a><a href="{card_urls[1]}"><img src="./assets/card_1.svg" width="50%" alt="Project 2" /></a>
-<a href="{card_urls[2]}"><img src="./assets/card_2.svg" width="50%" alt="Project 3" /></a><a href="{card_urls[3]}"><img src="./assets/card_3.svg" width="50%" alt="Project 4" /></a>
-{showcase_line}<img src="./assets/stack_about.svg" width="100%" alt="Core Tech Stack & Studio Bio" />
+{cards_block}{showcase_line}<img src="./assets/stack_about.svg" width="100%" alt="Core Tech Stack & Studio Bio" />
 <a href="{repo_url}/issues/new?title=%5BHELLO%5D+Project+Inquiry&body=Tell+me+what+you+want+to+build!"><img src="./assets/footer.svg" width="100%" alt="Contact RABBiT PRODUCTIONS" /></a>
 </div>
 """
@@ -1969,8 +2384,8 @@ def main():
         f.write(make_music_deck_svg(cfg, theme, has_mp3))
 
     card_urls = []
-    for idx, proj in enumerate(cfg["featured_projects"][:4]):
-        svg_code, url = make_project_card_svg(proj, idx, live, username, theme)
+    for idx, proj in enumerate(cfg["featured_projects"]):
+        svg_code, url = make_project_card_svg(proj, idx, live, username, theme, cfg)
         with open(f"assets/card_{idx}.svg", "w", encoding="utf-8") as f:
             f.write(svg_code)
         card_urls.append(url)
@@ -2000,7 +2415,7 @@ def main():
         f.write(build_readme(cfg, card_urls, has_showcase))
 
     print(
-        f"Rabbit Neon Engine v7 complete. Active theme: {active_key} | Showcase: {has_showcase}"
+        f"Rabbit Neon Engine v8 complete. Active theme: {active_key} | Cards: {len(card_urls)} | Showcase: {has_showcase}"
     )
 
 
