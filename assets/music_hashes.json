@@ -3,21 +3,27 @@
     "mp3_file": "theme.mp3",
     "mp4_file": "assets/profile_track.mp4",
     "mp3_hash": "7200982d2cc273f0884e2faa1a0078ebf36211d1a321ab7c251f0c0285ce3b29",
-    "sig_hash": "1b22a2ae27468a41d4aa58bc2f2e9b7dedd7376072a30104eb539bce9bc4e8e3",
+    "sig_hash": "40f6b0144f7c51403b87ef8742cab9004688a92a9756f0ac8ab4dd2570b75850",
+    "engine_version": "v13-hd-deck",
+    "deck_hash": "a5779bc6e26e8587",
     "visual_style": "reactor_core"
   },
   "track_02": {
     "mp3_file": "assets/music/Down the Rabbit hole.mp3",
     "mp4_file": "assets/music_videos/track_02_down_the_rabbit_hole.mp4",
     "mp3_hash": "6840f5ab57886d49d76031b80cec6186748d0ca57e9ca4ba5131504e1a8fd7a2",
-    "sig_hash": "6d4d194d7e7260024d82b176e09a13ff777acc5dfde9444f00bee5c17d2e08de",
+    "sig_hash": "3d4d5b34eac6233c96c17c050d8989e57ad01d212839e25defeec06daa0ca205",
+    "engine_version": "v13-hd-deck",
+    "deck_hash": "a5779bc6e26e8587",
     "visual_style": "radar_intercept"
   },
   "track_03": {
     "mp3_file": "assets/music/RabbitsCuffs.mp3",
     "mp4_file": "assets/music_videos/track_03_rabbitscuffs.mp4",
     "mp3_hash": "8fb3f41e44e477dd344f557eccaaf92c16728b776e5b9554e04517b4e8030972",
-    "sig_hash": "d94d95fcd9f9c71dcba71dea38ed743151737848ff0e13d84ba18441970f3a2a",
+    "sig_hash": "9016674900d5cba1897bcf106bda8ad6c2d385b185f338b0c5467d1c20ee591c",
+    "engine_version": "v13-hd-deck",
+    "deck_hash": "a5779bc6e26e8587",
     "visual_style": "plasma_grid"
   }
 }
