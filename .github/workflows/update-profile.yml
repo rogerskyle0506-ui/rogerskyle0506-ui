@@ -7,6 +7,7 @@ on:
       - "profile_config.json"
       - "build_profile.py"
       - "music_engine.py"
+      - "hud_fx_engine.py"
       - "theme.mp3"
       - "assets/music/*.mp3"
       - "assets/music/*.MP3"
@@ -98,7 +99,7 @@ jobs:
           fi
           ls -lh assets/music_videos/ 2>/dev/null || true
 
-      - name: Run Rabbit Neon Engine v11
+      - name: Run Rabbit Neon Engine v12
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python build_profile.py
@@ -144,7 +145,7 @@ jobs:
           git config user.email "actions@github.com"
           git add assets/ docs/ README.md state.json profile_config.json
           if ! git diff --staged --quiet; then
-            git commit -m "⚡ Live update: Instant Track Rack & Industrial DJ Engine v11"
+            git commit -m "⚡ Live update: Living 2K HUD & Button Shaders v12"
             git pull --rebase origin main
             git push
           fi
