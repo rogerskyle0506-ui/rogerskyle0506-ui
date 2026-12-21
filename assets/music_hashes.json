@@ -1,0 +1,9 @@
+{
+  "track_01": {
+    "mp3_file": "theme.mp3",
+    "mp4_file": "assets/profile_track.mp4",
+    "mp3_hash": "7200982d2cc273f0884e2faa1a0078ebf36211d1a321ab7c251f0c0285ce3b29",
+    "sig_hash": "1b22a2ae27468a41d4aa58bc2f2e9b7dedd7376072a30104eb539bce9bc4e8e3",
+    "visual_style": "reactor_core"
+  }
+}
