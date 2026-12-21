@@ -6,13 +6,13 @@
   <title>RABBiT PRODUCTIONS // INDUSTRIAL STEREO DECK</title>
   <style>
     :root {
-      --main: #00e5ff;
-      --hot: #d8fbff;
-      --sec: #ff006e;
-      --tert: #b366ff;
-      --dim: #00586b;
-      --bg-a: #070b12;
-      --bg-b: #08202b;
+      --main: #ff1138;
+      --hot: #ffd4dc;
+      --sec: #ffae00;
+      --tert: #00e5ff;
+      --dim: #6b0718;
+      --bg-a: #0f0709;
+      --bg-b: #29090f;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -32,7 +32,7 @@
       max-width: 960px;
       background: #07080e;
       border: 2px solid #2f3548;
-      box-shadow: 0 0 0 1px var(--dim), 0 0 42px rgba(0, 0, 0, 0.85), 0 0 28px #00e5ff38;
+      box-shadow: 0 0 0 1px var(--dim), 0 0 42px rgba(0, 0, 0, 0.85), 0 0 28px #ff113838;
       position: relative;
       padding: 20px;
     }
@@ -80,7 +80,7 @@
       font-size: clamp(20px, 4vw, 30px);
       font-weight: 900;
       letter-spacing: 1px;
-      text-shadow: 0 0 16px #00e5ffaa;
+      text-shadow: 0 0 16px #ff1138aa;
       line-height: 1.15;
     }
     .track-meta {
@@ -168,7 +168,7 @@
     .btn:hover {
       border-color: var(--main);
       color: #ffffff;
-      box-shadow: 0 0 12px #00e5ff66;
+      box-shadow: 0 0 12px #ff113866;
     }
     .btn.primary {
       border-color: var(--main);
@@ -178,7 +178,7 @@
     .btn.active {
       border-color: var(--tert);
       color: var(--tert);
-      box-shadow: 0 0 10px #b366ff55;
+      box-shadow: 0 0 10px #00e5ff55;
     }
     .right-ctrl {
       display: flex;
@@ -242,7 +242,7 @@
       border-color: var(--main);
       border-left-color: var(--main);
       background: #160b16;
-      box-shadow: 0 0 14px #00e5ff44;
+      box-shadow: 0 0 14px #ff113844;
     }
     .q-num {
       font-family: Consolas, monospace;
@@ -281,7 +281,7 @@
     <div class="hazard-rail"></div>
     <div class="topbar">
       <div class="sys-tag">// RABBiT_AUDIO_CORE :: LIVE INDUSTRIAL STEREO DECK</div>
-      <div class="mode-pill">THEME: CYBER CYAN // 6-SHADER ENGINE</div>
+      <div class="mode-pill">THEME: OVERDRIVE RED // 6-SHADER ENGINE</div>
     </div>
 
     <div class="now-panel">
@@ -345,11 +345,11 @@
   <script>
     const PLAYLIST = [{"id": "track_01", "num": "01", "title": "RABBIT ANTHEM — ORIGINAL TRACK", "artist": "RABBIT PRODUCTIONS", "style": "reactor_core", "src": "./music/01_theme.mp3"}, {"id": "track_02", "num": "02", "title": "DOWN THE RABBIT HOLE", "artist": "RABBIT PRODUCTIONS", "style": "mist_battery_wave", "src": "./music/02_down_the_rabbit_hole.mp3"}, {"id": "track_03", "num": "03", "title": "RABBITSCUFFS", "artist": "RABBIT PRODUCTIONS", "style": "plasma_grid", "src": "./music/03_rabbitscuffs.mp3"}];
     const THEME = {
-      main: "#00e5ff",
-      hot: "#d8fbff",
-      sec: "#ff006e",
-      tert: "#b366ff",
-      dim: "#00586b"
+      main: "#ff1138",
+      hot: "#ffd4dc",
+      sec: "#ffae00",
+      tert: "#00e5ff",
+      dim: "#6b0718"
     };
 
     const audio = document.getElementById('player');
