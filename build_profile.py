@@ -18,6 +18,11 @@ try:
 except ImportError:
     music_engine = None
 
+try:
+    import hud_fx_engine
+except ImportError:
+    hud_fx_engine = None
+
 THEMES = {
     "grunge-pink": {
         "label": "GRUNGE PINK",
@@ -113,7 +118,7 @@ def wrap_lines(text, width, max_lines=3):
 
 def github_request(url, method="GET", payload=None):
     headers = {
-        "User-Agent": "Rabbit-Neon-Engine-V11",
+        "User-Agent": "Rabbit-Neon-Engine-V12",
         "Accept": "application/vnd.github+json",
     }
     token = os.environ.get("GITHUB_TOKEN")
@@ -444,7 +449,7 @@ def make_banner_svg(cfg, theme):
 """
 
 
-def make_terminal_and_control_svg(cfg, live, state, theme):
+def make_terminal_and_control_svg(cfg, live, state, theme, include_control_bar=True):
     now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     user_handle = esc(cfg["username"])
     latest_repo = esc(clip(live["latest_repo"], 26))
@@ -455,7 +460,19 @@ def make_terminal_and_control_svg(cfg, live, state, theme):
     overrides = int(state.get("override_count", 0))
     accent = theme["primary"]
 
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="800" height="345" viewBox="0 0 800 345">
+    total_h = 345 if include_control_bar else 250
+    control_block = (
+        f"""
+  <rect x="6" y="254" width="788" height="84" rx="12" fill="#0d0d17" stroke="{accent}" stroke-width="1.8"/>
+  <rect x="6" y="254" width="8" height="84" rx="4" fill="{accent}"/>
+  <rect x="786" y="254" width="8" height="84" rx="4" fill="{accent}"/>
+  <text x="400" y="290" text-anchor="middle" font-family="'Segoe UI', Impact, Arial Black, sans-serif" font-size="23" font-weight="900" letter-spacing="1.2" fill="#ffffff">⚡ LIVE NEON CONTROL — CHANGE MY PROFILE COLORS</text>
+  <text x="400" y="318" text-anchor="middle" font-family="'Consolas', monospace" font-size="14" font-weight="bold" fill="{accent}">CLICK ANY MODE BELOW &amp; HIT SUBMIT — MY BOT REPAINTS THIS WHOLE PAGE LIVE</text>"""
+        if include_control_bar
+        else ""
+    )
+
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="800" height="{total_h}" viewBox="0 0 800 {total_h}">
   <defs>
     <linearGradient id="termBorder" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="{theme['secondary']}"/>
@@ -464,7 +481,7 @@ def make_terminal_and_control_svg(cfg, live, state, theme):
     </linearGradient>
   </defs>
 
-  <rect width="800" height="345" fill="{CANVAS_BG}"/>
+  <rect width="800" height="{total_h}" fill="{CANVAS_BG}"/>
 
   <rect x="6" y="6" width="788" height="238" rx="14" fill="#0d0d17" stroke="url(#termBorder)" stroke-width="2.2"/>
   <rect x="6" y="6" width="788" height="38" rx="14" fill="#171728"/>
@@ -508,11 +525,7 @@ def make_terminal_and_control_svg(cfg, live, state, theme):
     <animate attributeName="x" values="683;729;683" dur="2.5s" repeatCount="indefinite"/>
   </rect>
 
-  <rect x="6" y="254" width="788" height="84" rx="12" fill="#0d0d17" stroke="{accent}" stroke-width="1.8"/>
-  <rect x="6" y="254" width="8" height="84" rx="4" fill="{accent}"/>
-  <rect x="786" y="254" width="8" height="84" rx="4" fill="{accent}"/>
-  <text x="400" y="290" text-anchor="middle" font-family="'Segoe UI', Impact, Arial Black, sans-serif" font-size="23" font-weight="900" letter-spacing="1.2" fill="#ffffff">⚡ LIVE NEON CONTROL — CHANGE MY PROFILE COLORS</text>
-  <text x="400" y="318" text-anchor="middle" font-family="'Consolas', monospace" font-size="14" font-weight="bold" fill="{accent}">CLICK ANY MODE BELOW &amp; HIT SUBMIT — MY BOT REPAINTS THIS WHOLE PAGE LIVE</text>
+{control_block}
 </svg>
 """
 
@@ -2799,7 +2812,7 @@ def build_music_player_page(cfg, theme):
     return len(web_tracks)
 
 
-def build_readme(cfg, card_urls, has_showcase, hosted_tracks):
+def build_readme(cfg, card_urls, has_showcase, hosted_tracks, has_live_neon_control=False):
     username = cfg["username"]
     repo_url = f"https://github.com/{username}/{username}"
     pages_url = f"https://{username}.github.io/{username}/"
@@ -2859,6 +2872,13 @@ def build_readme(cfg, card_urls, has_showcase, hosted_tracks):
             )
     cards_block = "\n".join(card_rows) + ("\n" if card_rows else "")
 
+    hud_block = (
+        '<img src="./assets/hud_and_control.svg" width="100%" alt="Live Command HUD" />\n'
+        '<img src="./assets/neon_control.svg" width="100%" alt="Live Neon Control" />'
+        if has_live_neon_control
+        else '<img src="./assets/hud_and_control.svg" width="100%" alt="Live Command HUD & Neon Control" />'
+    )
+
     showcase_line = (
         '<img src="./assets/operator_showcase.svg" width="100%" alt="Roger Rabbit // Core Developer" />\n'
         if has_showcase
@@ -2867,7 +2887,7 @@ def build_readme(cfg, card_urls, has_showcase, hosted_tracks):
 
     return f"""<div align="center">
 <a href="https://github.com/{username}?tab=repositories"><img src="./assets/banner.svg" width="100%" alt="RABBiT PRODUCTIONS" /></a>
-<img src="./assets/hud_and_control.svg" width="100%" alt="Live Command HUD & Neon Control" />
+{hud_block}
 <a href="{btn_links['grunge-pink']}"><img src="./assets/btn_grunge-pink.svg" width="50%" alt="Grunge Pink" /></a><a href="{btn_links['cyber-cyan']}"><img src="./assets/btn_cyber-cyan.svg" width="50%" alt="Cyber Cyan" /></a>
 <a href="{btn_links['toxic-green']}"><img src="./assets/btn_toxic-green.svg" width="50%" alt="Toxic Green" /></a><a href="{btn_links['overdrive-red']}"><img src="./assets/btn_overdrive-red.svg" width="50%" alt="Overdrive Red" /></a>
 {sound_section}<img src="./assets/projects_header.svg" width="100%" alt="Flagship Builds" />
@@ -2910,13 +2930,34 @@ def main():
     with open("assets/banner.svg", "w", encoding="utf-8") as f:
         f.write(make_banner_svg(cfg, theme))
 
-    with open("assets/hud_and_control.svg", "w", encoding="utf-8") as f:
-        f.write(make_terminal_and_control_svg(cfg, live, state, theme))
+    live_neon_ctrl_svg = (
+        hud_fx_engine.make_live_neon_control_svg(theme)
+        if hud_fx_engine is not None
+        else None
+    )
+    has_live_neon_control = live_neon_ctrl_svg is not None
+    if has_live_neon_control:
+        with open("assets/neon_control.svg", "w", encoding="utf-8") as f:
+            f.write(live_neon_ctrl_svg)
 
+    with open("assets/hud_and_control.svg", "w", encoding="utf-8") as f:
+        f.write(
+            make_terminal_and_control_svg(
+                cfg, live, state, theme, include_control_bar=not has_live_neon_control
+            )
+        )
+
+    live_flagship_svg = (
+        hud_fx_engine.make_live_flagship_banner_svg(theme)
+        if hud_fx_engine is not None
+        else None
+    )
     with open("assets/projects_header.svg", "w", encoding="utf-8") as f:
         f.write(
-            make_section_header_svg(
-                "🚀 CLICKABLE FLAGSHIP BUILDS",
+            live_flagship_svg
+            if live_flagship_svg is not None
+            else make_section_header_svg(
+                "CLICKABLE FLAGSHIP BUILDS",
                 "LIVE VERSIONS PULLED AUTOMATICALLY FROM GITHUB — CLICK ANY CARD TO LAUNCH",
                 theme,
                 "secondary",
@@ -2937,11 +2978,17 @@ def main():
             with open(f"assets/track_slot_{idx:02d}.svg", "w", encoding="utf-8") as f:
                 f.write(make_track_slot_svg(tr, idx, theme))
 
+    total_music_tracks = max(web_track_count, len(hosted_tracks))
+    live_dj_svg = (
+        hud_fx_engine.make_live_dj_deck_banner_svg(theme, total_music_tracks)
+        if hud_fx_engine is not None
+        else None
+    )
     with open("assets/music_deck.svg", "w", encoding="utf-8") as f:
         f.write(
-            make_music_deck_svg(
-                cfg, theme, max(web_track_count, len(hosted_tracks)), bool(hosted_tracks)
-            )
+            live_dj_svg
+            if live_dj_svg is not None
+            else make_music_deck_svg(cfg, theme, total_music_tracks, bool(hosted_tracks))
         )
 
     card_urls = []
@@ -2952,8 +2999,17 @@ def main():
         card_urls.append(url)
 
     for key, tdata in THEMES.items():
+        live_btn_svg = (
+            hud_fx_engine.make_live_theme_button_svg(key, tdata, key == active_key)
+            if hud_fx_engine is not None
+            else None
+        )
         with open(f"assets/btn_{key}.svg", "w", encoding="utf-8") as f:
-            f.write(make_theme_button_svg(key, tdata, key == active_key))
+            f.write(
+                live_btn_svg
+                if live_btn_svg is not None
+                else make_theme_button_svg(key, tdata, key == active_key)
+            )
 
     showcase_svg = make_operator_showcase_svg(cfg, state, theme)
     has_showcase = showcase_svg is not None
@@ -2971,10 +3027,14 @@ def main():
         json.dump(state, f, indent=2)
 
     with open("README.md", "w", encoding="utf-8") as f:
-        f.write(build_readme(cfg, card_urls, has_showcase, hosted_tracks))
+        f.write(
+            build_readme(
+                cfg, card_urls, has_showcase, hosted_tracks, has_live_neon_control
+            )
+        )
 
     print(
-        f"Rabbit Neon Engine v11 complete. Theme: {active_key} | "
+        f"Rabbit Neon Engine v12 complete. Theme: {active_key} | "
         f"Cards: {len(card_urls)} | Hosted Decks: {len(hosted_tracks)} | "
         f"DJ Web Tracks: {web_track_count} | Showcase: {has_showcase}"
     )
