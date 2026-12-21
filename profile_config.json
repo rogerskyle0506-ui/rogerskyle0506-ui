@@ -24,6 +24,26 @@
       "visual_style": "reactor_core",
       "visual_seed": 1337,
       "inline_video_url": "https://github.com/user-attachments/assets/65a54dbe-3dfe-4d03-97ef-fce91dce9a5d"
+    },
+    {
+      "id": "track_02",
+      "title": "DOWN THE RABBIT HOLE",
+      "artist": "RABBiT PRODUCTIONS",
+      "mp3_file": "assets/music/Down the Rabbit hole.mp3",
+      "mp4_file": "assets/music_videos/track_02_down_the_rabbit_hole.mp4",
+      "visual_style": "radar_intercept",
+      "visual_seed": 134775,
+      "inline_video_url": ""
+    },
+    {
+      "id": "track_03",
+      "title": "RABBITSCUFFS",
+      "artist": "RABBiT PRODUCTIONS",
+      "mp3_file": "assets/music/RabbitsCuffs.mp3",
+      "mp4_file": "assets/music_videos/track_03_rabbitscuffs.mp4",
+      "visual_style": "plasma_grid",
+      "visual_seed": 529512,
+      "inline_video_url": ""
     }
   ],
   "background_pool": {
