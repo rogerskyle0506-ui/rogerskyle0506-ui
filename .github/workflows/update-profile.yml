@@ -54,7 +54,10 @@ jobs:
         id: check_audio
         run: |
           python - << 'EOF'
-          import json, os, music_engine
+          import json
+          import os
+          import music_engine
+
           cfg, _ = music_engine.sync_playlist_config("profile_config.json")
           hashes = {}
           if os.path.isfile("assets/music_hashes.json"):
@@ -63,6 +66,7 @@ jobs:
                       hashes = json.load(f)
               except Exception:
                   hashes = {}
+
           needs_ffmpeg = False
           for tr in cfg.get("playlist", []):
               mp3 = tr.get("mp3_file", "")
@@ -75,9 +79,10 @@ jobs:
               if (not os.path.isfile(mp4)) or (prev.get("mp3_hash") != cur_hash):
                   needs_ffmpeg = True
                   break
+
+          val = "true" if needs_ffmpeg else "false"
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-              out.write(f"needs_render={'true' if needs_ffmpeg else 'false'}
-")
+              out.write(f"needs_render={val}\n")
           print(f"Audio render needed: {needs_ffmpeg}")
           EOF
 
@@ -101,9 +106,12 @@ jobs:
       - name: Report tracks waiting for GitHub video link
         run: |
           python - << 'EOF'
-          import json, os
+          import json
+          import os
+
           with open("profile_config.json", "r", encoding="utf-8") as f:
               cfg = json.load(f)
+
           pending = [
               tr for tr in cfg.get("playlist", [])
               if not (tr.get("inline_video_url") or "").strip()
@@ -111,17 +119,17 @@ jobs:
           summary = os.environ.get("GITHUB_STEP_SUMMARY")
           if pending:
               lines = [
-                  "## ⚡ New Track MP4s Ready for GitHub Links",
-                  "Upload each MP4 below into a GitHub Issue comment, copy the link, and paste it into the blank `"inline_video_url": ""` slot in `profile_config.json`:",
+                  "## New Track MP4s Ready for GitHub Links",
+                  'Upload each MP4 below into a GitHub Issue comment, copy the link, and paste it into the blank `"inline_video_url": ""` slot in `profile_config.json`:',
                   "",
               ]
               for tr in pending:
-                  lines.append(
-                      f"- **`{tr.get('id')}` — {tr.get('title')}** (`{tr.get('visual_style')}`) -> `{tr.get('mp4_file')}`"
-                  )
-              msg = "
-".join(lines) + "
-"
+                  tid = tr.get("id", "")
+                  title = tr.get("title", "")
+                  style = tr.get("visual_style", "")
+                  mp4 = tr.get("mp4_file", "")
+                  lines.append(f"- **`{tid}` - {title}** (`{style}`) -> `{mp4}`")
+              msg = "\n".join(lines) + "\n"
               print(msg)
               if summary:
                   with open(summary, "a", encoding="utf-8") as sf:
