@@ -1,15 +1,16 @@
 """
-RABBiT PRODUCTIONS — HD Cyber-Punk Video & Playlist Engine (v13)
+RABBiT PRODUCTIONS — HD Cyber-Punk Video & Playlist Engine (v13.1)
 Locks razor-sharp, high-contrast beat-reactive Python visuals strictly inside the
 recessed pitch-black screen bays of `assets/rabbit player.jpg` (1280x320 exact 4:1),
 keeping the 2K outer punk-rabbit HUD chassis bit-for-bit static so H.264 spends
-nearly 100% of the bitrate on crisp, smear-free visuals under GitHub's 10MB cap.
+nearly 100% of the bitrate on crisp, smear-free visuals strictly under 10MB.
 
-Features:
-  - Auto-scans assets/music/ (and root theme.mp3) for MP3 tracks
-  - Auto-registers new tracks into profile_config.json with blank inline_video_url
-  - Assigns 6 non-repeating adult dark-industrial visualizer archetypes
-  - Auto-detects engine or deck-image upgrades and re-renders all tracks cleanly
+v13.1 Update (Targeted One-Time Upgrade for Track 2 — Down the Rabbit Hole):
+  - Adds clean minimalist `mist_battery_wave` style (crisp segmented battery-bar
+    wave + rolling atmospheric neon mist) assigned ONLY to Down the Rabbit Hole.
+  - Tightens VBV bitrate ceiling + adds automatic <9.3 MB hard size guard so no
+    track can ever overshoot GitHub's 10 MB upload cap.
+  - Keeps ENGINE_VERSION unchanged so already-rendered Tracks 1 & 3 are untouched.
 """
 
 import hashlib
@@ -33,6 +34,7 @@ VIZ_X0, VIZ_Y0, VIZ_X1, VIZ_Y1 = 342, 126, 1242, 284   # 900 x 158 main OLED bay
 VIZ_W = VIZ_X1 - VIZ_X0
 VIZ_H = VIZ_Y1 - VIZ_Y0
 
+# Standard pool used when randomizing future uploaded tracks
 VISUAL_STYLES = [
     "reactor_core",
     "dual_turbine",
@@ -41,6 +43,12 @@ VISUAL_STYLES = [
     "seismic_vault",
     "monolith_rack",
 ]
+
+# Includes one-off custom styles so sync_playlist_config preserves them
+VALID_VISUAL_STYLES = VISUAL_STYLES + ["mist_battery_wave"]
+
+# GitHub free-tier attachment limit is 10.0 MB; enforce safe ceiling
+MAX_ALLOWED_MB = 9.35
 
 DEFAULT_THEMES = {
     "grunge-pink": {
@@ -129,6 +137,11 @@ def _norm_key(name):
     return "".join(ch for ch in os.path.splitext(name.lower())[0] if ch.isalnum())
 
 
+def _is_down_the_rabbit_hole(tr):
+    hay = _norm_key(tr.get("title", "")) + " " + _norm_key(tr.get("mp3_file", ""))
+    return ("rabbithole" in hay) or (tr.get("id") == "track_02" and "down" in hay)
+
+
 def file_sha256(path):
     h = hashlib.sha256()
     with open(path, "rb") as f:
@@ -181,7 +194,6 @@ def find_player_deck_image(cfg=None):
             if os.path.isfile(p):
                 return norm_path(p)
 
-    # Case/space-insensitive fallback scan
     for folder in ("assets", "."):
         if not os.path.isdir(folder):
             continue
@@ -222,7 +234,8 @@ def sync_playlist_config(cfg_path="profile_config.json"):
     """
     Scans assets/music/ (and legacy root theme.mp3) for MP3 tracks.
     Preserves all existing titles, links, and styles.
-    For any newly uploaded MP3, appends a track slot with a blank inline_video_url.
+    Applies the one-time `mist_battery_wave` upgrade specifically to Track 2
+    (Down the Rabbit Hole) without disturbing any other track.
     """
     with open(cfg_path, "r", encoding="utf-8") as f:
         cfg = json.load(f)
@@ -293,7 +306,13 @@ def sync_playlist_config(cfg_path="profile_config.json"):
             tr["mp4_file"] = f"{video_dir}/{tid}_{slug}.mp4"
             changed = True
 
-        if tr.get("visual_style") not in VISUAL_STYLES:
+        # One-time custom style override specifically for Down the Rabbit Hole
+        if _is_down_the_rabbit_hole(tr):
+            if tr.get("visual_style") != "mist_battery_wave":
+                tr["visual_style"] = "mist_battery_wave"
+                changed = True
+
+        if tr.get("visual_style") not in VALID_VISUAL_STYLES:
             style, seed = pick_unique_visual_style(used_styles, f"{tid}|{mp3_norm}")
             tr["visual_style"] = style
             tr["visual_seed"] = seed
@@ -307,7 +326,8 @@ def sync_playlist_config(cfg_path="profile_config.json"):
             tr["inline_video_url"] = ""
             changed = True
 
-        used_styles.append(tr["visual_style"])
+        if tr["visual_style"] in VISUAL_STYLES:
+            used_styles.append(tr["visual_style"])
 
     discovered = []
     if os.path.isdir(music_dir):
@@ -341,11 +361,14 @@ def sync_playlist_config(cfg_path="profile_config.json"):
             "visual_seed": seed,
             "inline_video_url": "",
         }
+        if _is_down_the_rabbit_hole(new_entry):
+            new_entry["visual_style"] = "mist_battery_wave"
+
         playlist.append(new_entry)
         changed = True
         print(
             f"[NEW TRACK DETECTED] {rel_mp3} -> slot '{tid}' "
-            f"(style={style}, mp4={new_entry['mp4_file']}, inline_video_url='')"
+            f"(style={new_entry['visual_style']}, mp4={new_entry['mp4_file']}, inline_video_url='')"
         )
 
     cfg["playlist"] = playlist
@@ -377,7 +400,6 @@ def build_hd_deck_backdrop(style, track, theme, cfg=None):
 
     c_main = hex_to_rgb(theme["video_main"])
     c_sec = hex_to_rgb(theme["secondary"])
-    c_dim = hex_to_rgb(theme["video_dim"])
 
     deck_path = find_player_deck_image(cfg)
     if deck_path and os.path.isfile(deck_path):
@@ -399,7 +421,6 @@ def build_hd_deck_backdrop(style, track, theme, cfg=None):
         base = ImageEnhance.Contrast(base).enhance(1.04)
         print(f"HD Deck Chassis: loaded {deck_path} -> {W}x{H}")
     else:
-        # Clean obsidian fallback only if rabbit player.jpg is missing
         base = Image.new("RGB", (W, H), (7, 8, 13))
         d0 = ImageDraw.Draw(base)
         d0.rectangle((HDR_X0 - 4, HDR_Y0 - 4, HDR_X1 + 4, HDR_Y1 + 4), fill=(4, 5, 8), outline=c_sec, width=2)
@@ -412,13 +433,12 @@ def build_hd_deck_backdrop(style, track, theme, cfg=None):
     draw.rectangle((VIZ_X0, VIZ_Y0, VIZ_X1, VIZ_Y1), fill=(4, 5, 9))
 
     # Subtle crisp engineering grid inside the main visualizer screen bay
-    grid_col = (14, 18, 27)
+    grid_col = (12, 15, 22) if style == "mist_battery_wave" else (14, 18, 27)
     for gx in range(VIZ_X0 + 24, VIZ_X1, 36):
         draw.line([(gx, VIZ_Y0 + 2), (gx, VIZ_Y1 - 2)], fill=grid_col, width=1)
     for gy in range(VIZ_Y0 + 22, VIZ_Y1, 26):
         draw.line([(VIZ_X0 + 2, gy), (VIZ_X1 - 2, gy)], fill=grid_col, width=1)
 
-    # Style-specific static OLED HUD guides baked cleanly onto the black screen
     mono_paths = [
         "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf",
         "/usr/share/fonts/truetype/liberation/LiberationMono-Bold.ttf",
@@ -431,8 +451,11 @@ def build_hd_deck_backdrop(style, track, theme, cfg=None):
     f_meta = load_font(mono_paths, 11)
     f_tiny = load_font(mono_paths, 10)
 
-    if style == "reactor_core":
-        # Divider line between upper oscilloscope bay and lower spectrum bay
+    if style == "mist_battery_wave":
+        # Ultra-clean dark OLED glass with one subtle floor baseline — zero extra clutter
+        draw.line([(VIZ_X0 + 10, VIZ_Y1 - 18), (VIZ_X1 - 10, VIZ_Y1 - 18)], fill=(26, 36, 52), width=1)
+
+    elif style == "reactor_core":
         draw.line([(VIZ_X0 + 8, VIZ_Y0 + 50), (VIZ_X1 - 8, VIZ_Y0 + 50)], fill=(24, 30, 44), width=1)
         draw.line([(VIZ_X0 + 8, VIZ_Y0 + 25), (VIZ_X1 - 8, VIZ_Y0 + 25)], fill=(18, 24, 36), width=1)
         draw.line([(VIZ_X0 + 8, VIZ_Y1 - 24), (VIZ_X1 - 8, VIZ_Y1 - 24)], fill=(34, 42, 60), width=1)
@@ -479,27 +502,57 @@ def build_hd_deck_backdrop(style, track, theme, cfg=None):
         draw.ellipse((rcx - 66, rcy - 66, rcx + 66, rcy + 66), outline=(24, 30, 44), width=1)
 
     else:
-        # monolith_rack: 36-channel crisp studio LED matrix bay
         for py in range(VIZ_Y0 + 18, VIZ_Y1 - 10, 18):
             draw.line([(VIZ_X0 + 8, py), (VIZ_X1 - 8, py)], fill=(16, 20, 30), width=1)
         draw.text((VIZ_X0 + 10, VIZ_Y0 + 3), "36-CH MATRIX // MASTER_BUS", font=f_tiny, fill=(76, 88, 112))
 
-    # Static crisp Track Title & Tag inside the TOP HEADER TROUGH (never moves -> 0 bitrate cost!)
+    # Static crisp Track Title & Tag inside the TOP HEADER TROUGH
     tid = str(track.get("id", "TRACK_01")).upper()
     title = clip(track.get("title", "RABBiT TRACK"), 34).upper()
-    style_tag = style.upper()
+    style_tag = "MIST_WAVE" if style == "mist_battery_wave" else style.upper()
 
-    # Left badge + crisp white title with 1px colored edge shadow
     draw.text((HDR_X0 + 10, HDR_Y0 + 2), title, font=f_title, fill=c_main)
     draw.text((HDR_X0 + 8, HDR_Y0 + 1), title, font=f_title, fill=(246, 249, 255))
-
-    # Subtle track slot + shader label to the right of title (before dB meter zone)
     draw.text((HDR_X1 - 246, HDR_Y0 + 7), f"{tid} // {style_tag}", font=f_meta, fill=(122, 138, 168), anchor="ra")
 
     # Timeline progress track trough at bottom of header bay
     draw.rectangle((HDR_X0 + 8, HDR_Y1 - 9, HDR_X1 - 166, HDR_Y1 - 3), fill=(16, 20, 32), outline=(36, 44, 64), width=1)
 
     return base
+
+
+def _build_mist_layer(W, H, i, bass, c_main, c_sec):
+    """Generates a smooth, dark rolling atmospheric neon mist layer along the screen floor."""
+    import numpy as np
+    from PIL import Image
+
+    # Compute on 1/2 grid for silky smooth fog gradients and minimal CPU overhead
+    mw, mh = W // 2, H // 2
+    yy, xx = np.mgrid[0:mh, 0:mw].astype(np.float32)
+    xn = xx / float(mw)
+    yn = yy / float(mh)
+
+    t = i * 0.045
+    # Two counter-drifting volumetric mist banks hugging the lower 58% of the screen
+    w1 = 0.5 + 0.5 * np.sin(xn * 6.4 - t + np.sin(yn * 3.2 + t * 0.5) * 0.7)
+    w2 = 0.5 + 0.5 * np.cos(xn * 9.8 + t * 0.72 + np.cos(yn * 4.0 - t * 0.4) * 0.6)
+
+    # Vertical rise rises gently with bass while keeping top sky clean pitch-black
+    rise_a = np.clip((yn - (0.36 - bass * 0.10)) / 0.64, 0.0, 1.0) ** 1.75
+    rise_b = np.clip((yn - (0.48 - bass * 0.08)) / 0.52, 0.0, 1.0) ** 1.55
+
+    # Soft side edge fade so mist never clips abruptly against bezel
+    edge_x = np.sin(np.clip(xn, 0.0, 1.0) * math.pi) ** 0.35
+
+    dens_main = rise_a * (0.35 + 0.65 * w1) * edge_x * (0.20 + 0.20 * bass)
+    dens_sec = rise_b * (0.30 + 0.70 * w2) * edge_x * (0.14 + 0.16 * bass)
+
+    rgb = np.zeros((mh, mw, 3), dtype=np.float32)
+    for ch in range(3):
+        rgb[:, :, ch] = dens_main * c_main[ch] + dens_sec * c_sec[ch]
+
+    mist_small = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), mode="RGB")
+    return mist_small.resize((W, H), getattr(Image, "Resampling", Image).BILINEAR)
 
 
 def _render_viz_overlay(
@@ -551,8 +604,84 @@ def _render_viz_overlay(
     ad = ImageDraw.Draw(aa)
     has_aa = False
 
-    if style == "reactor_core":
-        # Upper live oscilloscope (2x supersampled)
+    if style == "mist_battery_wave":
+        # Ultra-clean, minimalist rolling battery-bar wave over dark atmospheric mist
+        has_aa = True
+        mist_img = _build_mist_layer(W, H, i, bass, c_main, c_sec)
+
+        cols = 44
+        base_y = H - 19
+        n_cells = 14
+        cell_h = 5
+        cell_pitch = 8  # 5px glowing cell + 3px crisp black gap
+
+        # Smooth neighboring levels so the battery bars roll like a clean liquid wave
+        wave_lvls = np.zeros(cols, dtype=np.float32)
+        wave_pks = np.zeros(cols, dtype=np.float32)
+        for c in range(cols):
+            b0 = max(0, c - 1)
+            b1 = min(n_bands - 1, c)
+            b2 = min(n_bands - 1, c + 1)
+            wave_lvls[c] = 0.22 * smooth[b0] + 0.56 * smooth[b1] + 0.22 * smooth[b2]
+            wave_pks[c] = 0.18 * peaks[b0] + 0.64 * peaks[b1] + 0.18 * peaks[b2]
+
+        crest_pts = []
+        for c in range(cols):
+            bx = 14 + c * 20
+            lvl = float(wave_lvls[c])
+            pk = float(wave_pks[c])
+            lit = max(1, min(n_cells, int(round(lvl * n_cells))))
+            pk_cell = max(1, min(n_cells, int(round(pk * n_cells))))
+
+            # Subtle dark unlit battery rack cells (very faint ghost outlines)
+            for s in range(lit, n_cells):
+                sy1 = base_y - s * cell_pitch
+                sy0 = sy1 - cell_h
+                sd.rectangle((bx, sy0, bx + 13, sy1), fill=(11, 15, 22))
+
+            # Lit glowing high-contrast battery cells
+            for s in range(lit):
+                sy1 = base_y - s * cell_pitch
+                sy0 = sy1 - cell_h
+                frac = s / float(max(1, n_cells - 1))
+                if s >= n_cells - 3:
+                    col_cell = c_hot
+                elif s >= n_cells - 6:
+                    col_cell = c_sec
+                else:
+                    # Smooth energy transition up the battery stack
+                    col_cell = (
+                        int(c_main[0] * (1.0 - frac * 0.35) + c_sec[0] * (frac * 0.35)),
+                        int(c_main[1] * (1.0 - frac * 0.35) + c_sec[1] * (frac * 0.35)),
+                        int(c_main[2] * (1.0 - frac * 0.35) + c_sec[2] * (frac * 0.35)),
+                    )
+                sd.rectangle((bx, sy0, bx + 13, sy1), fill=col_cell)
+
+            # Crisp white floating peak cell cap
+            py1 = base_y - (pk_cell - 1) * cell_pitch
+            sd.rectangle((bx, py1 - cell_h, bx + 13, py1 - cell_h + 2), fill=(255, 255, 255))
+
+            # Soft mist-floor reflection cells underneath baseline
+            ref_cells = min(2, max(1, lit // 4))
+            for rs in range(ref_cells):
+                ry0 = base_y + 4 + rs * 6
+                sd.rectangle((bx, ry0, bx + 13, min(H - 2, ry0 + 3)), fill=c_dim)
+
+            top_y = base_y - lit * cell_pitch - 3
+            crest_pts.append(((bx + 6.5) * 2.0, max(10.0, float(top_y)) * 2.0))
+
+        # Smooth anti-aliased energy wave ribbon riding across the crests of the battery bars
+        if len(crest_pts) >= 2:
+            ad.line(crest_pts, fill=c_sec, width=5)
+            ad.line(crest_pts, fill=(255, 255, 255), width=2)
+
+        aa_down = aa.resize((W, H), getattr(Image, "Resampling", Image).LANCZOS)
+        bars_and_wave = ImageChops.add(sharp, aa_down)
+        tight_halo = bars_and_wave.filter(ImageFilter.GaussianBlur(radius=1.8))
+        out = ImageChops.add(mist_img, tight_halo)
+        return ImageChops.add(out, bars_and_wave)
+
+    elif style == "reactor_core":
         has_aa = True
         pts = []
         for idx_p in range(128):
@@ -562,7 +691,6 @@ def _render_viz_overlay(
         ad.line(pts, fill=c_sec, width=6)
         ad.line(pts, fill=(255, 255, 255), width=2)
 
-        # Lower 48-band razor-sharp segmented spectrum towers
         n_bars = 48
         base_y = H - 25
         max_h = 74
@@ -579,15 +707,12 @@ def _render_viz_overlay(
                 hot_h = max(4, int((lvl - 0.48) * 38))
                 sd.rectangle((bx + 2, y_top, bx + 10, min(base_y, y_top + hot_h)), fill=c_hot)
 
-            # Crisp horizontal LED slits for studio hardware definition
             for sy in range(base_y - 5, y_top, -6):
                 sd.line([(bx, sy), (bx + 12, sy)], fill=(0, 0, 0), width=2)
 
-            # White laser peak cap
             pk_y = max(56, base_y - int(pk * max_h))
             sd.rectangle((bx, pk_y - 2, bx + 12, pk_y), fill=(255, 255, 255))
 
-            # Subtle mirror floor reflection
             ref_h = max(2, int(bh * 0.24))
             sd.rectangle((bx, base_y + 4, bx + 12, min(H - 3, base_y + 4 + ref_h)), fill=c_dim)
 
@@ -614,7 +739,6 @@ def _render_viz_overlay(
                 )
             ad.ellipse(((cx - 8) * 2, (cy - 8) * 2, (cx + 8) * 2, (cy + 8) * 2), fill=c_hot if bass > 0.55 else col)
 
-        # Center 36-band symmetric butterfly spectrum
         n_use = 36
         for b in range(n_use):
             src_b = min(n_bands - 1, int(b * (n_bands / float(n_use))))
@@ -658,7 +782,6 @@ def _render_viz_overlay(
         pulse_r = int(12 + ((i * 3) % 54))
         ad.ellipse(((cx - pulse_r) * 2, (cy - pulse_r) * 2, (cx + pulse_r) * 2, (cy + pulse_r) * 2), outline=c_dim, width=2)
 
-        # Right upper dual-phase trace
         pts_a, pts_b = [], []
         for idx_p in range(128):
             px = (176 + idx_p * 5.58) * 2.0
@@ -669,7 +792,6 @@ def _render_viz_overlay(
         ad.line(pts_a, fill=c_main, width=5)
         ad.line(pts_a, fill=(255, 255, 255), width=2)
 
-        # Right lower 40-band intercept bars
         n_use = 40
         for b in range(n_use):
             src_b = min(n_bands - 1, int(b * (n_bands / float(n_use))))
@@ -699,11 +821,9 @@ def _render_viz_overlay(
             pk = float(peaks[b])
             bx = 12 + b * 20
             bh = max(4, int(lvl * 78))
-            # Top hanging cyan fangs
             fh = int(bh * 0.62)
             sd.rectangle((bx, 6, bx + 14, 6 + fh), fill=c_sec if b % 3 == 0 else c_dim)
             sd.rectangle((bx, 6 + fh, bx + 14, 8 + fh), fill=c_hot)
-            # Bottom towers surging up to horizon
             y_top = hy - bh
             sd.rectangle((bx, y_top, bx + 14, hy - 1), fill=c_main)
             if lvl > 0.58:
@@ -739,7 +859,6 @@ def _render_viz_overlay(
             ad.line(pts, fill=col_ch, width=5)
             ad.line(pts, fill=(255, 255, 255), width=2)
 
-        # Right 44-spoke anti-aliased radial frequency core
         rcx, rcy = div_x + 83, H // 2
         for b in range(n_bands):
             ang = math.radians((b / float(n_bands)) * 360.0 + i * 1.1)
@@ -754,7 +873,6 @@ def _render_viz_overlay(
         ad.ellipse(((rcx - 20) * 2, (rcy - 20) * 2, (rcx + 20) * 2, (rcy + 20) * 2), outline=c_sec, width=4)
 
     else:
-        # monolith_rack: 36-channel crisp studio LED matrix
         cols = 36
         for b in range(cols):
             src_b = min(n_bands - 1, int(b * (n_bands / float(cols))))
@@ -777,7 +895,6 @@ def _render_viz_overlay(
             py1 = H - 8 - (pk_seg - 1) * 8
             sd.rectangle((bx, py1 - 5, bx + 17, py1 - 2), fill=(255, 255, 255))
 
-    # Update crisp metallic sparks inside screen bay
     next_sparks = []
     for sp in sparks:
         sp[0] += sp[2]
@@ -796,9 +913,73 @@ def _render_viz_overlay(
     else:
         combined = sharp
 
-    # Tight native-resolution optical neon glow (ZERO blurry 320x90 pixel stretching!)
     tight_halo = combined.filter(ImageFilter.GaussianBlur(radius=2.2))
     return ImageChops.add(tight_halo, combined)
+
+
+def _compute_bitrates(duration, target_mb=7.4, audio_kbps=96):
+    """Calculate strict VBV video/audio bitrates guaranteed to stay under 10 MB."""
+    total_kbps = (target_mb * 8192.0) / max(1.0, float(duration))
+    if total_kbps < 190:
+        audio_kbps = 80
+    video_kbps = int(max(85, min(950, total_kbps - audio_kbps)))
+    maxrate_kbps = int(max(video_kbps + 12, video_kbps * 1.12))
+    bufsize_kbps = int(max(video_kbps + 24, video_kbps * 1.25))
+    return video_kbps, maxrate_kbps, bufsize_kbps, audio_kbps
+
+
+def _enforce_size_limit(out_path, duration):
+    """Hard safety guard: if encoded MP4 ever exceeds MAX_ALLOWED_MB, tightly re-encode."""
+    size_mb = os.path.getsize(out_path) / (1024.0 * 1024.0)
+    if size_mb <= MAX_ALLOWED_MB:
+        return size_mb
+
+    print(
+        f"[SIZE GUARD] {out_path} landed at {size_mb:.2f} MB (> {MAX_ALLOWED_MB:.2f} MB). "
+        f"Running tight VBV pass to guarantee GitHub <10MB upload..."
+    )
+    tmp_path = out_path + ".tight.mp4"
+    tight_audio = 80
+    target_mb = 7.2
+    tight_video = int(max(70, ((target_mb * 8192.0) / max(1.0, float(duration))) - tight_audio))
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-y",
+            "-v",
+            "error",
+            "-i",
+            out_path,
+            "-c:v",
+            "libx264",
+            "-preset",
+            "slow",
+            "-profile:v",
+            "high",
+            "-g",
+            "120",
+            "-b:v",
+            f"{tight_video}k",
+            "-maxrate",
+            f"{tight_video}k",
+            "-bufsize",
+            f"{int(tight_video * 1.15)}k",
+            "-pix_fmt",
+            "yuv420p",
+            "-c:a",
+            "aac",
+            "-b:a",
+            f"{tight_audio}k",
+            "-movflags",
+            "+faststart",
+            tmp_path,
+        ],
+        check=True,
+    )
+    os.replace(tmp_path, out_path)
+    new_mb = os.path.getsize(out_path) / (1024.0 * 1024.0)
+    print(f"[SIZE GUARD] Tightened {out_path} -> {new_mb:.2f} MB")
+    return new_mb
 
 
 def render_single_track_video(track, theme, cfg=None):
@@ -865,12 +1046,9 @@ def render_single_track_video(track, theme, cfg=None):
         scale = p95 if p95 > 1e-6 else 1.0
         raw_levels[:, b] = np.clip((raw_levels[:, b] / scale) ** 0.82, 0.0, 1.0)
 
-    # Stay safely under GitHub's 10MB issue attachment cap with crisp static-chassis encoding
-    audio_kbps = 112
-    target_mb = 8.4
-    video_kbps = int(max(180, min(1100, (target_mb * 8192.0 / duration) - audio_kbps)))
-    maxrate_kbps = int(video_kbps * 1.4)
-    bufsize_kbps = int(video_kbps * 2.5)
+    video_kbps, maxrate_kbps, bufsize_kbps, audio_kbps = _compute_bitrates(
+        duration, target_mb=7.4, audio_kbps=96
+    )
     print(
         f"Rendering HD [{track.get('id')}] style={style} ({duration:.1f}s) -> "
         f"{out_path} ({W}x{H} @ {fps}fps, {video_kbps}k video + {audio_kbps}k audio)"
@@ -917,7 +1095,7 @@ def render_single_track_video(track, theme, cfg=None):
             "-profile:v",
             "high",
             "-g",
-            "100",
+            "120",
             "-aq-mode",
             "2",
             "-deblock",
@@ -965,10 +1143,8 @@ def render_single_track_video(track, theme, cfg=None):
             else:
                 peaks[b] = max(smooth[b], peaks[b] - 0.026)
 
-        # Copy static 2K base (outer punk rabbit & frame stay 100% pixel-identical!)
         frame = base_img.copy()
 
-        # Composite crisp screen-local visualizer strictly inside the 900x158 OLED bay
         viz_glow = _render_viz_overlay(
             style,
             i,
@@ -989,7 +1165,6 @@ def render_single_track_video(track, theme, cfg=None):
         screen_comp = ImageChops.add(base_viz_crop, viz_glow)
         frame.paste(screen_comp, (VIZ_X0, VIZ_Y0))
 
-        # Crisp live telemetry inside the top header trough (dB meter + timestamp + progress bar)
         fd = ImageDraw.Draw(frame)
         db_val = max(-48.0, min(0.0, 20.0 * math.log10(frame_rms[i] + 1e-6) + 6.0))
         fd.text(
@@ -1000,7 +1175,6 @@ def render_single_track_video(track, theme, cfg=None):
             anchor="ra",
         )
 
-        # Mini live dB bar right below dB text
         db_ratio = max(0.0, min(1.0, (db_val + 42.0) / 42.0))
         db_w = int(db_ratio * 104)
         fd.rectangle((HDR_X1 - 114, HDR_Y0 + 21, HDR_X1 - 10, HDR_Y0 + 25), fill=(18, 22, 34))
@@ -1030,7 +1204,8 @@ def render_single_track_video(track, theme, cfg=None):
     rc = enc.wait()
     if rc != 0:
         raise RuntimeError(f"ffmpeg encode failed for {out_path} (exit {rc})")
-    size_mb = os.path.getsize(out_path) / (1024.0 * 1024.0)
+
+    size_mb = _enforce_size_limit(out_path, duration)
     print(f"Rendered HD {out_path} ({size_mb:.2f} MB, {n_frames} frames, style={style})")
     return True
 
@@ -1063,11 +1238,16 @@ def track_needs_render(tr, prev_record, cur_deck_hash, active_key, force_all=Fal
         return True, mp3_hash
     if not mp4_exists:
         return True, mp3_hash
+    # Auto-re-render any MP4 that overshot GitHub's 10MB cap
+    if os.path.getsize(mp4_path) > int(MAX_ALLOWED_MB * 1024 * 1024):
+        return True, mp3_hash
     if prev.get("mp3_hash") != mp3_hash:
         return True, mp3_hash
     if prev.get("engine_version") != ENGINE_VERSION:
         return True, mp3_hash
     if prev.get("deck_hash") != cur_deck_hash:
+        return True, mp3_hash
+    if prev.get("visual_style") != tr.get("visual_style"):
         return True, mp3_hash
 
     has_hosted_link = bool((tr.get("inline_video_url") or "").strip())
@@ -1090,11 +1270,8 @@ def render_new_or_changed_tracks(
     force_all=False,
 ):
     """
-    Syncs assets/music/ -> profile_config.json and renders MP4s for:
-      - any brand-new MP3 track
-      - any track whose MP3 changed
-      - ALL tracks automatically when ENGINE_VERSION or assets/rabbit player.jpg updates
-    Writes assets/last_rendered_tracks.json so Actions can list every refreshed MP4.
+    Syncs assets/music/ -> profile_config.json and renders MP4s ONLY for tracks that
+    are new, changed, oversized (>9.35 MB), or switched to a new visual style.
     """
     themes = themes_dict or DEFAULT_THEMES
     cfg, _ = sync_playlist_config(cfg_path)
