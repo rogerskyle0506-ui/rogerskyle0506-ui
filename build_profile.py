@@ -5,12 +5,18 @@ import json
 import math
 import os
 import random
+import re
 import shutil
 import subprocess
 import sys
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
+
+try:
+    import music_engine
+except ImportError:
+    music_engine = None
 
 THEMES = {
     "grunge-pink": {
@@ -107,7 +113,7 @@ def wrap_lines(text, width, max_lines=3):
 
 def github_request(url, method="GET", payload=None):
     headers = {
-        "User-Agent": "Rabbit-Neon-Engine-V10",
+        "User-Agent": "Rabbit-Neon-Engine-V11",
         "Accept": "application/vnd.github+json",
     }
     token = os.environ.get("GITHUB_TOKEN")
@@ -251,6 +257,29 @@ def get_live_data(username):
         "top_langs": top_langs_str,
         "repo_map": repo_map,
     }
+
+
+def get_playlist(cfg):
+    pl = cfg.get("playlist")
+    if isinstance(pl, list) and pl:
+        return pl
+    music = cfg.get("music", {})
+    mp3 = music.get("mp3_file", "theme.mp3")
+    url = (music.get("inline_video_url") or "").strip()
+    if os.path.isfile(mp3) or url:
+        return [
+            {
+                "id": "track_01",
+                "title": music.get("title", "RABBiT ANTHEM — ORIGINAL TRACK"),
+                "artist": music.get("artist", cfg.get("brand_name", "RABBiT PRODUCTIONS")),
+                "mp3_file": mp3,
+                "mp4_file": "assets/profile_track.mp4",
+                "visual_style": "reactor_core",
+                "visual_seed": 1337,
+                "inline_video_url": url,
+            }
+        ]
+    return []
 
 
 def make_banner_svg(cfg, theme):
@@ -524,6 +553,178 @@ def make_theme_button_svg(theme_key, theme_data, is_active):
 """
 
 
+def make_track_rack_header_svg(hosted_count, total_audio_count, theme):
+    v_main = theme["video_main"]
+    v_sec = theme["secondary"]
+    v_dim = theme["video_dim"]
+    count_lbl = f"{hosted_count:02d} INLINE DECKS // {total_audio_count:02d} STEREO TRACKS"
+
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="800" height="62" viewBox="0 0 800 62">
+  <defs>
+    <linearGradient id="rackHeadGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="{v_main}"/>
+      <stop offset="50%" stop-color="{v_sec}"/>
+      <stop offset="100%" stop-color="{v_main}"/>
+    </linearGradient>
+    <pattern id="rackGrid" width="18" height="18" patternUnits="userSpaceOnUse">
+      <path d="M 18 0 L 0 0 0 18" fill="none" stroke="#1b2030" stroke-width="0.7"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="62" fill="{CANVAS_BG}"/>
+  <polygon points="16,4 784,4 794,14 794,48 784,58 16,58 6,48 6,14" fill="#090a12" stroke="url(#rackHeadGrad)" stroke-width="1.8"/>
+  <polygon points="17,6 783,6 792,15 792,47 783,56 17,56 8,47 8,15" fill="url(#rackGrid)"/>
+  <polygon points="6,14 12,8 12,54 6,48" fill="{v_main}"/>
+  <polygon points="794,14 788,8 788,54 794,48" fill="{v_sec}"/>
+  <circle cx="28" cy="31" r="5" fill="{v_main}">
+    <animate attributeName="opacity" values="1;0.25;1" dur="1.1s" repeatCount="indefinite"/>
+  </circle>
+  <text x="44" y="36" font-family="'Segoe UI', Impact, Arial Black, sans-serif" font-size="18" font-weight="900" letter-spacing="1.4" fill="#ffffff">INSTANT TRACK RACK</text>
+  <text x="272" y="36" font-family="'Consolas', monospace" font-size="12.5" font-weight="bold" fill="{v_sec}">// CLICK ANY SLOT BELOW TO DROP DECK</text>
+  <polygon points="564,15 776,15 782,21 782,47 558,47 558,21" fill="#05060b" stroke="{v_dim}" stroke-width="1.2"/>
+  <text x="670" y="35" text-anchor="middle" font-family="'Consolas', monospace" font-size="11" font-weight="bold" fill="{v_main}">{esc(count_lbl)}</text>
+</svg>
+"""
+
+
+def make_track_slot_svg(track, slot_num, theme):
+    v_main = theme["video_main"]
+    v_sec = theme["secondary"]
+    v_tert = theme["tertiary"]
+    v_dim = theme["video_dim"]
+    accent = v_main if slot_num % 2 == 0 else v_sec
+
+    title = esc(clip(track.get("title", f"TRACK {slot_num:02d}"), 34).upper())
+    style_lbl = esc(str(track.get("visual_style", "reactor_core")).upper())
+    num_str = f"{slot_num:02d}"
+
+    bars = []
+    for k in range(5):
+        bx = 594 + k * 9
+        dur = 0.78 + (k % 3) * 0.19
+        h_hi = 22 + (k % 3) * 5
+        bars.append(
+            f'<rect x="{bx}" y="30" width="5" height="10" fill="{accent if k % 2 == 0 else v_tert}">'
+            f'<animate attributeName="height" values="6;{h_hi};9;{h_hi - 4};6" dur="{dur:.2f}s" repeatCount="indefinite"/>'
+            f'<animate attributeName="y" values="38;{44 - h_hi};35;{48 - h_hi};38" dur="{dur:.2f}s" repeatCount="indefinite"/>'
+            f"</rect>"
+        )
+
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="800" height="58" viewBox="0 0 800 58">
+  <defs>
+    <linearGradient id="slotScan{slot_num}" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="{accent}" stop-opacity="0"/>
+      <stop offset="50%" stop-color="{accent}" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="{accent}" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="58" fill="{CANVAS_BG}"/>
+  <polygon points="14,4 786,4 794,12 794,46 786,54 14,54 6,46 6,12" fill="#0b0c14" stroke="{accent}" stroke-opacity="0.78" stroke-width="1.6"/>
+  <polygon points="6,12 13,5 13,53 6,46" fill="{accent}"/>
+
+  <rect x="-120" y="5" width="120" height="48" fill="url(#slotScan{slot_num})">
+    <animate attributeName="x" values="-120;820" dur="{3.2 + (slot_num % 3) * 0.6:.1f}s" repeatCount="indefinite"/>
+  </rect>
+
+  <!-- Track Index Badge -->
+  <polygon points="24,13 78,13 84,19 84,45 24,45" fill="#05060b" stroke="{accent}" stroke-width="1.3"/>
+  <text x="53" y="35" text-anchor="middle" font-family="'Consolas', monospace" font-size="17" font-weight="bold" fill="{accent}">{num_str}</text>
+
+  <!-- Track Title + Archetype Tag -->
+  <text x="98" y="29" font-family="'Segoe UI', Arial Black, sans-serif" font-size="16.5" font-weight="900" letter-spacing="0.6" fill="#ffffff">{title}</text>
+  <text x="98" y="46" font-family="'Consolas', monospace" font-size="11" font-weight="bold" fill="#8b94b4">DECK_SHADER // <tspan fill="{v_sec}">{style_lbl}</tspan> // INSTANT LOAD</text>
+
+  <!-- Live Micro Equalizer -->
+  <g>{''.join(bars)}</g>
+
+  <!-- Expand CTA -->
+  <polygon points="656,14 776,14 782,20 782,44 650,44 650,20" fill="#06070d" stroke="{v_dim}" stroke-width="1.2"/>
+  <text x="716" y="34" text-anchor="middle" font-family="'Consolas', monospace" font-size="12" font-weight="bold" fill="{v_tert}">▶ OPEN DECK</text>
+</svg>
+"""
+
+
+def make_music_deck_svg(cfg, theme, total_tracks, has_inline):
+    v_main = theme["video_main"]
+    v_sec = theme["secondary"]
+    v_tert = theme["tertiary"]
+    track_badge = f"{total_tracks} TRACKS" if total_tracks != 1 else "1 TRACK"
+
+    if has_inline:
+        return f"""<svg xmlns="http://www.w3.org/2000/svg" width="800" height="74" viewBox="0 0 800 74">
+  <defs>
+    <linearGradient id="vizBarGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="{v_main}"/>
+      <stop offset="50%" stop-color="{v_sec}"/>
+      <stop offset="100%" stop-color="{v_tert}"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="74" fill="{CANVAS_BG}"/>
+  <polygon points="16,6 784,6 794,16 794,58 784,68 16,68 6,58 6,16" fill="#0b0c15" stroke="url(#vizBarGrad)" stroke-width="2.2"/>
+  <polygon points="6,16 14,8 14,66 6,58" fill="{v_main}"/>
+  <circle cx="34" cy="37" r="6" fill="{v_tert}">
+    <animate attributeName="opacity" values="1;0.25;1" dur="1.25s" repeatCount="indefinite"/>
+  </circle>
+  <text x="52" y="34" font-family="'Segoe UI', Arial Black, sans-serif" font-size="16" font-weight="900" letter-spacing="0.8" fill="#ffffff">LAUNCH FULL STEREO DJ DECK &amp; 6-MODE VISUALIZER</text>
+  <text x="52" y="54" font-family="'Consolas', monospace" font-size="12" font-weight="bold" fill="{v_sec}">PLAY / PAUSE / STOP / PREV / NEXT / SHUFFLE // {esc(track_badge)} READY</text>
+  <text x="748" y="44" font-family="'Consolas', monospace" font-size="21" font-weight="bold" fill="{v_tert}">&gt;&gt;
+    <animate attributeName="x" values="742;756;742" dur="1.15s" repeatCount="indefinite"/>
+  </text>
+</svg>
+"""
+
+    music = cfg.get("music", {})
+    title = esc(clip(music.get("title", "RABBiT ANTHEM — ORIGINAL TRACK"), 32))
+    artist = esc(music.get("artist", cfg["brand_name"]))
+    sub = (
+        f"CLICK TO LAUNCH LIVE DJ DECK ({track_badge} LOADED)"
+        if total_tracks > 0
+        else "UPLOAD MP3 TRACKS INTO assets/music/ TO ACTIVATE"
+    )
+
+    bars = []
+    colors = [theme["primary"], theme["secondary"], theme["tertiary"]]
+    for i in range(8):
+        bx = 636 + i * 16
+        c = colors[i % 3]
+        dur = 0.9 + (i % 4) * 0.22
+        bars.append(
+            f'<rect x="{bx}" y="62" width="10" height="40" rx="3" fill="{c}">'
+            f'<animate attributeName="height" values="18;{68 + (i%3)*12};26;{56 + (i%2)*18};18" dur="{dur:.2f}s" repeatCount="indefinite"/>'
+            f'<animate attributeName="y" values="94;{44 - (i%3)*12};86;{56 - (i%2)*18};94" dur="{dur:.2f}s" repeatCount="indefinite"/>'
+            f"</rect>"
+        )
+
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="800" height="154" viewBox="0 0 800 154">
+  <defs>
+    <linearGradient id="deckGlow" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="{theme['primary']}"/>
+      <stop offset="50%" stop-color="{theme['secondary']}"/>
+      <stop offset="100%" stop-color="{theme['tertiary']}"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="154" fill="{CANVAS_BG}"/>
+  <rect x="6" y="6" width="788" height="142" rx="14" fill="#0d0d17" stroke="url(#deckGlow)" stroke-width="2.4"/>
+
+  <circle cx="74" cy="77" r="44" fill="#120d1d" stroke="{theme['primary']}" stroke-width="3">
+    <animate attributeName="stroke-opacity" values="1;0.35;1" dur="1.6s" repeatCount="indefinite"/>
+  </circle>
+  <polygon points="64,55 64,99 98,77" fill="{theme['tertiary']}"/>
+
+  <text x="140" y="46" font-family="'Consolas', monospace" font-size="14" font-weight="bold" fill="{theme['secondary']}">⚡ RABBiT SOUND SYSTEM // {artist}</text>
+  <text x="140" y="82" font-family="'Segoe UI', Arial Black, sans-serif" font-size="25" font-weight="900" fill="#ffffff">{title}</text>
+  <text x="140" y="109" font-family="'Consolas', monospace" font-size="13" font-weight="bold" fill="{theme['tertiary']}">▶ {sub}</text>
+
+  <rect x="140" y="124" width="470" height="6" rx="3" fill="#1e1e33"/>
+  <rect x="140" y="124" width="160" height="6" rx="3" fill="url(#deckGlow)">
+    <animate attributeName="x" values="140;450;140" dur="4.5s" repeatCount="indefinite"/>
+  </rect>
+
+  <g>{''.join(bars)}</g>
+</svg>
+"""
+
+
 def _norm_key(name):
     return "".join(ch for ch in os.path.splitext(name.lower())[0] if ch.isalnum())
 
@@ -731,7 +932,6 @@ def prepare_card_layers(bg_path, accent_hex):
 def make_card_fx_svg(fx, idx, accent, sec, tert):
     if fx == "rabbit_tv":
         return f"""
-  <!-- RABBiT TV LIVE SHADER FX: CYBER-EYE FLARE + NEON TUBE SURGE + CRT TEAR -->
   <g pointer-events="none">
     <circle cx="319" cy="119" r="14" fill="{accent}" opacity="0.25" filter="url(#cardGlow{idx})">
       <animate attributeName="r" values="7;17;9;15;7" dur="2.9s" repeatCount="indefinite"/>
@@ -754,7 +954,6 @@ def make_card_fx_svg(fx, idx, accent, sec, tert):
 
     if fx == "win7":
         return f"""
-  <!-- WIN7 REVIVAL LIVE SHADER FX: CRACKLING HIGH-VOLTAGE CPU ARCS -->
   <g fill="none" stroke-linecap="round" stroke-linejoin="round" pointer-events="none">
     <g filter="url(#cardSecGlow{idx})" opacity="0">
       <polyline points="234,158 256,136 268,140 284,116 306,122 332,88 358,68" stroke="{sec}" stroke-width="2.6"/>
@@ -774,7 +973,6 @@ def make_card_fx_svg(fx, idx, accent, sec, tert):
 
     if fx == "r3dfox":
         return f"""
-  <!-- R3DFOX LIVE SHADER FX: ENCRYPTED SIGNAL PULSE + NEON FOX EYE GLINT -->
   <g pointer-events="none">
     <polyline points="300,114 316,114 324,102 331,126 340,94 348,132 356,104 364,122 372,114 388,114" fill="none" stroke="{tert}" stroke-width="2.4" stroke-dasharray="140" filter="url(#cardSecGlow{idx})">
       <animate attributeName="stroke-dashoffset" values="140;0;-140" dur="1.8s" repeatCount="indefinite"/>
@@ -792,7 +990,6 @@ def make_card_fx_svg(fx, idx, accent, sec, tert):
 
     if fx == "mirrorcast":
         return f"""
-  <!-- MIRRORCAST LIVE SHADER FX: EXPANDING LASER TRANSMISSION RINGS + BEAM SURGE -->
   <g fill="none" pointer-events="none">
     <ellipse cx="268" cy="112" rx="10" ry="30" stroke="{accent}" stroke-width="2.2" filter="url(#cardGlow{idx})" opacity="0">
       <animate attributeName="cx" values="296;212;176" dur="2.2s" repeatCount="indefinite"/>
@@ -816,7 +1013,6 @@ def make_card_fx_svg(fx, idx, accent, sec, tert):
 
     if fx == "gaming":
         return f"""
-  <!-- GAMING LIVE SHADER FX: ARCADE RIG VOLTAGE SURGE + TACTICAL CROSSHAIR -->
   <g fill="none" pointer-events="none">
     <rect x="226" y="34" width="150" height="122" stroke="{accent}" stroke-width="2" stroke-dasharray="36 480" filter="url(#cardGlow{idx})">
       <animate attributeName="stroke-dashoffset" values="516;0" dur="2.6s" repeatCount="indefinite"/>
@@ -831,7 +1027,6 @@ def make_card_fx_svg(fx, idx, accent, sec, tert):
 
     if fx == "computer":
         return f"""
-  <!-- COMPUTER LIVE SHADER FX: LIQUID COOLANT ENERGY FLOW + LOOP PULSE -->
   <g fill="none" pointer-events="none">
     <polyline points="246,56 356,30 370,70 364,178 244,176 246,56" stroke="{sec}" stroke-width="2.2" stroke-dasharray="26 520" filter="url(#cardSecGlow{idx})">
       <animate attributeName="stroke-dashoffset" values="546;0" dur="2.5s" repeatCount="indefinite"/>
@@ -843,7 +1038,6 @@ def make_card_fx_svg(fx, idx, accent, sec, tert):
 
     if fx == "tv":
         return f"""
-  <!-- TV BROADCAST LIVE SHADER FX: CRT SWEEP + RACK SIGNAL PULSE -->
   <g pointer-events="none">
     <rect x="228" y="34" width="142" height="3" fill="{sec}" opacity="0.45" filter="url(#cardSecGlow{idx})">
       <animate attributeName="y" values="36;186;36" dur="4.2s" repeatCount="indefinite"/>
@@ -855,7 +1049,6 @@ def make_card_fx_svg(fx, idx, accent, sec, tert):
   </g>"""
 
     return f"""
-  <!-- GENERIC UNDERGROUND SHADER FX: HIGH-VOLTAGE CONDUIT SURGE -->
   <g fill="none" pointer-events="none">
     <polyline points="274,16 274,108 308,120 308,204" stroke="{sec}" stroke-width="2.2" stroke-dasharray="18 180" filter="url(#cardSecGlow{idx})">
       <animate attributeName="stroke-dashoffset" values="198;0" dur="2.1s" repeatCount="indefinite"/>
@@ -916,7 +1109,9 @@ def _is_valid_image_file(path):
     if not path or not os.path.isfile(path):
         return False
     low = os.path.basename(path).lower()
-    if low.endswith((".svg", ".py", ".json", ".yml", ".yaml", ".md", ".txt", ".mp3", ".mp4", ".html")):
+    if low.endswith(
+        (".svg", ".py", ".json", ".yml", ".yaml", ".md", ".txt", ".mp3", ".mp4", ".html")
+    ):
         return False
     try:
         from PIL import Image
@@ -935,7 +1130,6 @@ def find_footer_image(cfg):
         if _is_valid_image_file(found):
             return found
 
-    # Priority exact & normalized matches for "rabbit message" and related names
     for candidate in (
         "rabbit message.jpg",
         "rabbit message.png",
@@ -956,18 +1150,15 @@ def find_footer_image(cfg):
         if _is_valid_image_file(found):
             return found
 
-    # Smart fallback scan across assets/ first, then repo root
     for folder in ("assets", "."):
         if not os.path.isdir(folder):
             continue
         entries = sorted(os.listdir(folder))
-        # Pass 1: any image containing both "rabbit" and "message"
         for fname in entries:
             full = os.path.join(folder, fname)
             norm = _norm_key(fname)
             if "rabbit" in norm and "message" in norm and _is_valid_image_file(full):
                 return full
-        # Pass 2: any image containing message/footer/contact/signal/bunker
         for fname in entries:
             full = os.path.join(folder, fname)
             norm = _norm_key(fname)
@@ -982,7 +1173,6 @@ def prepare_footer_layers(img_path, theme):
     import numpy as np
     from PIL import Image, ImageEnhance, ImageFilter
 
-    # 2x resolution inner canvas (matches 784x324 SVG viewport)
     W, H = 1568, 648
     GW, GH = 784, 324
     resample = getattr(Image, "Resampling", Image).LANCZOS
@@ -990,7 +1180,6 @@ def prepare_footer_layers(img_path, theme):
     c_main = np.array(hex_to_rgb(theme["video_main"]), dtype=np.float32)
     c_sec = np.array(hex_to_rgb(theme["secondary"]), dtype=np.float32)
 
-    # 1. Procedural dark brushed gunmetal steel backdrop on full 1568x648 canvas
     rng = np.random.default_rng(404)
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
     bg = np.zeros((H, W, 3), dtype=np.float32)
@@ -1003,7 +1192,6 @@ def prepare_footer_layers(img_path, theme):
     d_left = np.sqrt(((xx - 280.0) / 420.0) ** 2 + ((yy - 320.0) / 310.0) ** 2)
     bg += (np.clip(1.0 - d_left, 0.0, 1.0) ** 2.2 * 0.13)[:, :, None] * c_main[None, None, :]
 
-    # 2. Load & frame the high-def Roger Rabbit bunker portrait cleanly on the right
     src = Image.open(img_path).convert("RGB")
     sw, sh = src.size
 
@@ -1021,7 +1209,6 @@ def prepare_footer_layers(img_path, theme):
     p_arr = np.array(portrait_hi, dtype=np.float32)
     x_start = W - scale_w
 
-    # Smooth cosine dissolve along the left edge of the photo so it melts into dark steel
     blend = np.ones((H, scale_w), dtype=np.float32)
     fade_px = min(210, int(scale_w * 0.34))
     t = np.linspace(0.0, 1.0, fade_px, dtype=np.float32)
@@ -1045,7 +1232,6 @@ def prepare_footer_layers(img_path, theme):
     base_img.save(buf_base, format="JPEG", quality=88, optimize=True)
     base_b64 = base64.b64encode(buf_base.getvalue()).decode("ascii")
 
-    # 3. Extract ONLY real glowing neon & monitor pixels from the portrait onto transparent live pulse layer
     p_lo_w = max(1, scale_w // 2)
     p_lo = portrait_hi.resize((p_lo_w, GH), resample)
     larr = np.array(p_lo, dtype=np.float32)
@@ -1054,7 +1240,9 @@ def prepare_footer_layers(img_path, theme):
     chroma = max_c - min_c
     luma = 0.299 * larr[:, :, 0] + 0.587 * larr[:, :, 1] + 0.114 * larr[:, :, 2]
 
-    neon_mask = np.clip((chroma - 48.0) / 100.0, 0.0, 1.0) * np.clip((max_c - 125.0) / 95.0, 0.0, 1.0)
+    neon_mask = np.clip((chroma - 48.0) / 100.0, 0.0, 1.0) * np.clip(
+        (max_c - 125.0) / 95.0, 0.0, 1.0
+    )
 
     gy, gx = np.mgrid[0:GH, 0:p_lo_w].astype(np.float32)
     in_sign_zone = ((gy < GH * 0.34) & (gx > p_lo_w * 0.38)).astype(np.float32)
@@ -1432,662 +1620,6 @@ def make_operator_showcase_svg(cfg, state, theme):
 """
 
 
-def load_font(paths, size):
-    from PIL import ImageFont
-
-    for p in paths:
-        if os.path.exists(p):
-            try:
-                return ImageFont.truetype(p, size)
-            except Exception:
-                pass
-    return ImageFont.load_default()
-
-
-def chamfer_poly(x0, y0, x1, y1, cut):
-    return [
-        (x0 + cut, y0),
-        (x1 - cut, y0),
-        (x1, y0 + cut),
-        (x1, y1 - cut),
-        (x1 - cut, y1),
-        (x0 + cut, y1),
-        (x0, y1 - cut),
-        (x0, y0 + cut),
-    ]
-
-
-def build_industrial_backdrop(W, H, cfg, theme):
-    import numpy as np
-    from PIL import Image, ImageChops, ImageDraw, ImageFilter
-
-    c_main = hex_to_rgb(theme["video_main"])
-    c_dim = hex_to_rgb(theme["video_dim"])
-    music = cfg.get("music", {})
-    title = clip(music.get("title", "RABBiT ANTHEM — ORIGINAL TRACK"), 32).upper()
-    artist = clip(music.get("artist", cfg["brand_name"]), 24).upper()
-
-    rng = np.random.default_rng(777)
-
-    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
-    arr = np.zeros((H, W, 3), dtype=np.float32)
-    arr[:, :, 0] = 7.0
-    arr[:, :, 1] = 8.0
-    arr[:, :, 2] = 11.0
-
-    row_streaks = rng.normal(0.0, 3.2, (H, 1, 1)).astype(np.float32)
-    micro_grit = rng.normal(0.0, 2.4, (H, W, 1)).astype(np.float32)
-    arr += row_streaks + micro_grit
-
-    d_reactor = np.sqrt(((xx - 166.0) / 190.0) ** 2 + ((yy - 180.0) / 160.0) ** 2)
-    d_deck = np.sqrt(((xx - 790.0) / 480.0) ** 2 + ((yy - 245.0) / 145.0) ** 2)
-    glow_field = (
-        np.clip(1.0 - d_reactor, 0.0, 1.0) ** 2 * 0.16
-        + np.clip(1.0 - d_deck, 0.0, 1.0) ** 2 * 0.10
-    )
-    for ch in range(3):
-        arr[:, :, ch] += glow_field * c_main[ch]
-
-    arr[0::3, :, :] *= 0.86
-
-    vx = (xx - W * 0.5) / (W * 0.52)
-    vy = (yy - H * 0.5) / (H * 0.55)
-    vignette = np.clip(1.0 - 0.36 * (vx * vx + vy * vy), 0.52, 1.0)
-    arr *= vignette[:, :, None]
-
-    base = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), mode="RGB")
-    draw = ImageDraw.Draw(base)
-
-    for gx in range(28, W - 20, 36):
-        draw.line([(gx, 26), (gx, H - 26)], fill=(15, 17, 23), width=1)
-    for gy in range(34, H - 26, 36):
-        draw.line([(20, gy), (W - 20, gy)], fill=(15, 17, 23), width=1)
-
-    for _ in range(38):
-        sx = int(rng.integers(24, W - 80))
-        sy = int(rng.integers(20, H - 20))
-        slen = int(rng.integers(24, 140))
-        dy = int(rng.integers(-6, 7))
-        shade = int(rng.integers(20, 44))
-        draw.line(
-            [(sx, sy), (sx + slen, sy + dy)],
-            fill=(shade, shade + 2, shade + 6),
-            width=1,
-        )
-
-    outer = chamfer_poly(8, 8, W - 9, H - 9, 20)
-    inner = chamfer_poly(13, 13, W - 14, H - 14, 17)
-    draw.polygon(outer, outline=(46, 50, 62))
-    draw.line(outer + [outer[0]], fill=(54, 58, 72), width=2)
-    draw.line(inner + [inner[0]], fill=c_dim, width=2)
-
-    for stripe_x in range(44, W - 56, 22):
-        draw.polygon(
-            [
-                (stripe_x, 14),
-                (stripe_x + 10, 14),
-                (stripe_x + 4, 22),
-                (stripe_x - 6, 22),
-            ],
-            fill=(26, 28, 36),
-        )
-        draw.polygon(
-            [
-                (stripe_x, H - 22),
-                (stripe_x + 10, H - 22),
-                (stripe_x + 4, H - 14),
-                (stripe_x - 6, H - 14),
-            ],
-            fill=(26, 28, 36),
-        )
-
-    for sx in (44, 66, 88, W - 110, W - 88, W - 66):
-        draw.polygon(
-            [(sx, 14), (sx + 10, 14), (sx + 4, 22), (sx - 6, 22)], fill=c_dim
-        )
-        draw.polygon(
-            [(sx, H - 22), (sx + 10, H - 22), (sx + 4, H - 14), (sx - 6, H - 14)],
-            fill=c_dim,
-        )
-
-    for bx, by in [
-        (30, 34),
-        (W - 31, 34),
-        (30, H - 35),
-        (W - 31, H - 35),
-        (314, 34),
-        (314, H - 35),
-    ]:
-        draw.ellipse(
-            (bx - 6, by - 6, bx + 6, by + 6),
-            fill=(18, 20, 27),
-            outline=(66, 72, 88),
-            width=1,
-        )
-        draw.line([(bx - 3, by - 3), (bx + 3, by + 3)], fill=(95, 102, 120), width=1)
-
-    draw.line([(314, 46), (314, H - 46)], fill=(38, 42, 54), width=2)
-    draw.line([(317, 56), (317, H - 56)], fill=c_dim, width=1)
-
-    draw.ellipse((46, 60, 286, 300), fill=(5, 6, 9), outline=(42, 46, 58), width=2)
-    draw.ellipse((54, 68, 278, 292), outline=c_dim, width=1)
-
-    for deg in range(0, 360, 15):
-        rad = math.radians(deg)
-        r0 = 114 if deg % 45 == 0 else 117
-        r1 = 123
-        x0 = 166 + math.cos(rad) * r0
-        y0 = 180 + math.sin(rad) * r0
-        x1 = 166 + math.cos(rad) * r1
-        y1 = 180 + math.sin(rad) * r1
-        col = c_main if deg % 90 == 0 else (58, 62, 76)
-        draw.line([(x0, y0), (x1, y1)], fill=col, width=2 if deg % 90 == 0 else 1)
-
-    ear_l = [(145, 152), (120, 82), (138, 76), (146, 96), (151, 88), (160, 145)]
-    ear_r = [(172, 145), (186, 82), (206, 78), (214, 108), (196, 102), (187, 152)]
-    skull = [
-        (124, 168),
-        (143, 146),
-        (189, 146),
-        (208, 168),
-        (200, 206),
-        (182, 232),
-        (150, 232),
-        (132, 206),
-    ]
-    jaw_inner = [(146, 206), (186, 206), (178, 226), (154, 226)]
-
-    draw.polygon(ear_l, fill=(14, 15, 22), outline=(92, 98, 118))
-    draw.polygon(ear_r, fill=(14, 15, 22), outline=(92, 98, 118))
-    draw.polygon(skull, fill=(16, 17, 25), outline=(105, 112, 134))
-    draw.polygon(jaw_inner, fill=(8, 9, 14), outline=(58, 62, 78))
-
-    draw.line([(132, 165), (166, 176), (200, 165)], fill=(70, 76, 94), width=2)
-    for vx in (156, 166, 176):
-        draw.line([(vx, 210), (vx, 223)], fill=(86, 92, 112), width=2)
-    draw.polygon([(161, 194), (171, 194), (166, 202)], fill=c_main)
-
-    static_neon = Image.new("RGB", (W, H), (0, 0, 0))
-    sn = ImageDraw.Draw(static_neon)
-    sn.line(ear_l + [ear_l[0]], fill=c_main, width=2)
-    sn.line(ear_r + [ear_r[0]], fill=c_main, width=2)
-    sn.line(skull + [skull[0]], fill=c_main, width=2)
-    sn.line(outer + [outer[0]], fill=c_dim, width=2)
-
-    osc_poly = chamfer_poly(334, 118, 1252, 188, 10)
-    spec_poly = chamfer_poly(334, 196, 1252, 306, 10)
-    db_poly = chamfer_poly(1078, 62, 1252, 110, 8)
-
-    draw.polygon(osc_poly, fill=(3, 4, 6), outline=(48, 52, 66))
-    draw.line(osc_poly + [osc_poly[0]], fill=(58, 62, 78), width=2)
-    draw.line([(342, 153), (1244, 153)], fill=(18, 20, 28), width=1)
-    for tx in range(360, 1240, 44):
-        draw.line([(tx, 149), (tx, 157)], fill=(26, 29, 40), width=1)
-
-    draw.polygon(spec_poly, fill=(3, 4, 6), outline=(48, 52, 66))
-    draw.line(spec_poly + [spec_poly[0]], fill=(58, 62, 78), width=2)
-    draw.line([(342, 282), (1244, 282)], fill=(38, 42, 56), width=1)
-
-    draw.polygon(db_poly, fill=(4, 5, 8), outline=(54, 58, 72))
-    draw.line(db_poly + [db_poly[0]], fill=c_dim, width=2)
-
-    draw.rectangle((514, 315, 1252, 326), fill=(4, 5, 8), outline=(46, 50, 64), width=1)
-
-    bold_paths = [
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
-    ]
-    mono_paths = [
-        "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf",
-        "/usr/share/fonts/truetype/liberation/LiberationMono-Bold.ttf",
-    ]
-    f_title = load_font(bold_paths, 34)
-    f_sub = load_font(mono_paths, 13)
-    f_tiny = load_font(mono_paths, 11)
-
-    draw.text(
-        (336, 36),
-        f"// RABBiT_AUDIO_CORE :: {artist}",
-        font=f_sub,
-        fill=(142, 150, 174),
-    )
-    draw.text(
-        (1250, 36),
-        "RAW_SIGNAL // 44.1KHZ // OVERDRIVE",
-        font=f_sub,
-        fill=(102, 110, 132),
-        anchor="ra",
-    )
-    draw.text(
-        (166, 309),
-        "REACTOR // LIVE",
-        font=f_tiny,
-        fill=(120, 128, 152),
-        anchor="ma",
-    )
-
-    draw.text((339, 69), title, font=f_title, fill=c_main)
-    draw.text((334, 67), title, font=f_title, fill=(242, 245, 252))
-    sn.text((336, 68), title, font=f_title, fill=c_dim)
-
-    s_glow = (
-        static_neon.resize((320, 90), getattr(Image, "Resampling", Image).BILINEAR)
-        .filter(ImageFilter.GaussianBlur(radius=4))
-        .resize((W, H), getattr(Image, "Resampling", Image).BILINEAR)
-    )
-    base = ImageChops.add(base, s_glow)
-    base = ImageChops.add(base, static_neon)
-    return base
-
-
-def render_deck_video():
-    import numpy as np
-    from PIL import Image, ImageChops, ImageDraw, ImageFilter
-
-    with open("profile_config.json", "r", encoding="utf-8") as f:
-        cfg = json.load(f)
-
-    username = cfg["username"]
-    state = load_state(cfg.get("default_theme", "grunge-pink"), username)
-    active_key = state["active_theme"]
-    theme = THEMES[active_key]
-
-    mp3_path = cfg.get("music", {}).get("mp3_file", "theme.mp3")
-    out_path = "assets/profile_track.mp4"
-
-    if not os.path.exists(mp3_path):
-        print(f"Missing {mp3_path}; skipping video render.")
-        return
-
-    W, H = 1280, 360
-    fps = 20
-    sr = 22050
-
-    c_main = hex_to_rgb(theme["video_main"])
-    c_hot = hex_to_rgb(theme["video_hot"])
-    c_dim = hex_to_rgb(theme["video_dim"])
-    c_acc = hex_to_rgb(theme["video_accent"])
-
-    decode = subprocess.run(
-        [
-            "ffmpeg",
-            "-v",
-            "error",
-            "-i",
-            mp3_path,
-            "-f",
-            "f32le",
-            "-ac",
-            "1",
-            "-ar",
-            str(sr),
-            "-",
-        ],
-        capture_output=True,
-        check=True,
-    )
-    samples = np.frombuffer(decode.stdout, dtype=np.float32)
-    n_samples = len(samples)
-    duration = max(1.0, n_samples / float(sr))
-    n_frames = max(1, int(duration * fps))
-
-    n_bands = 44
-    win_size = 2048
-    window = np.hanning(win_size).astype(np.float32)
-    bin_edges = np.geomspace(3, win_size // 2 - 2, n_bands + 1)
-    band_slices = []
-    for b in range(n_bands):
-        lo = int(bin_edges[b])
-        hi = max(lo + 1, int(bin_edges[b + 1]))
-        band_slices.append((lo, min(hi, win_size // 2)))
-
-    raw_levels = np.zeros((n_frames, n_bands), dtype=np.float32)
-    frame_rms = np.zeros(n_frames, dtype=np.float32)
-
-    for i in range(n_frames):
-        center = int((i / float(fps)) * sr)
-        start = max(0, center - win_size // 2)
-        chunk = samples[start : start + win_size]
-        if len(chunk) < win_size:
-            chunk = np.pad(chunk, (0, win_size - len(chunk)))
-        frame_rms[i] = float(np.sqrt(np.mean(chunk * chunk) + 1e-10))
-        mag = np.abs(np.fft.rfft(chunk * window))
-        for b, (lo, hi) in enumerate(band_slices):
-            raw_levels[i, b] = float(np.mean(mag[lo:hi]))
-
-    for b in range(n_bands):
-        p95 = float(np.percentile(raw_levels[:, b], 95))
-        scale = p95 if p95 > 1e-6 else 1.0
-        raw_levels[:, b] = np.clip((raw_levels[:, b] / scale) ** 0.82, 0.0, 1.0)
-
-    audio_kbps = 112
-    target_mb = 8.4
-    video_kbps = int(max(150, min(900, (target_mb * 8192.0 / duration) - audio_kbps)))
-    maxrate_kbps = int(video_kbps * 1.35)
-    bufsize_kbps = int(video_kbps * 2.5)
-    print(
-        f"Encoding {W}x{H} @ {fps}fps ({duration:.1f}s) -> video {video_kbps}k + audio {audio_kbps}k"
-    )
-
-    base_img = build_industrial_backdrop(W, H, cfg, theme)
-    mono_paths = [
-        "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf",
-        "/usr/share/fonts/truetype/liberation/LiberationMono-Bold.ttf",
-    ]
-    f_hud = load_font(mono_paths, 14)
-    f_db = load_font(mono_paths, 16)
-    resample_bilinear = getattr(Image, "Resampling", Image).BILINEAR
-
-    enc = subprocess.Popen(
-        [
-            "ffmpeg",
-            "-y",
-            "-v",
-            "error",
-            "-f",
-            "rawvideo",
-            "-vcodec",
-            "rawvideo",
-            "-pix_fmt",
-            "rgb24",
-            "-s",
-            f"{W}x{H}",
-            "-r",
-            str(fps),
-            "-i",
-            "-",
-            "-i",
-            mp3_path,
-            "-map",
-            "0:v",
-            "-map",
-            "1:a",
-            "-c:v",
-            "libx264",
-            "-preset",
-            "medium",
-            "-b:v",
-            f"{video_kbps}k",
-            "-maxrate",
-            f"{maxrate_kbps}k",
-            "-bufsize",
-            f"{bufsize_kbps}k",
-            "-pix_fmt",
-            "yuv420p",
-            "-c:a",
-            "aac",
-            "-b:a",
-            f"{audio_kbps}k",
-            "-movflags",
-            "+faststart",
-            "-shortest",
-            out_path,
-        ],
-        stdin=subprocess.PIPE,
-    )
-
-    smooth = np.full(n_bands, 0.06, dtype=np.float32)
-    peaks = np.full(n_bands, 0.06, dtype=np.float32)
-    sparks = []
-    prng = random.Random(1337)
-    prev_bass = 0.0
-    total_m, total_s = divmod(duration, 60.0)
-    total_str = f"{int(total_m):02d}:{total_s:04.1f}"
-
-    eye_l = [(137, 171), (160, 179), (156, 188), (139, 182)]
-    eye_r = [(195, 171), (172, 179), (176, 188), (193, 182)]
-
-    for i in range(n_frames):
-        target = raw_levels[i]
-        for b in range(n_bands):
-            if target[b] >= smooth[b]:
-                smooth[b] = 0.74 * target[b] + 0.26 * smooth[b]
-            else:
-                smooth[b] = max(0.04, smooth[b] * 0.76)
-            if smooth[b] >= peaks[b]:
-                peaks[b] = smooth[b]
-            else:
-                peaks[b] = max(smooth[b], peaks[b] - 0.026)
-
-        bass = float(np.mean(smooth[0:5]))
-        bass_jump = bass - prev_bass
-        prev_bass = bass
-
-        neon = Image.new("RGB", (W, H), (0, 0, 0))
-        nd = ImageDraw.Draw(neon)
-
-        rot1 = (i * 2.4) % 360
-        rot2 = (-i * 1.7) % 360
-        ring_w = 4 if bass > 0.58 else 2
-        nd.arc((56, 70, 276, 290), start=rot1, end=rot1 + 78, fill=c_main, width=ring_w)
-        nd.arc(
-            (56, 70, 276, 290),
-            start=rot1 + 180,
-            end=rot1 + 258,
-            fill=c_main,
-            width=ring_w,
-        )
-        nd.arc((68, 82, 264, 278), start=rot2, end=rot2 + 54, fill=c_acc, width=2)
-        nd.arc(
-            (68, 82, 264, 278),
-            start=rot2 + 180,
-            end=rot2 + 234,
-            fill=c_acc,
-            width=2,
-        )
-
-        eye_col = (255, 255, 255) if bass > 0.52 else c_hot
-        nd.polygon(eye_l, fill=eye_col, outline=c_main)
-        nd.polygon(eye_r, fill=eye_col, outline=c_main)
-        if bass > 0.62:
-            nd.line([(126, 179), (206, 179)], fill=c_main, width=2)
-
-        center_s = int((i / float(fps)) * sr)
-        w_start = max(0, center_s - 256)
-        w_chunk = samples[w_start : w_start + 512]
-        if len(w_chunk) < 512:
-            w_chunk = np.pad(w_chunk, (0, 512 - len(w_chunk)))
-        w_sub = w_chunk[::4]
-        amp_norm = max(0.06, float(np.max(np.abs(w_sub))))
-        gain = min(1.0, frame_rms[i] * 5.2) * 27.0
-        pts = []
-        for idx_p in range(128):
-            px = 344 + idx_p * 7.05
-            py = 153.0 - (float(w_sub[idx_p]) / amp_norm) * gain
-            py = max(124.0, min(182.0, py))
-            pts.append((px, py))
-        nd.line(pts, fill=c_main, width=3)
-        nd.line(pts, fill=c_hot, width=1)
-
-        for b in range(n_bands):
-            bx = 353 + b * 20
-            lvl = float(smooth[b])
-            bh = max(4, int(lvl * 76))
-            y_top = 280 - bh
-
-            nd.rectangle((bx, y_top, bx + 13, 280), fill=c_main)
-            if lvl > 0.55:
-                hot_h = max(4, int((lvl - 0.45) * 42))
-                nd.rectangle(
-                    (bx + 2, y_top, bx + 11, min(280, y_top + hot_h)), fill=c_hot
-                )
-
-            pk_y = max(202, 280 - int(float(peaks[b]) * 76))
-            nd.rectangle((bx, pk_y - 2, bx + 13, pk_y), fill=(255, 255, 255))
-
-            ref_h = max(2, int(bh * 0.24))
-            nd.rectangle((bx, 284, bx + 13, min(302, 284 + ref_h)), fill=c_dim)
-
-            if lvl > 0.78 and prng.random() < 0.14 and len(sparks) < 36:
-                sparks.append(
-                    [
-                        float(bx + 6),
-                        float(y_top - 2),
-                        prng.uniform(-1.6, 1.6),
-                        prng.uniform(-4.2, -1.6),
-                        prng.randint(8, 16),
-                    ]
-                )
-
-        for slit_y in range(206, 280, 6):
-            nd.line([(342, slit_y), (1244, slit_y)], fill=(0, 0, 0), width=2)
-
-        next_sparks = []
-        for sp in sparks:
-            sp[0] += sp[2]
-            sp[1] += sp[3]
-            sp[3] += 0.24
-            sp[4] -= 1
-            if sp[4] > 0 and 338 < sp[0] < 1248 and 198 < sp[1] < 280:
-                col_s = (255, 255, 255) if sp[4] > 6 else c_main
-                nd.rectangle(
-                    (sp[0] - 1, sp[1] - 1, sp[0] + 1, sp[1] + 1), fill=col_s
-                )
-                next_sparks.append(sp)
-        sparks = next_sparks
-
-        db_val = max(-48.0, min(0.0, 20.0 * math.log10(frame_rms[i] + 1e-6) + 6.0))
-        nd.text(
-            (1242, 68),
-            f"{db_val:+.1f} dB",
-            font=f_db,
-            fill=c_hot if db_val > -4.0 else c_main,
-            anchor="ra",
-        )
-        meter_fill = int(max(0.0, min(1.0, (db_val + 42.0) / 42.0)) * 156)
-        if meter_fill > 2:
-            nd.rectangle((1088, 93, 1088 + meter_fill, 101), fill=c_main)
-            if meter_fill > 125:
-                nd.rectangle(
-                    (1088 + 125, 93, 1088 + meter_fill, 101), fill=(255, 255, 255)
-                )
-
-        cur_sec = i / float(fps)
-        cm, cs = divmod(cur_sec, 60.0)
-        nd.text(
-            (336, 312),
-            f"{int(cm):02d}:{cs:04.1f} / {total_str}",
-            font=f_hud,
-            fill=c_hot,
-        )
-
-        prog = i / float(max(1, n_frames - 1))
-        px_end = 516 + max(6, int(prog * 734))
-        nd.rectangle((516, 317, px_end, 324), fill=c_main)
-        nd.rectangle((max(516, px_end - 8), 316, px_end, 325), fill=(255, 255, 255))
-
-        glow_wide = (
-            neon.resize((320, 90), resample_bilinear)
-            .filter(ImageFilter.GaussianBlur(radius=4))
-            .resize((W, H), resample_bilinear)
-        )
-        glow_tight = (
-            neon.resize((640, 180), resample_bilinear)
-            .filter(ImageFilter.GaussianBlur(radius=2))
-            .resize((W, H), resample_bilinear)
-        )
-
-        frame = ImageChops.add(base_img, glow_wide)
-        frame = ImageChops.add(frame, glow_tight)
-        frame = ImageChops.add(frame, neon)
-
-        if bass_jump > 0.14 and bass > 0.62:
-            for _ in range(2):
-                gy = prng.randint(52, H - 72)
-                gh = prng.randint(10, 20)
-                shift = prng.choice([-16, -12, 12, 16])
-                strip = frame.crop((0, gy, W, gy + gh))
-                frame.paste(strip, (shift, gy))
-
-        enc.stdin.write(frame.tobytes())
-
-    enc.stdin.close()
-    rc = enc.wait()
-    if rc != 0:
-        raise RuntimeError(f"ffmpeg encode failed with exit code {rc}")
-    size_mb = os.path.getsize(out_path) / (1024.0 * 1024.0)
-    print(
-        f"Rendered Industrial Cyber-Rabbit Deck: {out_path} ({size_mb:.2f} MB, {n_frames} frames)"
-    )
-
-
-def make_music_deck_svg(cfg, theme, has_mp3):
-    music = cfg.get("music", {})
-    has_inline = bool((music.get("inline_video_url") or "").strip())
-
-    if has_inline:
-        return f"""<svg xmlns="http://www.w3.org/2000/svg" width="800" height="72" viewBox="0 0 800 72">
-  <defs>
-    <linearGradient id="vizBarGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="{theme['primary']}"/>
-      <stop offset="50%" stop-color="{theme['secondary']}"/>
-      <stop offset="100%" stop-color="{theme['tertiary']}"/>
-    </linearGradient>
-  </defs>
-  <rect width="800" height="72" fill="{CANVAS_BG}"/>
-  <rect x="6" y="6" width="788" height="60" rx="12" fill="#0d0d17" stroke="url(#vizBarGrad)" stroke-width="2"/>
-  <circle cx="34" cy="36" r="6" fill="{theme['tertiary']}">
-    <animate attributeName="opacity" values="1;0.25;1" dur="1.3s" repeatCount="indefinite"/>
-  </circle>
-  <text x="54" y="41" font-family="'Consolas', monospace" font-size="15.5" font-weight="bold" fill="#ffffff">⚡ CLICK TO LAUNCH FULL-SCREEN INTERACTIVE AUDIO VISUALIZER</text>
-  <text x="748" y="42" font-family="'Consolas', monospace" font-size="20" font-weight="bold" fill="{theme['tertiary']}">&gt;&gt;
-    <animate attributeName="x" values="742;756;742" dur="1.2s" repeatCount="indefinite"/>
-  </text>
-</svg>
-"""
-
-    title = esc(clip(music.get("title", "RABBiT ANTHEM — ORIGINAL TRACK"), 32))
-    artist = esc(music.get("artist", cfg["brand_name"]))
-    sub = (
-        "CLICK TO LAUNCH LIVE NEON AUDIO PLAYER &amp; VISUALIZER"
-        if has_mp3
-        else "UPLOAD theme.mp3 TO ACTIVATE FULL NEON AUDIO VISUALIZER"
-    )
-
-    bars = []
-    colors = [theme["primary"], theme["secondary"], theme["tertiary"]]
-    for i in range(8):
-        bx = 636 + i * 16
-        c = colors[i % 3]
-        dur = 0.9 + (i % 4) * 0.22
-        bars.append(
-            f'<rect x="{bx}" y="62" width="10" height="40" rx="3" fill="{c}">'
-            f'<animate attributeName="height" values="18;{68 + (i%3)*12};26;{56 + (i%2)*18};18" dur="{dur:.2f}s" repeatCount="indefinite"/>'
-            f'<animate attributeName="y" values="94;{44 - (i%3)*12};86;{56 - (i%2)*18};94" dur="{dur:.2f}s" repeatCount="indefinite"/>'
-            f"</rect>"
-        )
-
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="800" height="154" viewBox="0 0 800 154">
-  <defs>
-    <linearGradient id="deckGlow" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="{theme['primary']}"/>
-      <stop offset="50%" stop-color="{theme['secondary']}"/>
-      <stop offset="100%" stop-color="{theme['tertiary']}"/>
-    </linearGradient>
-  </defs>
-
-  <rect width="800" height="154" fill="{CANVAS_BG}"/>
-  <rect x="6" y="6" width="788" height="142" rx="14" fill="#0d0d17" stroke="url(#deckGlow)" stroke-width="2.4"/>
-
-  <circle cx="74" cy="77" r="44" fill="#120d1d" stroke="{theme['primary']}" stroke-width="3">
-    <animate attributeName="stroke-opacity" values="1;0.35;1" dur="1.6s" repeatCount="indefinite"/>
-  </circle>
-  <polygon points="64,55 64,99 98,77" fill="{theme['tertiary']}"/>
-
-  <text x="140" y="46" font-family="'Consolas', monospace" font-size="14" font-weight="bold" fill="{theme['secondary']}">⚡ RABBiT SOUND SYSTEM // {artist}</text>
-  <text x="140" y="82" font-family="'Segoe UI', Arial Black, sans-serif" font-size="25" font-weight="900" fill="#ffffff">{title}</text>
-  <text x="140" y="109" font-family="'Consolas', monospace" font-size="13" font-weight="bold" fill="{theme['tertiary']}">▶ {sub}</text>
-
-  <rect x="140" y="124" width="470" height="6" rx="3" fill="#1e1e33"/>
-  <rect x="140" y="124" width="160" height="6" rx="3" fill="url(#deckGlow)">
-    <animate attributeName="x" values="140;450;140" dur="4.5s" repeatCount="indefinite"/>
-  </rect>
-
-  <g>{''.join(bars)}</g>
-</svg>
-"""
-
-
 def make_project_card_svg(proj, idx, live, username, theme, cfg):
     accents = [theme["primary"], theme["secondary"], theme["tertiary"], theme["primary"]]
     accent = accents[idx % len(accents)]
@@ -2128,7 +1660,9 @@ def make_project_card_svg(proj, idx, live, username, theme, cfg):
     if bg_path:
         try:
             base_b64, glow_b64 = prepare_card_layers(bg_path, accent)
-            print(f"Card {idx} ({proj['name']}): wired living 2K art -> {os.path.basename(bg_path)} [fx={fx}]")
+            print(
+                f"Card {idx} ({proj['name']}): wired living 2K art -> {os.path.basename(bg_path)} [fx={fx}]"
+            )
         except Exception as e:
             print(f"Card {idx} backdrop note ({bg_path}): {e}")
 
@@ -2139,11 +1673,9 @@ def make_project_card_svg(proj, idx, live, username, theme, cfg):
     photo_layers = ""
     if base_b64:
         photo_layers = f"""
-    <!-- 2K High-Def Underground Artwork Base -->
     <image x="7" y="7" width="386" height="214" preserveAspectRatio="xMidYMid slice"
            href="data:image/jpeg;base64,{base_b64}"
            xlink:href="data:image/jpeg;base64,{base_b64}"/>
-    <!-- Python NumPy-Extracted Live Pulsing Neon Energy Map -->
     <image x="7" y="7" width="386" height="214" preserveAspectRatio="xMidYMid slice"
            href="data:image/png;base64,{glow_b64}"
            xlink:href="data:image/png;base64,{glow_b64}">
@@ -2317,23 +1849,19 @@ def make_footer_svg(cfg, theme):
 
     if base_b64:
         art_block = f"""
-    <!-- High-Def Seamless Bunker Portrait + Brushed Steel Base -->
     <image x="8" y="8" width="784" height="324" preserveAspectRatio="xMidYMid slice"
            href="data:image/jpeg;base64,{base_b64}"
            xlink:href="data:image/jpeg;base64,{base_b64}"/>
-    <!-- NumPy-Extracted Live Flickering ROGER RABBIT Neon & CRT Glow Layer -->
     <image x="8" y="8" width="784" height="324" preserveAspectRatio="xMidYMid slice"
            href="data:image/png;base64,{glow_b64}"
            xlink:href="data:image/png;base64,{glow_b64}">
       <animate attributeName="opacity" values="0.40;1;0.62;1;0.24;0.96;0.40" keyTimes="0;0.22;0.44;0.50;0.54;0.78;1" dur="3.8s" repeatCount="indefinite"/>
     </image>
-    <!-- Live Neon Sign High-Voltage Snap Crackle -->
     <g fill="none" stroke-linecap="round" stroke-linejoin="round" filter="url(#ftSecGlow)" opacity="0">
       <polyline points="638,44 662,38 688,36 720,40 748,50" stroke="{v_sec}" stroke-width="2.4"/>
       <polyline points="638,44 662,38 688,36 720,40 748,50" stroke="#ffffff" stroke-width="1"/>
       <animate attributeName="opacity" values="0;0;1;0.15;0.95;0;0" keyTimes="0;0.30;0.32;0.34;0.36;0.41;1" dur="4.1s" repeatCount="indefinite"/>
     </g>
-    <!-- Left Comms Terminal Readability Veil -->
     <rect x="8" y="8" width="540" height="324" fill="url(#ftLeftVeil)"/>"""
     else:
         art_block = """
@@ -2391,15 +1919,12 @@ def make_footer_svg(cfg, theme):
   <g clip-path="url(#ftClip)">
     {art_block}
 
-    <!-- Subtle Industrial Grid Across Left Comms Bay -->
     <rect x="8" y="8" width="490" height="324" fill="url(#ftGrid)"/>
 
-    <!-- Slow Vertical Tactical Scanner Beam -->
     <rect x="8" y="-56" width="784" height="52" fill="url(#ftScan)">
       <animate attributeName="y" values="-56;346" dur="5.8s" repeatCount="indefinite"/>
     </rect>
 
-    <!-- Live Power Conduits Linking Message Panel Into Bunker -->
     <g fill="none" stroke="#222738" stroke-width="1.6">
       <polyline points="452,82 486,82 504,100 546,100"/>
       <polyline points="452,258 486,258 504,240 546,240"/>
@@ -2414,14 +1939,11 @@ def make_footer_svg(cfg, theme):
     </g>
   </g>
 
-  <!-- Hazard Caution Rails Top & Bottom -->
   {''.join(hazards)}
 
-  <!-- Chamfered Armor Chassis Frame -->
   <polygon points="{outer_pts}" fill="none" stroke="#30364a" stroke-width="2.4"/>
   <polygon points="{inner_pts}" fill="none" stroke="{v_dim}" stroke-width="1.4"/>
 
-  <!-- Continuous High-Voltage Laser Perimeter Trace -->
   <polygon points="{outer_pts}" fill="none" stroke="{v_main}" stroke-width="2.6" stroke-dasharray="96 2080" filter="url(#ftMainGlow)">
     <animate attributeName="stroke-dashoffset" values="2176;0" dur="4.6s" repeatCount="indefinite"/>
   </polygon>
@@ -2429,10 +1951,8 @@ def make_footer_svg(cfg, theme):
     <animate attributeName="stroke-dashoffset" values="2176;0" dur="4.6s" repeatCount="indefinite"/>
   </polygon>
 
-  <!-- Heavy Left Neon Power Rail -->
   <polygon points="6,24 13,17 13,323 6,316" fill="{v_main}"/>
 
-  <!-- Corner Hex Armor Bolts -->
   <g fill="#10121b" stroke="#505872" stroke-width="1.2">
     <circle cx="22" cy="24" r="4.5"/><line x1="19" y1="21" x2="25" y2="27"/>
     <circle cx="778" cy="24" r="4.5"/><line x1="775" y1="21" x2="781" y2="27"/>
@@ -2440,7 +1960,6 @@ def make_footer_svg(cfg, theme):
     <circle cx="778" cy="316" r="4.5"/><line x1="775" y1="313" x2="781" y2="319"/>
   </g>
 
-  <!-- LEFT DIRECT-COMMS TERMINAL CONTENT -->
   <polygon points="32,36 276,36 284,44 284,64 32,64" fill="#06070d" fill-opacity="0.90" stroke="{v_sec}" stroke-opacity="0.80" stroke-width="1.2"/>
   <circle cx="48" cy="50" r="4.5" fill="{v_tert}">
     <animate attributeName="opacity" values="1;0.2;1" dur="1.2s" repeatCount="indefinite"/>
@@ -2455,14 +1974,12 @@ def make_footer_svg(cfg, theme):
     <text x="32" y="193" font-family="'Segoe UI', Arial, sans-serif" font-size="14.5" fill="#b4bcd8">Zero middlemen. Tell me what you want built or fixed.</text>
   </g>
 
-  <!-- Live Encrypted Transmission Trace Strip -->
   <rect x="32" y="210" width="418" height="30" fill="#04050a" fill-opacity="0.88" stroke="#22283a" stroke-width="1"/>
   <text x="44" y="229" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="#8b94b4">TX_LINE</text>
   <polyline points="110,225 148,225 160,215 170,235 182,218 194,232 206,225 258,225 270,214 280,236 292,219 304,230 316,225 388,225 400,216 410,234 422,225 442,225" fill="none" stroke="{v_tert}" stroke-width="2" stroke-dasharray="360" filter="url(#ftSecGlow)">
     <animate attributeName="stroke-dashoffset" values="360;0;-360" dur="2.8s" repeatCount="indefinite"/>
   </polyline>
 
-  <!-- Chamfered High-Voltage Clickable CTA Bar -->
   <polygon points="32,254 440,254 450,264 450,302 42,302 32,292" fill="#0c0914" stroke="url(#ftBtnGrad)" stroke-width="2.2" filter="url(#ftMainGlow)"/>
   <polygon points="32,254 42,254 42,302 32,292" fill="{v_main}"/>
   <text x="58" y="284" font-family="'Consolas', monospace" font-size="15.5" font-weight="bold" fill="#ffffff">▶ CLICK TO SEND DIRECT SIGNAL</text>
@@ -2473,151 +1990,819 @@ def make_footer_svg(cfg, theme):
 """
 
 
-def build_music_player_page(cfg, theme):
-    music = cfg.get("music", {})
-    title = esc(music.get("title", "RABBiT ANTHEM"))
-    artist = esc(music.get("artist", cfg["brand_name"]))
-    mp3_name = music.get("mp3_file", "theme.mp3")
-    username = cfg["username"]
+def _safe_web_audio_name(idx, mp3_path):
+    base = os.path.splitext(os.path.basename(mp3_path))[0].lower()
+    slug = re.sub(r"[^a-z0-9]+", "_", base).strip("_") or f"track_{idx + 1:02d}"
+    return f"{idx + 1:02d}_{slug}.mp3"
 
-    os.makedirs("docs", exist_ok=True)
-    if os.path.exists(mp3_name):
-        shutil.copyfile(mp3_name, os.path.join("docs", mp3_name))
+
+def build_music_player_page(cfg, theme):
+    """Builds a full-control underground industrial stereo DJ deck in docs/index.html."""
+    username = cfg["username"]
+    brand = cfg.get("brand_name", "RABBiT PRODUCTIONS")
+    playlist = get_playlist(cfg)
+
+    os.makedirs("docs/music", exist_ok=True)
+    web_tracks = []
+
+    for idx, tr in enumerate(playlist):
+        mp3_src = tr.get("mp3_file", "")
+        if mp3_src and os.path.isfile(mp3_src):
+            web_name = _safe_web_audio_name(idx, mp3_src)
+            dst_path = os.path.join("docs", "music", web_name)
+            shutil.copyfile(mp3_src, dst_path)
+            web_tracks.append(
+                {
+                    "id": tr.get("id", f"track_{idx + 1:02d}"),
+                    "num": f"{idx + 1:02d}",
+                    "title": str(tr.get("title", f"TRACK {idx + 1:02d}")).upper(),
+                    "artist": str(tr.get("artist", brand)).upper(),
+                    "style": str(tr.get("visual_style", "reactor_core")).lower(),
+                    "src": f"./music/{web_name}",
+                }
+            )
+
+    # Preserve legacy root copy of theme.mp3 inside docs/ if present
+    if os.path.isfile("theme.mp3"):
+        shutil.copyfile("theme.mp3", os.path.join("docs", "theme.mp3"))
+
+    tracks_json = json.dumps(web_tracks, ensure_ascii=False).replace("</", "<\\/")
+    v_main = theme["video_main"]
+    v_hot = theme["video_hot"]
+    v_sec = theme["secondary"]
+    v_tert = theme["tertiary"]
+    v_dim = theme["video_dim"]
+    bg_a = theme["bg_a"]
+    bg_b = theme["bg_b"]
+    theme_label = esc(theme["label"])
 
     page_html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{title} // {artist}</title>
+  <title>{esc(brand)} // INDUSTRIAL STEREO DECK</title>
   <style>
+    :root {{
+      --main: {v_main};
+      --hot: {v_hot};
+      --sec: {v_sec};
+      --tert: {v_tert};
+      --dim: {v_dim};
+      --bg-a: {bg_a};
+      --bg-b: {bg_b};
+    }}
     * {{ box-sizing: border-box; margin: 0; padding: 0; }}
     body {{
       min-height: 100vh;
-      background: radial-gradient(circle at top, {theme['bg_b']}, {theme['bg_a']} 70%);
-      color: #ffffff;
+      background:
+        repeating-linear-gradient(0deg, rgba(0,0,0,0.28) 0px, rgba(0,0,0,0.28) 1px, transparent 1px, transparent 3px),
+        radial-gradient(circle at 50% 0%, var(--bg-b), var(--bg-a) 72%);
+      color: #eef2ff;
       font-family: 'Segoe UI', Arial, sans-serif;
       display: flex;
       align-items: center;
       justify-content: center;
+      padding: 18px;
+    }}
+    .chassis {{
+      width: 100%;
+      max-width: 960px;
+      background: #07080e;
+      border: 2px solid #2f3548;
+      box-shadow: 0 0 0 1px var(--dim), 0 0 42px rgba(0, 0, 0, 0.85), 0 0 28px {v_main}38;
+      position: relative;
       padding: 20px;
     }}
-    .deck {{
-      width: 100%;
-      max-width: 780px;
-      background: #07070c;
-      border: 2px solid {theme['video_main']};
-      padding: 28px;
-      box-shadow: 0 0 40px {theme['video_main']}55;
-      text-align: center;
+    .hazard-rail {{
+      height: 7px;
+      background: repeating-linear-gradient(-45deg, var(--dim), var(--dim) 10px, #12141e 10px, #12141e 20px);
+      margin-bottom: 14px;
     }}
-    .tag {{
+    .hazard-rail.bottom {{ margin: 14px 0 0 0; }}
+    .topbar {{
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid #1e2334;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }}
+    .sys-tag {{
       font-family: Consolas, monospace;
-      color: #9aa2b8;
+      font-size: 12px;
       font-weight: bold;
-      letter-spacing: 2px;
-      font-size: 13px;
-      margin-bottom: 10px;
+      letter-spacing: 1.4px;
+      color: var(--sec);
     }}
-    h1 {{
-      font-size: 32px;
+    .mode-pill {{
+      font-family: Consolas, monospace;
+      font-size: 11px;
+      font-weight: bold;
+      padding: 4px 10px;
+      border: 1px solid var(--main);
+      color: var(--hot);
+      background: #0d0914;
+    }}
+    .now-panel {{
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 10px;
+      margin-bottom: 12px;
+    }}
+    .track-title {{
+      font-size: clamp(20px, 4vw, 30px);
       font-weight: 900;
-      text-shadow: 0 0 18px {theme['video_main']};
-      margin-bottom: 18px;
+      letter-spacing: 1px;
+      text-shadow: 0 0 16px {v_main}aa;
+      line-height: 1.15;
+    }}
+    .track-meta {{
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      color: #9ba5c4;
+      margin-top: 4px;
+    }}
+    .db-readout {{
+      font-family: Consolas, monospace;
+      font-size: 16px;
+      font-weight: bold;
+      color: var(--hot);
+      background: #040509;
+      border: 1px solid #2b3145;
+      padding: 6px 12px;
+      min-width: 112px;
+      text-align: right;
+    }}
+    .viz-frame {{
+      position: relative;
+      background: #030407;
+      border: 1.5px solid #2c3348;
+      box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.9);
+      margin-bottom: 14px;
     }}
     canvas {{
       width: 100%;
-      height: 200px;
-      background: #030306;
-      border: 1px solid {theme['video_main']}88;
-      margin-bottom: 20px;
+      height: 250px;
       display: block;
     }}
-    audio {{ width: 100%; margin-bottom: 18px; }}
+    .timeline-row {{
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      font-family: Consolas, monospace;
+      font-size: 12.5px;
+      color: var(--hot);
+    }}
+    .scrub-bar {{
+      flex: 1;
+      height: 10px;
+      background: #121521;
+      border: 1px solid #2c3348;
+      cursor: pointer;
+      position: relative;
+    }}
+    .scrub-fill {{
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--main), var(--sec));
+      box-shadow: 0 0 10px var(--main);
+      pointer-events: none;
+    }}
+    .controls {{
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding: 12px;
+      background: #0b0d16;
+      border: 1px solid #23283b;
+    }}
+    .btn-group {{
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }}
     .btn {{
-      display: inline-block;
-      padding: 12px 24px;
-      background: #100b14;
-      border: 2px solid {theme['video_main']};
-      color: #ffffff;
-      text-decoration: none;
+      background: #0f111c;
+      border: 1.5px solid #353c54;
+      color: #eef2ff;
       font-family: Consolas, monospace;
       font-weight: bold;
-      font-size: 14px;
+      font-size: 12.5px;
+      padding: 9px 14px;
       cursor: pointer;
-      margin: 6px;
+      text-decoration: none;
+      letter-spacing: 0.6px;
+      transition: all 0.14s ease;
     }}
-    .btn:hover {{ background: {theme['video_main']}; color: #050509; }}
+    .btn:hover {{
+      border-color: var(--main);
+      color: #ffffff;
+      box-shadow: 0 0 12px {v_main}66;
+    }}
+    .btn.primary {{
+      border-color: var(--main);
+      background: #190a16;
+      color: var(--hot);
+    }}
+    .btn.active {{
+      border-color: var(--tert);
+      color: var(--tert);
+      box-shadow: 0 0 10px {v_tert}55;
+    }}
+    .right-ctrl {{
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      color: #9ba5c4;
+    }}
+    input[type="range"] {{
+      accent-color: var(--main);
+      width: 96px;
+      cursor: pointer;
+    }}
+    select.shader-select {{
+      background: #06070d;
+      border: 1px solid var(--sec);
+      color: var(--sec);
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      font-weight: bold;
+      padding: 6px 8px;
+      cursor: pointer;
+    }}
+    .rack-head {{
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      font-weight: bold;
+      color: var(--sec);
+      margin-bottom: 8px;
+      letter-spacing: 1px;
+    }}
+    .queue {{
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }}
+    .q-item {{
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #090b13;
+      border: 1px solid #24293d;
+      border-left: 4px solid #353c54;
+      padding: 10px 12px;
+      cursor: pointer;
+      text-align: left;
+      color: #dce2f8;
+      font-family: inherit;
+      transition: all 0.14s ease;
+    }}
+    .q-item:hover {{
+      border-color: var(--sec);
+      background: #0f1320;
+    }}
+    .q-item.playing {{
+      border-color: var(--main);
+      border-left-color: var(--main);
+      background: #160b16;
+      box-shadow: 0 0 14px {v_main}44;
+    }}
+    .q-num {{
+      font-family: Consolas, monospace;
+      font-weight: bold;
+      font-size: 15px;
+      color: var(--main);
+      min-width: 24px;
+    }}
+    .q-info {{ min-width: 0; flex: 1; }}
+    .q-title {{
+      font-weight: 800;
+      font-size: 13.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }}
+    .q-sub {{
+      font-family: Consolas, monospace;
+      font-size: 10.5px;
+      color: #8892b0;
+      margin-top: 2px;
+    }}
+    .footer-bar {{
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      border-top: 1px solid #1e2334;
+      padding-top: 12px;
+    }}
   </style>
 </head>
 <body>
-  <div class="deck">
-    <div class="tag">// RABBiT_AUDIO_CORE :: INDUSTRIAL VISUALIZER</div>
-    <h1>{title}</h1>
-    <canvas id="viz" width="720" height="200"></canvas>
-    <audio id="player" controls autoplay loop src="./{esc(mp3_name)}"></audio>
-    <div>
-      <button class="btn" onclick="startAudio()">▶ ENGAGE OVERDRIVE</button>
-      <a class="btn" href="https://github.com/{esc(username)}">⬅ RETURN TO PROFILE</a>
+  <div class="chassis">
+    <div class="hazard-rail"></div>
+    <div class="topbar">
+      <div class="sys-tag">// RABBiT_AUDIO_CORE :: LIVE INDUSTRIAL STEREO DECK</div>
+      <div class="mode-pill">THEME: {theme_label} // 6-SHADER ENGINE</div>
     </div>
+
+    <div class="now-panel">
+      <div>
+        <div class="track-title" id="trackTitle">INITIALIZING DECK...</div>
+        <div class="track-meta" id="trackMeta">SLOT 01 // READY</div>
+      </div>
+      <div class="db-readout" id="dbReadout">-48.0 dB</div>
+    </div>
+
+    <div class="viz-frame">
+      <canvas id="viz" width="916" height="250"></canvas>
+    </div>
+
+    <div class="timeline-row">
+      <span id="curTime">00:00</span>
+      <div class="scrub-bar" id="scrubBar"><div class="scrub-fill" id="scrubFill"></div></div>
+      <span id="durTime">00:00</span>
+    </div>
+
+    <div class="controls">
+      <div class="btn-group">
+        <button class="btn" id="btnPrev" title="Previous Track">&laquo; PREV</button>
+        <button class="btn primary" id="btnPlay">&#9654; PLAY</button>
+        <button class="btn" id="btnPause">&#10074;&#10074; PAUSE</button>
+        <button class="btn" id="btnStop">&#9632; STOP</button>
+        <button class="btn" id="btnNext" title="Next Track">NEXT &raquo;</button>
+        <button class="btn" id="btnShuffle">SHUFFLE: OFF</button>
+      </div>
+      <div class="right-ctrl">
+        <span>SHADER:</span>
+        <select class="shader-select" id="shaderSelect">
+          <option value="auto">AUTO (PER TRACK)</option>
+          <option value="reactor_core">REACTOR_CORE</option>
+          <option value="dual_turbine">DUAL_TURBINE</option>
+          <option value="radar_intercept">RADAR_INTERCEPT</option>
+          <option value="plasma_grid">PLASMA_GRID</option>
+          <option value="seismic_vault">SEISMIC_VAULT</option>
+          <option value="monolith_rack">MONOLITH_RACK</option>
+        </select>
+        <span>VOL</span>
+        <input type="range" id="volSlider" min="0" max="1" step="0.02" value="0.9" />
+      </div>
+    </div>
+
+    <div class="rack-head">
+      <span>// INSTANT TRACK RACK QUEUE</span>
+      <span id="queueCount">0 TRACKS</span>
+    </div>
+    <div class="queue" id="queueList"></div>
+
+    <div class="footer-bar">
+      <div class="sys-tag" style="color:#7d87a8;">AUTO-MUTES PREVIOUS TRACK // ZERO DELAY SWITCHING</div>
+      <a class="btn" href="https://github.com/{esc(username)}">&larr; RETURN TO GITHUB PROFILE</a>
+    </div>
+    <div class="hazard-rail bottom"></div>
   </div>
+
+  <audio id="player" preload="metadata" crossorigin="anonymous"></audio>
+
   <script>
+    const PLAYLIST = {tracks_json};
+    const THEME = {{
+      main: "{v_main}",
+      hot: "{v_hot}",
+      sec: "{v_sec}",
+      tert: "{v_tert}",
+      dim: "{v_dim}"
+    }};
+
     const audio = document.getElementById('player');
     const canvas = document.getElementById('viz');
     const ctx = canvas.getContext('2d');
-    let ctxAudio, analyser, dataArray, started = false;
+    const titleEl = document.getElementById('trackTitle');
+    const metaEl = document.getElementById('trackMeta');
+    const dbEl = document.getElementById('dbReadout');
+    const curTimeEl = document.getElementById('curTime');
+    const durTimeEl = document.getElementById('durTime');
+    const scrubBar = document.getElementById('scrubBar');
+    const scrubFill = document.getElementById('scrubFill');
+    const queueList = document.getElementById('queueList');
+    const queueCount = document.getElementById('queueCount');
+    const shaderSelect = document.getElementById('shaderSelect');
+    const btnShuffle = document.getElementById('btnShuffle');
 
-    function startAudio() {{
-      if (!started) {{
+    let currentIndex = 0;
+    let shuffleMode = false;
+    let audioCtx = null;
+    let analyser = null;
+    let freqData = null;
+    let timeData = null;
+    let peaks = new Float32Array(48);
+    let frameTick = 0;
+
+    function fmtTime(sec) {{
+      if (!isFinite(sec) || sec < 0) return '00:00';
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    }}
+
+    function initAudioGraph() {{
+      if (!audioCtx) {{
         const AC = window.AudioContext || window.webkitAudioContext;
-        ctxAudio = new AC();
-        const src = ctxAudio.createMediaElementSource(audio);
-        analyser = ctxAudio.createAnalyser();
-        analyser.fftSize = 128;
+        if (!AC) return;
+        audioCtx = new AC();
+        const src = audioCtx.createMediaElementSource(audio);
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        analyser.smoothingTimeConstant = 0.78;
         src.connect(analyser);
-        analyser.connect(ctxAudio.destination);
-        dataArray = new Uint8Array(analyser.frequencyBinCount);
-        started = true;
-        draw();
+        analyser.connect(audioCtx.destination);
+        freqData = new Uint8Array(analyser.frequencyBinCount);
+        timeData = new Uint8Array(analyser.fftSize);
       }}
-      if (ctxAudio && ctxAudio.state === 'suspended') ctxAudio.resume();
+      if (audioCtx && audioCtx.state === 'suspended') {{
+        audioCtx.resume();
+      }}
+    }}
+
+    function renderQueue() {{
+      queueList.innerHTML = '';
+      queueCount.textContent = PLAYLIST.length + (PLAYLIST.length === 1 ? ' TRACK LOADED' : ' TRACKS LOADED');
+      if (!PLAYLIST.length) {{
+        titleEl.textContent = 'NO TRACKS UPLOADED YET';
+        metaEl.textContent = 'UPLOAD MP3 FILES TO assets/music/';
+        return;
+      }}
+      PLAYLIST.forEach((tr, idx) => {{
+        const btn = document.createElement('button');
+        btn.className = 'q-item' + (idx === currentIndex ? ' playing' : '');
+        btn.innerHTML =
+          '<div class="q-num">' + tr.num + '</div>' +
+          '<div class="q-info">' +
+            '<div class="q-title">' + tr.title + '</div>' +
+            '<div class="q-sub">' + tr.artist + ' // ' + tr.style.toUpperCase() + '</div>' +
+          '</div>';
+        btn.addEventListener('click', () => loadTrack(idx, true));
+        queueList.appendChild(btn);
+      }});
+    }}
+
+    function loadTrack(idx, autoPlay) {{
+      if (!PLAYLIST.length) return;
+      currentIndex = ((idx % PLAYLIST.length) + PLAYLIST.length) % PLAYLIST.length;
+      const tr = PLAYLIST[currentIndex];
+      audio.pause();
+      audio.currentTime = 0;
+      audio.src = tr.src;
+      audio.load();
+      titleEl.textContent = tr.title;
+      metaEl.textContent = 'SLOT ' + tr.num + ' / ' + String(PLAYLIST.length).padStart(2, '0') + ' // ' + tr.artist + ' // SHADER: ' + tr.style.toUpperCase();
+      scrubFill.style.width = '0%';
+      curTimeEl.textContent = '00:00';
+      durTimeEl.textContent = '00:00';
+      peaks.fill(0);
+      renderQueue();
+      if (autoPlay) {{
+        initAudioGraph();
+        audio.play().catch(() => {{}});
+      }}
+    }}
+
+    function nextTrack() {{
+      if (PLAYLIST.length <= 1) {{
+        loadTrack(0, true);
+        return;
+      }}
+      if (shuffleMode) {{
+        let pick = currentIndex;
+        while (pick === currentIndex) pick = Math.floor(Math.random() * PLAYLIST.length);
+        loadTrack(pick, true);
+      }} else {{
+        loadTrack(currentIndex + 1, true);
+      }}
+    }}
+
+    function prevTrack() {{
+      if (audio.currentTime > 3) {{
+        audio.currentTime = 0;
+        return;
+      }}
+      loadTrack(currentIndex - 1, true);
+    }}
+
+    document.getElementById('btnPlay').addEventListener('click', () => {{
+      if (!PLAYLIST.length) return;
+      initAudioGraph();
       audio.play().catch(() => {{}});
-    }}
-
-    audio.addEventListener('play', () => {{ if (!started) startAudio(); }});
-
-    function draw() {{
-      requestAnimationFrame(draw);
-      analyser.getByteFrequencyData(dataArray);
-      ctx.fillStyle = '#030306';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      const barW = (canvas.width / dataArray.length) * 1.6;
-      let x = 0;
-      for (let i = 0; i < dataArray.length; i++) {{
-        const h = (dataArray[i] / 255) * (canvas.height - 20);
-        ctx.shadowColor = '{theme["video_main"]}';
-        ctx.shadowBlur = 12;
-        ctx.fillStyle = '{theme["video_main"]}';
-        ctx.fillRect(x, canvas.height - h, barW - 3, h);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(x, canvas.height - h - 3, barW - 3, 2);
-        x += barW;
+    }});
+    document.getElementById('btnPause').addEventListener('click', () => audio.pause());
+    document.getElementById('btnStop').addEventListener('click', () => {{
+      audio.pause();
+      audio.currentTime = 0;
+      scrubFill.style.width = '0%';
+      curTimeEl.textContent = '00:00';
+    }});
+    document.getElementById('btnNext').addEventListener('click', nextTrack);
+    document.getElementById('btnPrev').addEventListener('click', prevTrack);
+    btnShuffle.addEventListener('click', () => {{
+      shuffleMode = !shuffleMode;
+      btnShuffle.textContent = shuffleMode ? 'SHUFFLE: ON' : 'SHUFFLE: OFF';
+      btnShuffle.classList.toggle('active', shuffleMode);
+    }});
+    document.getElementById('volSlider').addEventListener('input', (e) => {{
+      audio.volume = parseFloat(e.target.value);
+    }});
+    scrubBar.addEventListener('click', (e) => {{
+      if (!isFinite(audio.duration) || audio.duration <= 0) return;
+      const rect = scrubBar.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      audio.currentTime = ratio * audio.duration;
+    }});
+    audio.addEventListener('timeupdate', () => {{
+      curTimeEl.textContent = fmtTime(audio.currentTime);
+      durTimeEl.textContent = fmtTime(audio.duration);
+      if (isFinite(audio.duration) && audio.duration > 0) {{
+        scrubFill.style.width = ((audio.currentTime / audio.duration) * 100).toFixed(2) + '%';
       }}
-      ctx.shadowBlur = 0;
+    }});
+    audio.addEventListener('ended', nextTrack);
+
+    function activeShader() {{
+      if (shaderSelect.value !== 'auto') return shaderSelect.value;
+      return PLAYLIST[currentIndex] ? PLAYLIST[currentIndex].style : 'reactor_core';
     }}
+
+    function drawLoop() {{
+      requestAnimationFrame(drawLoop);
+      frameTick++;
+      const W = canvas.width;
+      const H = canvas.height;
+
+      ctx.fillStyle = '#030407';
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle tactical grid
+      ctx.strokeStyle = 'rgba(32, 38, 56, 0.45)';
+      ctx.lineWidth = 1;
+      for (let gx = 28; gx < W; gx += 36) {{
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+      }}
+      for (let gy = 25; gy < H; gy += 36) {{
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+      }}
+
+      let bass = 0.08;
+      let rms = 0.002;
+      const bars = 44;
+      const levels = new Float32Array(bars);
+
+      if (analyser && !audio.paused) {{
+        analyser.getByteFrequencyData(freqData);
+        analyser.getByteTimeDomainData(timeData);
+        let sumSq = 0;
+        for (let t = 0; t < timeData.length; t++) {{
+          const v = (timeData[t] - 128) / 128;
+          sumSq += v * v;
+        }}
+        rms = Math.sqrt(sumSq / timeData.length);
+        for (let b = 0; b < bars; b++) {{
+          const idx = Math.min(freqData.length - 1, Math.floor((b / bars) * (freqData.length * 0.78)));
+          levels[b] = freqData[idx] / 255;
+        }}
+        bass = (levels[0] + levels[1] + levels[2] + levels[3]) / 4;
+      }} else {{
+        // Idle standby pulse so the deck looks alive before play
+        for (let b = 0; b < bars; b++) {{
+          levels[b] = 0.06 + 0.04 * Math.sin(frameTick * 0.05 + b * 0.35);
+        }}
+      }}
+
+      for (let b = 0; b < bars; b++) {{
+        peaks[b] = levels[b] >= peaks[b] ? levels[b] : Math.max(levels[b], peaks[b] - 0.015);
+      }}
+
+      const db = Math.max(-48, Math.min(0, 20 * Math.log10(rms + 1e-6) + 6));
+      dbEl.textContent = (db >= 0 ? '+' : '') + db.toFixed(1) + ' dB';
+
+      const style = activeShader();
+      ctx.save();
+      ctx.shadowBlur = 12;
+
+      if (style === 'dual_turbine') {{
+        const cy = H / 2;
+        [108, W - 108].forEach((cx, side) => {{
+          const col = side === 0 ? THEME.main : THEME.sec;
+          const dir = side === 0 ? 1 : -1;
+          const rot = frameTick * 0.04 * dir;
+          ctx.strokeStyle = col;
+          ctx.shadowColor = col;
+          ctx.lineWidth = bass > 0.55 ? 4 : 2;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 74, rot, rot + 1.4);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(cx, cy, 74, rot + Math.PI, rot + Math.PI + 1.4);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(cx, cy, 24 + bass * 38, 0, Math.PI * 2);
+          ctx.stroke();
+        }});
+        const bw = (W - 440) / bars;
+        for (let b = 0; b < bars; b++) {{
+          const bx = 220 + b * bw;
+          const bh = Math.max(4, levels[b] * 92);
+          ctx.fillStyle = b < bars / 2 ? THEME.main : THEME.sec;
+          ctx.shadowColor = ctx.fillStyle;
+          ctx.fillRect(bx, cy - bh, bw - 3, bh);
+          ctx.fillStyle = THEME.dim;
+          ctx.fillRect(bx, cy + 2, bw - 3, bh * 0.72);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(bx, cy - peaks[b] * 92 - 2, bw - 3, 2);
+        }}
+      }} else if (style === 'radar_intercept') {{
+        const cx = 124, cy = H / 2, r = 92;
+        ctx.strokeStyle = THEME.sec;
+        ctx.shadowColor = THEME.sec;
+        ctx.lineWidth = 1.5;
+        [30, 60, r].forEach((rr) => {{
+          ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2); ctx.stroke();
+        }});
+        const ang = (frameTick * 0.055) % (Math.PI * 2);
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r); ctx.stroke();
+        for (let b = 0; b < bars; b += 3) {{
+          if (levels[b] > 0.25) {{
+            const a = (b * 0.5 + frameTick * 0.01);
+            const d = 18 + levels[b] * 70;
+            ctx.fillStyle = levels[b] > 0.65 ? '#ffffff' : THEME.main;
+            ctx.fillRect(cx + Math.cos(a) * d - 2, cy + Math.sin(a) * d - 2, 5, 5);
+          }}
+        }}
+        const bw = (W - 280) / bars;
+        for (let b = 0; b < bars; b++) {{
+          const bx = 256 + b * bw;
+          const bh = Math.max(4, levels[b] * 170);
+          ctx.fillStyle = b % 4 === 0 ? THEME.sec : THEME.main;
+          ctx.shadowColor = ctx.fillStyle;
+          ctx.fillRect(bx, H - 22 - bh, bw - 3, bh);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(bx, H - 22 - peaks[b] * 170 - 2, bw - 3, 2);
+        }}
+      }} else if (style === 'plasma_grid') {{
+        const hy = H * 0.56;
+        ctx.strokeStyle = THEME.dim;
+        ctx.lineWidth = 1.2;
+        for (let k = -8; k <= 8; k++) {{
+          ctx.beginPath(); ctx.moveTo(W / 2 + k * 34, hy); ctx.lineTo(W / 2 + k * 105, H); ctx.stroke();
+        }}
+        const sc = (frameTick * 0.03) % 1;
+        for (let r = 0; r < 5; r++) {{
+          const ry = hy + Math.pow((r + sc) / 5, 1.6) * (H - hy);
+          ctx.strokeStyle = r >= 3 ? THEME.main : THEME.dim;
+          ctx.beginPath(); ctx.moveTo(0, ry); ctx.lineTo(W, ry); ctx.stroke();
+        }}
+        const bw = (W - 40) / bars;
+        for (let b = 0; b < bars; b++) {{
+          const bx = 20 + b * bw;
+          const bh = Math.max(4, levels[b] * 112);
+          ctx.fillStyle = THEME.main;
+          ctx.shadowColor = THEME.main;
+          ctx.fillRect(bx, hy - bh, bw - 4, bh);
+          ctx.fillStyle = THEME.sec;
+          ctx.fillRect(bx, 12, bw - 4, bh * 0.55);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(bx, hy - peaks[b] * 112 - 2, bw - 4, 2);
+        }}
+      }} else if (style === 'seismic_vault') {{
+        const cx = W - 126, cy = H / 2;
+        for (let b = 0; b < bars; b++) {{
+          const a = (b / bars) * Math.PI * 2 + frameTick * 0.015;
+          const r0 = 36, r1 = 40 + levels[b] * 62;
+          ctx.strokeStyle = levels[b] > 0.65 ? THEME.hot : THEME.main;
+          ctx.shadowColor = THEME.main;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+          ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+          ctx.stroke();
+        }}
+        const bands = [
+          {{ y: 54, col: THEME.main, lvl: bass, mult: 1.0 }},
+          {{ y: 126, col: THEME.sec, lvl: levels[16], mult: 2.0 }},
+          {{ y: 198, col: THEME.tert, lvl: levels[32], mult: 3.4 }}
+        ];
+        bands.forEach((bd) => {{
+          ctx.strokeStyle = bd.col;
+          ctx.shadowColor = bd.col;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          for (let px = 18; px < W - 266; px += 6) {{
+            const wave = Math.sin(px * 0.04 * bd.mult + frameTick * 0.16) * (6 + bd.lvl * 26);
+            if (px === 18) ctx.moveTo(px, bd.y - wave);
+            else ctx.lineTo(px, bd.y - wave);
+          }}
+          ctx.stroke();
+        }});
+      }} else if (style === 'monolith_rack') {{
+        const cols = 32;
+        const colW = (W - 44) / cols;
+        for (let c = 0; c < cols; c++) {{
+          const lvl = levels[Math.min(bars - 1, Math.floor((c / cols) * bars))];
+          const pk = peaks[Math.min(bars - 1, Math.floor((c / cols) * bars))];
+          const bx = 22 + c * colW;
+          const segs = 18;
+          const lit = Math.max(1, Math.round(lvl * segs));
+          for (let s = 0; s < lit; s++) {{
+            const sy = H - 22 - s * 11;
+            ctx.fillStyle = s >= 14 ? THEME.hot : (s >= 10 ? THEME.sec : THEME.main);
+            ctx.shadowColor = ctx.fillStyle;
+            ctx.fillRect(bx, sy, colW - 5, 7);
+          }}
+          const py = H - 22 - Math.round(pk * segs) * 11;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(bx, py, colW - 5, 3);
+        }}
+      }} else {{
+        // reactor_core default: rotating left core + live oscilloscope + segmented bars
+        const cx = 114, cy = H / 2;
+        const rot = frameTick * 0.032;
+        ctx.strokeStyle = THEME.main;
+        ctx.shadowColor = THEME.main;
+        ctx.lineWidth = bass > 0.55 ? 4 : 2.5;
+        ctx.beginPath(); ctx.arc(cx, cy, 80, rot, rot + 1.5); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, 80, rot + Math.PI, rot + Math.PI + 1.5); ctx.stroke();
+        ctx.strokeStyle = THEME.sec;
+        ctx.shadowColor = THEME.sec;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(cx, cy, 62, -rot * 1.3, -rot * 1.3 + 1.2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, 22 + bass * 34, 0, Math.PI * 2); ctx.stroke();
+
+        // Upper oscilloscope
+        ctx.strokeStyle = THEME.sec;
+        ctx.shadowColor = THEME.sec;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        for (let px = 228; px < W - 18; px += 5) {{
+          const tIdx = timeData ? Math.floor(((px - 228) / (W - 246)) * timeData.length) : 0;
+          const sampleV = timeData && !audio.paused ? (timeData[tIdx] - 128) / 128 : Math.sin(px * 0.04 + frameTick * 0.1) * 0.14;
+          const py = 54 - sampleV * 36;
+          if (px === 228) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }}
+        ctx.stroke();
+
+        // Lower spectrum bars
+        const bw = (W - 246) / bars;
+        for (let b = 0; b < bars; b++) {{
+          const bx = 228 + b * bw;
+          const bh = Math.max(4, levels[b] * 126);
+          ctx.fillStyle = THEME.main;
+          ctx.shadowColor = THEME.main;
+          ctx.fillRect(bx, H - 22 - bh, bw - 3, bh);
+          if (levels[b] > 0.55) {{
+            ctx.fillStyle = THEME.hot;
+            ctx.fillRect(bx + 1, H - 22 - bh, bw - 5, Math.min(bh, 18));
+          }}
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(bx, H - 22 - peaks[b] * 126 - 2, bw - 3, 2);
+        }}
+      }}
+      ctx.restore();
+    }}
+
+    if (PLAYLIST.length) {{
+      loadTrack(0, false);
+    }} else {{
+      renderQueue();
+    }}
+    drawLoop();
   </script>
 </body>
 </html>
 """
     with open("docs/index.html", "w", encoding="utf-8") as f:
         f.write(page_html)
+    return len(web_tracks)
 
 
-def build_readme(cfg, card_urls, has_showcase):
+def build_readme(cfg, card_urls, has_showcase, hosted_tracks):
     username = cfg["username"]
     repo_url = f"https://github.com/{username}/{username}"
     pages_url = f"https://{username}.github.io/{username}/"
-    inline_video = (cfg.get("music", {}).get("inline_video_url") or "").strip()
 
     btn_links = {}
     for key, tdata in THEMES.items():
@@ -2629,10 +2814,32 @@ def build_readme(cfg, card_urls, has_showcase):
         )
         btn_links[key] = f"{repo_url}/issues/new?title={title}&body={body}"
 
-    if inline_video:
+    if hosted_tracks:
+        lead_url = hosted_tracks[0]["inline_video_url"].strip()
+        extra_drawers = []
+        if len(hosted_tracks) > 1:
+            extra_drawers.append(
+                '<div align="center">\n'
+                '<img src="./assets/track_rack_header.svg" width="100%" alt="Instant Track Rack" />\n'
+                "</div>\n"
+            )
+            for idx, tr in enumerate(hosted_tracks[1:], start=2):
+                slot_svg = f"./assets/track_slot_{idx:02d}.svg"
+                tr_title = esc(tr.get("title", f"Track {idx:02d}"))
+                tr_url = tr["inline_video_url"].strip()
+                extra_drawers.append(
+                    f'<details>\n'
+                    f'<summary><img src="{slot_svg}" width="100%" alt="Track {idx:02d} — {tr_title}" /></summary>\n\n'
+                    f'{tr_url}\n\n'
+                    f'</details>\n'
+                )
+        extra_block = "\n".join(extra_drawers)
         sound_section = (
-            f"</div>\n\n{inline_video}\n\n<div align=\"center\">\n"
-            f'<a href="{pages_url}"><img src="./assets/music_deck.svg" width="100%" alt="Launch Full-Screen Visualizer" /></a>\n'
+            f"</div>\n\n"
+            f"{lead_url}\n\n"
+            f"{extra_block}"
+            f'<div align="center">\n'
+            f'<a href="{pages_url}"><img src="./assets/music_deck.svg" width="100%" alt="Launch Full Stereo DJ Deck" /></a>\n'
         )
     else:
         sound_section = (
@@ -2672,11 +2879,22 @@ def build_readme(cfg, card_urls, has_showcase):
 
 def main():
     if "--render-video" in sys.argv:
-        render_deck_video()
+        if music_engine is not None:
+            force_all = "--force-all" in sys.argv
+            music_engine.render_new_or_changed_tracks(
+                cfg_path="profile_config.json",
+                themes_dict=THEMES,
+                force_all=force_all,
+            )
+        else:
+            print("music_engine.py not found; skipping video render.")
         return
 
-    with open("profile_config.json", "r", encoding="utf-8") as f:
-        cfg = json.load(f)
+    if music_engine is not None:
+        cfg, _ = music_engine.sync_playlist_config("profile_config.json")
+    else:
+        with open("profile_config.json", "r", encoding="utf-8") as f:
+            cfg = json.load(f)
 
     username = cfg["username"]
     state = load_state(cfg.get("default_theme", "grunge-pink"), username)
@@ -2687,9 +2905,7 @@ def main():
 
     os.makedirs("assets", exist_ok=True)
     live = get_live_data(username)
-    music = cfg.get("music", {})
-    mp3_file = music.get("mp3_file", "theme.mp3")
-    has_mp3 = os.path.exists(mp3_file)
+    playlist = get_playlist(cfg)
 
     with open("assets/banner.svg", "w", encoding="utf-8") as f:
         f.write(make_banner_svg(cfg, theme))
@@ -2707,13 +2923,26 @@ def main():
             )
         )
 
-    with open("assets/video_sig.txt", "w", encoding="utf-8") as f:
-        f.write(
-            f"v6-industrial|{active_key}|{music.get('title', '')}|{music.get('artist', '')}"
-        )
+    # Build Full Stereo DJ Deck web page & copy all playlist MP3s into docs/music/
+    web_track_count = build_music_player_page(cfg, theme)
+
+    # Build Instant Track Rack SVGs for all tracks that have a pasted inline_video_url
+    hosted_tracks = [t for t in playlist if (t.get("inline_video_url") or "").strip()]
+    if len(hosted_tracks) > 1:
+        with open("assets/track_rack_header.svg", "w", encoding="utf-8") as f:
+            f.write(
+                make_track_rack_header_svg(len(hosted_tracks), web_track_count, theme)
+            )
+        for idx, tr in enumerate(hosted_tracks[1:], start=2):
+            with open(f"assets/track_slot_{idx:02d}.svg", "w", encoding="utf-8") as f:
+                f.write(make_track_slot_svg(tr, idx, theme))
 
     with open("assets/music_deck.svg", "w", encoding="utf-8") as f:
-        f.write(make_music_deck_svg(cfg, theme, has_mp3))
+        f.write(
+            make_music_deck_svg(
+                cfg, theme, max(web_track_count, len(hosted_tracks)), bool(hosted_tracks)
+            )
+        )
 
     card_urls = []
     for idx, proj in enumerate(cfg["featured_projects"]):
@@ -2738,16 +2967,16 @@ def main():
     with open("assets/footer.svg", "w", encoding="utf-8") as f:
         f.write(make_footer_svg(cfg, theme))
 
-    build_music_player_page(cfg, theme)
-
     with open("state.json", "w", encoding="utf-8") as f:
         json.dump(state, f, indent=2)
 
     with open("README.md", "w", encoding="utf-8") as f:
-        f.write(build_readme(cfg, card_urls, has_showcase))
+        f.write(build_readme(cfg, card_urls, has_showcase, hosted_tracks))
 
     print(
-        f"Rabbit Neon Engine v10 complete. Active theme: {active_key} | Cards: {len(card_urls)} | Showcase: {has_showcase}"
+        f"Rabbit Neon Engine v11 complete. Theme: {active_key} | "
+        f"Cards: {len(card_urls)} | Hosted Decks: {len(hosted_tracks)} | "
+        f"DJ Web Tracks: {web_track_count} | Showcase: {has_showcase}"
     )
 
 
