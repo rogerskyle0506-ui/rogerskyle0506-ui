@@ -1,23 +1,9 @@
 [
   {
-    "id": "track_01",
-    "title": "RABBiT ANTHEM \u2014 ORIGINAL TRACK",
-    "visual_style": "reactor_core",
-    "mp4_file": "assets/profile_track.mp4",
-    "has_link": true
-  },
-  {
     "id": "track_02",
     "title": "DOWN THE RABBIT HOLE",
-    "visual_style": "radar_intercept",
+    "visual_style": "mist_battery_wave",
     "mp4_file": "assets/music_videos/track_02_down_the_rabbit_hole.mp4",
-    "has_link": false
-  },
-  {
-    "id": "track_03",
-    "title": "RABBITSCUFFS",
-    "visual_style": "plasma_grid",
-    "mp4_file": "assets/music_videos/track_03_rabbitscuffs.mp4",
     "has_link": false
   }
 ]

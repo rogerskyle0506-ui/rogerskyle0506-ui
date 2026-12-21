@@ -12,10 +12,10 @@
     "mp3_file": "assets/music/Down the Rabbit hole.mp3",
     "mp4_file": "assets/music_videos/track_02_down_the_rabbit_hole.mp4",
     "mp3_hash": "6840f5ab57886d49d76031b80cec6186748d0ca57e9ca4ba5131504e1a8fd7a2",
-    "sig_hash": "3d4d5b34eac6233c96c17c050d8989e57ad01d212839e25defeec06daa0ca205",
+    "sig_hash": "b47d6d34dc826912e158185863473a40299debfa804c341dfe23dd94354104a8",
     "engine_version": "v13-hd-deck",
     "deck_hash": "a5779bc6e26e8587",
-    "visual_style": "radar_intercept"
+    "visual_style": "mist_battery_wave"
   },
   "track_03": {
     "mp3_file": "assets/music/RabbitsCuffs.mp3",
