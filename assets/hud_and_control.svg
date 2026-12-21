@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="800" height="345" viewBox="0 0 800 345">
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="250" viewBox="0 0 800 250">
   <defs>
     <linearGradient id="termBorder" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="#ff006e"/>
@@ -7,7 +7,7 @@
     </linearGradient>
   </defs>
 
-  <rect width="800" height="345" fill="#09090f"/>
+  <rect width="800" height="250" fill="#09090f"/>
 
   <rect x="6" y="6" width="788" height="238" rx="14" fill="#0d0d17" stroke="url(#termBorder)" stroke-width="2.2"/>
   <rect x="6" y="6" width="788" height="38" rx="14" fill="#171728"/>
@@ -16,7 +16,7 @@
   <circle cx="28" cy="25" r="6" fill="#00e5ff"/>
   <circle cx="48" cy="25" r="6" fill="#ff006e"/>
   <circle cx="68" cy="25" r="6" fill="#b366ff"/>
-  <text x="92" y="30" font-family="'Consolas', monospace" font-size="14" font-weight="bold" fill="#c0c0dc">RABBiT COMMAND HUD — SYNCED 2026-12-21 01:36 UTC</text>
+  <text x="92" y="30" font-family="'Consolas', monospace" font-size="14" font-weight="bold" fill="#c0c0dc">RABBiT COMMAND HUD — SYNCED 2026-12-21 01:55 UTC</text>
 
   <text x="26" y="80" font-family="'Consolas', monospace" font-size="16" fill="#00e5ff" font-weight="bold">&gt; OPERATOR:</text>
   <text x="158" y="80" font-family="'Consolas', monospace" font-size="16" fill="#ffffff" font-weight="bold">@rogerskyle0506-ui</text>
@@ -51,9 +51,5 @@
     <animate attributeName="x" values="683;729;683" dur="2.5s" repeatCount="indefinite"/>
   </rect>
 
-  <rect x="6" y="254" width="788" height="84" rx="12" fill="#0d0d17" stroke="#00e5ff" stroke-width="1.8"/>
-  <rect x="6" y="254" width="8" height="84" rx="4" fill="#00e5ff"/>
-  <rect x="786" y="254" width="8" height="84" rx="4" fill="#00e5ff"/>
-  <text x="400" y="290" text-anchor="middle" font-family="'Segoe UI', Impact, Arial Black, sans-serif" font-size="23" font-weight="900" letter-spacing="1.2" fill="#ffffff">⚡ LIVE NEON CONTROL — CHANGE MY PROFILE COLORS</text>
-  <text x="400" y="318" text-anchor="middle" font-family="'Consolas', monospace" font-size="14" font-weight="bold" fill="#00e5ff">CLICK ANY MODE BELOW &amp; HIT SUBMIT — MY BOT REPAINTS THIS WHOLE PAGE LIVE</text>
+
 </svg>
