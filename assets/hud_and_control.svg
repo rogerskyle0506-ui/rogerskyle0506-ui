@@ -16,7 +16,7 @@
   <circle cx="28" cy="25" r="6" fill="#00e5ff"/>
   <circle cx="48" cy="25" r="6" fill="#ff006e"/>
   <circle cx="68" cy="25" r="6" fill="#b366ff"/>
-  <text x="92" y="30" font-family="'Consolas', monospace" font-size="14" font-weight="bold" fill="#c0c0dc">RABBiT COMMAND HUD — SYNCED 2026-12-21 03:30 UTC</text>
+  <text x="92" y="30" font-family="'Consolas', monospace" font-size="14" font-weight="bold" fill="#c0c0dc">RABBiT COMMAND HUD — SYNCED 2026-12-21 03:53 UTC</text>
 
   <text x="26" y="80" font-family="'Consolas', monospace" font-size="16" fill="#00e5ff" font-weight="bold">&gt; OPERATOR:</text>
   <text x="158" y="80" font-family="'Consolas', monospace" font-size="16" fill="#ffffff" font-weight="bold">@rogerskyle0506-ui</text>
