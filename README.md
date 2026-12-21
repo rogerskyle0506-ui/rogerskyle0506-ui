@@ -13,7 +13,14 @@ https://github.com/user-attachments/assets/9e3ba7f2-bbfc-4443-8533-dec8f3773794
 </div>
 
 <details>
-<summary><img src="./assets/track_slot_02.svg" width="100%" alt="Track 02 — RABBITSCUFFS" /></summary>
+<summary><img src="./assets/track_slot_02.svg" width="100%" alt="Track 02 — DOWN THE RABBIT HOLE" /></summary>
+
+https://github.com/user-attachments/assets/d45c43c8-c7a2-4a75-8d3b-0c6533e7ae57
+
+</details>
+
+<details>
+<summary><img src="./assets/track_slot_03.svg" width="100%" alt="Track 03 — RABBITSCUFFS" /></summary>
 
 https://github.com/user-attachments/assets/e060d3a9-8e8c-47fb-a975-a62c2dea6c45
 

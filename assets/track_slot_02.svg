@@ -19,8 +19,8 @@
   <text x="53" y="35" text-anchor="middle" font-family="'Consolas', monospace" font-size="17" font-weight="bold" fill="#00e5ff">02</text>
 
   <!-- Track Title + Archetype Tag -->
-  <text x="98" y="29" font-family="'Segoe UI', Arial Black, sans-serif" font-size="16.5" font-weight="900" letter-spacing="0.6" fill="#ffffff">RABBITSCUFFS</text>
-  <text x="98" y="46" font-family="'Consolas', monospace" font-size="11" font-weight="bold" fill="#8b94b4">DECK_SHADER // <tspan fill="#ff006e">PLASMA_GRID</tspan> // INSTANT LOAD</text>
+  <text x="98" y="29" font-family="'Segoe UI', Arial Black, sans-serif" font-size="16.5" font-weight="900" letter-spacing="0.6" fill="#ffffff">DOWN THE RABBIT HOLE</text>
+  <text x="98" y="46" font-family="'Consolas', monospace" font-size="11" font-weight="bold" fill="#8b94b4">DECK_SHADER // <tspan fill="#ff006e">MIST_BATTERY_WAVE</tspan> // INSTANT LOAD</text>
 
   <!-- Live Micro Equalizer -->
   <g><rect x="594" y="30" width="5" height="10" fill="#00e5ff"><animate attributeName="height" values="6;22;9;18;6" dur="0.78s" repeatCount="indefinite"/><animate attributeName="y" values="38;22;35;26;38" dur="0.78s" repeatCount="indefinite"/></rect><rect x="603" y="30" width="5" height="10" fill="#b366ff"><animate attributeName="height" values="6;27;9;23;6" dur="0.97s" repeatCount="indefinite"/><animate attributeName="y" values="38;17;35;21;38" dur="0.97s" repeatCount="indefinite"/></rect><rect x="612" y="30" width="5" height="10" fill="#00e5ff"><animate attributeName="height" values="6;32;9;28;6" dur="1.16s" repeatCount="indefinite"/><animate attributeName="y" values="38;12;35;16;38" dur="1.16s" repeatCount="indefinite"/></rect><rect x="621" y="30" width="5" height="10" fill="#b366ff"><animate attributeName="height" values="6;22;9;18;6" dur="0.78s" repeatCount="indefinite"/><animate attributeName="y" values="38;22;35;26;38" dur="0.78s" repeatCount="indefinite"/></rect><rect x="630" y="30" width="5" height="10" fill="#00e5ff"><animate attributeName="height" values="6;27;9;23;6" dur="0.97s" repeatCount="indefinite"/><animate attributeName="y" values="38;17;35;21;38" dur="0.97s" repeatCount="indefinite"/></rect></g>
