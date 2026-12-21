@@ -8,7 +8,7 @@
 https://github.com/user-attachments/assets/65a54dbe-3dfe-4d03-97ef-fce91dce9a5d
 
 <div align="center">
-<a href="https://rogerskyle0506-ui.github.io/rogerskyle0506-ui/"><img src="./assets/music_deck.svg" width="100%" alt="Launch Full-Screen Visualizer" /></a>
+<a href="https://rogerskyle0506-ui.github.io/rogerskyle0506-ui/"><img src="./assets/music_deck.svg" width="100%" alt="Launch Full Stereo DJ Deck" /></a>
 <img src="./assets/projects_header.svg" width="100%" alt="Flagship Builds" />
 <a href="https://github.com/rogerskyle0506-ui/RABBiT-TV-2.0"><img src="./assets/card_0.svg" width="50%" alt="Project 1" /></a><a href="https://github.com/rogerskyle0506-ui?tab=repositories"><img src="./assets/card_1.svg" width="50%" alt="Project 2" /></a>
 <a href="https://github.com/rogerskyle0506-ui/WhatsApp-for-RedFox-Browser-"><img src="./assets/card_2.svg" width="50%" alt="Project 3" /></a><a href="https://github.com/rogerskyle0506-ui/Sandors-portal"><img src="./assets/card_3.svg" width="50%" alt="Project 4" /></a>

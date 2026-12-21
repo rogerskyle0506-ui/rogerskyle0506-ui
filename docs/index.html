@@ -3,122 +3,755 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RABBiT ANTHEM — ORIGINAL TRACK // RABBiT PRODUCTIONS</title>
+  <title>RABBiT PRODUCTIONS // INDUSTRIAL STEREO DECK</title>
   <style>
+    :root {
+      --main: #00e5ff;
+      --hot: #d8fbff;
+      --sec: #ff006e;
+      --tert: #b366ff;
+      --dim: #00586b;
+      --bg-a: #070b12;
+      --bg-b: #08202b;
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       min-height: 100vh;
-      background: radial-gradient(circle at top, #08202b, #070b12 70%);
-      color: #ffffff;
+      background:
+        repeating-linear-gradient(0deg, rgba(0,0,0,0.28) 0px, rgba(0,0,0,0.28) 1px, transparent 1px, transparent 3px),
+        radial-gradient(circle at 50% 0%, var(--bg-b), var(--bg-a) 72%);
+      color: #eef2ff;
       font-family: 'Segoe UI', Arial, sans-serif;
       display: flex;
       align-items: center;
       justify-content: center;
+      padding: 18px;
+    }
+    .chassis {
+      width: 100%;
+      max-width: 960px;
+      background: #07080e;
+      border: 2px solid #2f3548;
+      box-shadow: 0 0 0 1px var(--dim), 0 0 42px rgba(0, 0, 0, 0.85), 0 0 28px #00e5ff38;
+      position: relative;
       padding: 20px;
     }
-    .deck {
-      width: 100%;
-      max-width: 780px;
-      background: #07070c;
-      border: 2px solid #00e5ff;
-      padding: 28px;
-      box-shadow: 0 0 40px #00e5ff55;
-      text-align: center;
+    .hazard-rail {
+      height: 7px;
+      background: repeating-linear-gradient(-45deg, var(--dim), var(--dim) 10px, #12141e 10px, #12141e 20px);
+      margin-bottom: 14px;
     }
-    .tag {
+    .hazard-rail.bottom { margin: 14px 0 0 0; }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid #1e2334;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+    .sys-tag {
       font-family: Consolas, monospace;
-      color: #9aa2b8;
+      font-size: 12px;
       font-weight: bold;
-      letter-spacing: 2px;
-      font-size: 13px;
-      margin-bottom: 10px;
+      letter-spacing: 1.4px;
+      color: var(--sec);
     }
-    h1 {
-      font-size: 32px;
+    .mode-pill {
+      font-family: Consolas, monospace;
+      font-size: 11px;
+      font-weight: bold;
+      padding: 4px 10px;
+      border: 1px solid var(--main);
+      color: var(--hot);
+      background: #0d0914;
+    }
+    .now-panel {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .track-title {
+      font-size: clamp(20px, 4vw, 30px);
       font-weight: 900;
-      text-shadow: 0 0 18px #00e5ff;
-      margin-bottom: 18px;
+      letter-spacing: 1px;
+      text-shadow: 0 0 16px #00e5ffaa;
+      line-height: 1.15;
+    }
+    .track-meta {
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      color: #9ba5c4;
+      margin-top: 4px;
+    }
+    .db-readout {
+      font-family: Consolas, monospace;
+      font-size: 16px;
+      font-weight: bold;
+      color: var(--hot);
+      background: #040509;
+      border: 1px solid #2b3145;
+      padding: 6px 12px;
+      min-width: 112px;
+      text-align: right;
+    }
+    .viz-frame {
+      position: relative;
+      background: #030407;
+      border: 1.5px solid #2c3348;
+      box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.9);
+      margin-bottom: 14px;
     }
     canvas {
       width: 100%;
-      height: 200px;
-      background: #030306;
-      border: 1px solid #00e5ff88;
-      margin-bottom: 20px;
+      height: 250px;
       display: block;
     }
-    audio { width: 100%; margin-bottom: 18px; }
+    .timeline-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      font-family: Consolas, monospace;
+      font-size: 12.5px;
+      color: var(--hot);
+    }
+    .scrub-bar {
+      flex: 1;
+      height: 10px;
+      background: #121521;
+      border: 1px solid #2c3348;
+      cursor: pointer;
+      position: relative;
+    }
+    .scrub-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--main), var(--sec));
+      box-shadow: 0 0 10px var(--main);
+      pointer-events: none;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding: 12px;
+      background: #0b0d16;
+      border: 1px solid #23283b;
+    }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
     .btn {
-      display: inline-block;
-      padding: 12px 24px;
-      background: #100b14;
-      border: 2px solid #00e5ff;
-      color: #ffffff;
-      text-decoration: none;
+      background: #0f111c;
+      border: 1.5px solid #353c54;
+      color: #eef2ff;
       font-family: Consolas, monospace;
       font-weight: bold;
-      font-size: 14px;
+      font-size: 12.5px;
+      padding: 9px 14px;
       cursor: pointer;
-      margin: 6px;
+      text-decoration: none;
+      letter-spacing: 0.6px;
+      transition: all 0.14s ease;
     }
-    .btn:hover { background: #00e5ff; color: #050509; }
+    .btn:hover {
+      border-color: var(--main);
+      color: #ffffff;
+      box-shadow: 0 0 12px #00e5ff66;
+    }
+    .btn.primary {
+      border-color: var(--main);
+      background: #190a16;
+      color: var(--hot);
+    }
+    .btn.active {
+      border-color: var(--tert);
+      color: var(--tert);
+      box-shadow: 0 0 10px #b366ff55;
+    }
+    .right-ctrl {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      color: #9ba5c4;
+    }
+    input[type="range"] {
+      accent-color: var(--main);
+      width: 96px;
+      cursor: pointer;
+    }
+    select.shader-select {
+      background: #06070d;
+      border: 1px solid var(--sec);
+      color: var(--sec);
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      font-weight: bold;
+      padding: 6px 8px;
+      cursor: pointer;
+    }
+    .rack-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      font-weight: bold;
+      color: var(--sec);
+      margin-bottom: 8px;
+      letter-spacing: 1px;
+    }
+    .queue {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .q-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #090b13;
+      border: 1px solid #24293d;
+      border-left: 4px solid #353c54;
+      padding: 10px 12px;
+      cursor: pointer;
+      text-align: left;
+      color: #dce2f8;
+      font-family: inherit;
+      transition: all 0.14s ease;
+    }
+    .q-item:hover {
+      border-color: var(--sec);
+      background: #0f1320;
+    }
+    .q-item.playing {
+      border-color: var(--main);
+      border-left-color: var(--main);
+      background: #160b16;
+      box-shadow: 0 0 14px #00e5ff44;
+    }
+    .q-num {
+      font-family: Consolas, monospace;
+      font-weight: bold;
+      font-size: 15px;
+      color: var(--main);
+      min-width: 24px;
+    }
+    .q-info { min-width: 0; flex: 1; }
+    .q-title {
+      font-weight: 800;
+      font-size: 13.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .q-sub {
+      font-family: Consolas, monospace;
+      font-size: 10.5px;
+      color: #8892b0;
+      margin-top: 2px;
+    }
+    .footer-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      border-top: 1px solid #1e2334;
+      padding-top: 12px;
+    }
   </style>
 </head>
 <body>
-  <div class="deck">
-    <div class="tag">// RABBiT_AUDIO_CORE :: INDUSTRIAL VISUALIZER</div>
-    <h1>RABBiT ANTHEM — ORIGINAL TRACK</h1>
-    <canvas id="viz" width="720" height="200"></canvas>
-    <audio id="player" controls autoplay loop src="./theme.mp3"></audio>
-    <div>
-      <button class="btn" onclick="startAudio()">▶ ENGAGE OVERDRIVE</button>
-      <a class="btn" href="https://github.com/rogerskyle0506-ui">⬅ RETURN TO PROFILE</a>
+  <div class="chassis">
+    <div class="hazard-rail"></div>
+    <div class="topbar">
+      <div class="sys-tag">// RABBiT_AUDIO_CORE :: LIVE INDUSTRIAL STEREO DECK</div>
+      <div class="mode-pill">THEME: CYBER CYAN // 6-SHADER ENGINE</div>
     </div>
+
+    <div class="now-panel">
+      <div>
+        <div class="track-title" id="trackTitle">INITIALIZING DECK...</div>
+        <div class="track-meta" id="trackMeta">SLOT 01 // READY</div>
+      </div>
+      <div class="db-readout" id="dbReadout">-48.0 dB</div>
+    </div>
+
+    <div class="viz-frame">
+      <canvas id="viz" width="916" height="250"></canvas>
+    </div>
+
+    <div class="timeline-row">
+      <span id="curTime">00:00</span>
+      <div class="scrub-bar" id="scrubBar"><div class="scrub-fill" id="scrubFill"></div></div>
+      <span id="durTime">00:00</span>
+    </div>
+
+    <div class="controls">
+      <div class="btn-group">
+        <button class="btn" id="btnPrev" title="Previous Track">&laquo; PREV</button>
+        <button class="btn primary" id="btnPlay">&#9654; PLAY</button>
+        <button class="btn" id="btnPause">&#10074;&#10074; PAUSE</button>
+        <button class="btn" id="btnStop">&#9632; STOP</button>
+        <button class="btn" id="btnNext" title="Next Track">NEXT &raquo;</button>
+        <button class="btn" id="btnShuffle">SHUFFLE: OFF</button>
+      </div>
+      <div class="right-ctrl">
+        <span>SHADER:</span>
+        <select class="shader-select" id="shaderSelect">
+          <option value="auto">AUTO (PER TRACK)</option>
+          <option value="reactor_core">REACTOR_CORE</option>
+          <option value="dual_turbine">DUAL_TURBINE</option>
+          <option value="radar_intercept">RADAR_INTERCEPT</option>
+          <option value="plasma_grid">PLASMA_GRID</option>
+          <option value="seismic_vault">SEISMIC_VAULT</option>
+          <option value="monolith_rack">MONOLITH_RACK</option>
+        </select>
+        <span>VOL</span>
+        <input type="range" id="volSlider" min="0" max="1" step="0.02" value="0.9" />
+      </div>
+    </div>
+
+    <div class="rack-head">
+      <span>// INSTANT TRACK RACK QUEUE</span>
+      <span id="queueCount">0 TRACKS</span>
+    </div>
+    <div class="queue" id="queueList"></div>
+
+    <div class="footer-bar">
+      <div class="sys-tag" style="color:#7d87a8;">AUTO-MUTES PREVIOUS TRACK // ZERO DELAY SWITCHING</div>
+      <a class="btn" href="https://github.com/rogerskyle0506-ui">&larr; RETURN TO GITHUB PROFILE</a>
+    </div>
+    <div class="hazard-rail bottom"></div>
   </div>
+
+  <audio id="player" preload="metadata" crossorigin="anonymous"></audio>
+
   <script>
+    const PLAYLIST = [{"id": "track_01", "num": "01", "title": "RABBIT ANTHEM — ORIGINAL TRACK", "artist": "RABBIT PRODUCTIONS", "style": "reactor_core", "src": "./music/01_theme.mp3"}];
+    const THEME = {
+      main: "#00e5ff",
+      hot: "#d8fbff",
+      sec: "#ff006e",
+      tert: "#b366ff",
+      dim: "#00586b"
+    };
+
     const audio = document.getElementById('player');
     const canvas = document.getElementById('viz');
     const ctx = canvas.getContext('2d');
-    let ctxAudio, analyser, dataArray, started = false;
+    const titleEl = document.getElementById('trackTitle');
+    const metaEl = document.getElementById('trackMeta');
+    const dbEl = document.getElementById('dbReadout');
+    const curTimeEl = document.getElementById('curTime');
+    const durTimeEl = document.getElementById('durTime');
+    const scrubBar = document.getElementById('scrubBar');
+    const scrubFill = document.getElementById('scrubFill');
+    const queueList = document.getElementById('queueList');
+    const queueCount = document.getElementById('queueCount');
+    const shaderSelect = document.getElementById('shaderSelect');
+    const btnShuffle = document.getElementById('btnShuffle');
 
-    function startAudio() {
-      if (!started) {
+    let currentIndex = 0;
+    let shuffleMode = false;
+    let audioCtx = null;
+    let analyser = null;
+    let freqData = null;
+    let timeData = null;
+    let peaks = new Float32Array(48);
+    let frameTick = 0;
+
+    function fmtTime(sec) {
+      if (!isFinite(sec) || sec < 0) return '00:00';
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    }
+
+    function initAudioGraph() {
+      if (!audioCtx) {
         const AC = window.AudioContext || window.webkitAudioContext;
-        ctxAudio = new AC();
-        const src = ctxAudio.createMediaElementSource(audio);
-        analyser = ctxAudio.createAnalyser();
-        analyser.fftSize = 128;
+        if (!AC) return;
+        audioCtx = new AC();
+        const src = audioCtx.createMediaElementSource(audio);
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        analyser.smoothingTimeConstant = 0.78;
         src.connect(analyser);
-        analyser.connect(ctxAudio.destination);
-        dataArray = new Uint8Array(analyser.frequencyBinCount);
-        started = true;
-        draw();
+        analyser.connect(audioCtx.destination);
+        freqData = new Uint8Array(analyser.frequencyBinCount);
+        timeData = new Uint8Array(analyser.fftSize);
       }
-      if (ctxAudio && ctxAudio.state === 'suspended') ctxAudio.resume();
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function renderQueue() {
+      queueList.innerHTML = '';
+      queueCount.textContent = PLAYLIST.length + (PLAYLIST.length === 1 ? ' TRACK LOADED' : ' TRACKS LOADED');
+      if (!PLAYLIST.length) {
+        titleEl.textContent = 'NO TRACKS UPLOADED YET';
+        metaEl.textContent = 'UPLOAD MP3 FILES TO assets/music/';
+        return;
+      }
+      PLAYLIST.forEach((tr, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'q-item' + (idx === currentIndex ? ' playing' : '');
+        btn.innerHTML =
+          '<div class="q-num">' + tr.num + '</div>' +
+          '<div class="q-info">' +
+            '<div class="q-title">' + tr.title + '</div>' +
+            '<div class="q-sub">' + tr.artist + ' // ' + tr.style.toUpperCase() + '</div>' +
+          '</div>';
+        btn.addEventListener('click', () => loadTrack(idx, true));
+        queueList.appendChild(btn);
+      });
+    }
+
+    function loadTrack(idx, autoPlay) {
+      if (!PLAYLIST.length) return;
+      currentIndex = ((idx % PLAYLIST.length) + PLAYLIST.length) % PLAYLIST.length;
+      const tr = PLAYLIST[currentIndex];
+      audio.pause();
+      audio.currentTime = 0;
+      audio.src = tr.src;
+      audio.load();
+      titleEl.textContent = tr.title;
+      metaEl.textContent = 'SLOT ' + tr.num + ' / ' + String(PLAYLIST.length).padStart(2, '0') + ' // ' + tr.artist + ' // SHADER: ' + tr.style.toUpperCase();
+      scrubFill.style.width = '0%';
+      curTimeEl.textContent = '00:00';
+      durTimeEl.textContent = '00:00';
+      peaks.fill(0);
+      renderQueue();
+      if (autoPlay) {
+        initAudioGraph();
+        audio.play().catch(() => {});
+      }
+    }
+
+    function nextTrack() {
+      if (PLAYLIST.length <= 1) {
+        loadTrack(0, true);
+        return;
+      }
+      if (shuffleMode) {
+        let pick = currentIndex;
+        while (pick === currentIndex) pick = Math.floor(Math.random() * PLAYLIST.length);
+        loadTrack(pick, true);
+      } else {
+        loadTrack(currentIndex + 1, true);
+      }
+    }
+
+    function prevTrack() {
+      if (audio.currentTime > 3) {
+        audio.currentTime = 0;
+        return;
+      }
+      loadTrack(currentIndex - 1, true);
+    }
+
+    document.getElementById('btnPlay').addEventListener('click', () => {
+      if (!PLAYLIST.length) return;
+      initAudioGraph();
       audio.play().catch(() => {});
-    }
-
-    audio.addEventListener('play', () => { if (!started) startAudio(); });
-
-    function draw() {
-      requestAnimationFrame(draw);
-      analyser.getByteFrequencyData(dataArray);
-      ctx.fillStyle = '#030306';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      const barW = (canvas.width / dataArray.length) * 1.6;
-      let x = 0;
-      for (let i = 0; i < dataArray.length; i++) {
-        const h = (dataArray[i] / 255) * (canvas.height - 20);
-        ctx.shadowColor = '#00e5ff';
-        ctx.shadowBlur = 12;
-        ctx.fillStyle = '#00e5ff';
-        ctx.fillRect(x, canvas.height - h, barW - 3, h);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(x, canvas.height - h - 3, barW - 3, 2);
-        x += barW;
+    });
+    document.getElementById('btnPause').addEventListener('click', () => audio.pause());
+    document.getElementById('btnStop').addEventListener('click', () => {
+      audio.pause();
+      audio.currentTime = 0;
+      scrubFill.style.width = '0%';
+      curTimeEl.textContent = '00:00';
+    });
+    document.getElementById('btnNext').addEventListener('click', nextTrack);
+    document.getElementById('btnPrev').addEventListener('click', prevTrack);
+    btnShuffle.addEventListener('click', () => {
+      shuffleMode = !shuffleMode;
+      btnShuffle.textContent = shuffleMode ? 'SHUFFLE: ON' : 'SHUFFLE: OFF';
+      btnShuffle.classList.toggle('active', shuffleMode);
+    });
+    document.getElementById('volSlider').addEventListener('input', (e) => {
+      audio.volume = parseFloat(e.target.value);
+    });
+    scrubBar.addEventListener('click', (e) => {
+      if (!isFinite(audio.duration) || audio.duration <= 0) return;
+      const rect = scrubBar.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      audio.currentTime = ratio * audio.duration;
+    });
+    audio.addEventListener('timeupdate', () => {
+      curTimeEl.textContent = fmtTime(audio.currentTime);
+      durTimeEl.textContent = fmtTime(audio.duration);
+      if (isFinite(audio.duration) && audio.duration > 0) {
+        scrubFill.style.width = ((audio.currentTime / audio.duration) * 100).toFixed(2) + '%';
       }
-      ctx.shadowBlur = 0;
+    });
+    audio.addEventListener('ended', nextTrack);
+
+    function activeShader() {
+      if (shaderSelect.value !== 'auto') return shaderSelect.value;
+      return PLAYLIST[currentIndex] ? PLAYLIST[currentIndex].style : 'reactor_core';
     }
+
+    function drawLoop() {
+      requestAnimationFrame(drawLoop);
+      frameTick++;
+      const W = canvas.width;
+      const H = canvas.height;
+
+      ctx.fillStyle = '#030407';
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle tactical grid
+      ctx.strokeStyle = 'rgba(32, 38, 56, 0.45)';
+      ctx.lineWidth = 1;
+      for (let gx = 28; gx < W; gx += 36) {
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+      }
+      for (let gy = 25; gy < H; gy += 36) {
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+      }
+
+      let bass = 0.08;
+      let rms = 0.002;
+      const bars = 44;
+      const levels = new Float32Array(bars);
+
+      if (analyser && !audio.paused) {
+        analyser.getByteFrequencyData(freqData);
+        analyser.getByteTimeDomainData(timeData);
+        let sumSq = 0;
+        for (let t = 0; t < timeData.length; t++) {
+          const v = (timeData[t] - 128) / 128;
+          sumSq += v * v;
+        }
+        rms = Math.sqrt(sumSq / timeData.length);
+        for (let b = 0; b < bars; b++) {
+          const idx = Math.min(freqData.length - 1, Math.floor((b / bars) * (freqData.length * 0.78)));
+          levels[b] = freqData[idx] / 255;
+        }
+        bass = (levels[0] + levels[1] + levels[2] + levels[3]) / 4;
+      } else {
+        // Idle standby pulse so the deck looks alive before play
+        for (let b = 0; b < bars; b++) {
+          levels[b] = 0.06 + 0.04 * Math.sin(frameTick * 0.05 + b * 0.35);
+        }
+      }
+
+      for (let b = 0; b < bars; b++) {
+        peaks[b] = levels[b] >= peaks[b] ? levels[b] : Math.max(levels[b], peaks[b] - 0.015);
+      }
+
+      const db = Math.max(-48, Math.min(0, 20 * Math.log10(rms + 1e-6) + 6));
+      dbEl.textContent = (db >= 0 ? '+' : '') + db.toFixed(1) + ' dB';
+
+      const style = activeShader();
+      ctx.save();
+      ctx.shadowBlur = 12;
+
+      if (style === 'dual_turbine') {
+        const cy = H / 2;
+        [108, W - 108].forEach((cx, side) => {
+          const col = side === 0 ? THEME.main : THEME.sec;
+          const dir = side === 0 ? 1 : -1;
+          const rot = frameTick * 0.04 * dir;
+          ctx.strokeStyle = col;
+          ctx.shadowColor = col;
+          ctx.lineWidth = bass > 0.55 ? 4 : 2;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 74, rot, rot + 1.4);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(cx, cy, 74, rot + Math.PI, rot + Math.PI + 1.4);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(cx, cy, 24 + bass * 38, 0, Math.PI * 2);
+          ctx.stroke();
+        });
+        const bw = (W - 440) / bars;
+        for (let b = 0; b < bars; b++) {
+          const bx = 220 + b * bw;
+          const bh = Math.max(4, levels[b] * 92);
+          ctx.fillStyle = b < bars / 2 ? THEME.main : THEME.sec;
+          ctx.shadowColor = ctx.fillStyle;
+          ctx.fillRect(bx, cy - bh, bw - 3, bh);
+          ctx.fillStyle = THEME.dim;
+          ctx.fillRect(bx, cy + 2, bw - 3, bh * 0.72);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(bx, cy - peaks[b] * 92 - 2, bw - 3, 2);
+        }
+      } else if (style === 'radar_intercept') {
+        const cx = 124, cy = H / 2, r = 92;
+        ctx.strokeStyle = THEME.sec;
+        ctx.shadowColor = THEME.sec;
+        ctx.lineWidth = 1.5;
+        [30, 60, r].forEach((rr) => {
+          ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2); ctx.stroke();
+        });
+        const ang = (frameTick * 0.055) % (Math.PI * 2);
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r); ctx.stroke();
+        for (let b = 0; b < bars; b += 3) {
+          if (levels[b] > 0.25) {
+            const a = (b * 0.5 + frameTick * 0.01);
+            const d = 18 + levels[b] * 70;
+            ctx.fillStyle = levels[b] > 0.65 ? '#ffffff' : THEME.main;
+            ctx.fillRect(cx + Math.cos(a) * d - 2, cy + Math.sin(a) * d - 2, 5, 5);
+          }
+        }
+        const bw = (W - 280) / bars;
+        for (let b = 0; b < bars; b++) {
+          const bx = 256 + b * bw;
+          const bh = Math.max(4, levels[b] * 170);
+          ctx.fillStyle = b % 4 === 0 ? THEME.sec : THEME.main;
+          ctx.shadowColor = ctx.fillStyle;
+          ctx.fillRect(bx, H - 22 - bh, bw - 3, bh);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(bx, H - 22 - peaks[b] * 170 - 2, bw - 3, 2);
+        }
+      } else if (style === 'plasma_grid') {
+        const hy = H * 0.56;
+        ctx.strokeStyle = THEME.dim;
+        ctx.lineWidth = 1.2;
+        for (let k = -8; k <= 8; k++) {
+          ctx.beginPath(); ctx.moveTo(W / 2 + k * 34, hy); ctx.lineTo(W / 2 + k * 105, H); ctx.stroke();
+        }
+        const sc = (frameTick * 0.03) % 1;
+        for (let r = 0; r < 5; r++) {
+          const ry = hy + Math.pow((r + sc) / 5, 1.6) * (H - hy);
+          ctx.strokeStyle = r >= 3 ? THEME.main : THEME.dim;
+          ctx.beginPath(); ctx.moveTo(0, ry); ctx.lineTo(W, ry); ctx.stroke();
+        }
+        const bw = (W - 40) / bars;
+        for (let b = 0; b < bars; b++) {
+          const bx = 20 + b * bw;
+          const bh = Math.max(4, levels[b] * 112);
+          ctx.fillStyle = THEME.main;
+          ctx.shadowColor = THEME.main;
+          ctx.fillRect(bx, hy - bh, bw - 4, bh);
+          ctx.fillStyle = THEME.sec;
+          ctx.fillRect(bx, 12, bw - 4, bh * 0.55);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(bx, hy - peaks[b] * 112 - 2, bw - 4, 2);
+        }
+      } else if (style === 'seismic_vault') {
+        const cx = W - 126, cy = H / 2;
+        for (let b = 0; b < bars; b++) {
+          const a = (b / bars) * Math.PI * 2 + frameTick * 0.015;
+          const r0 = 36, r1 = 40 + levels[b] * 62;
+          ctx.strokeStyle = levels[b] > 0.65 ? THEME.hot : THEME.main;
+          ctx.shadowColor = THEME.main;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+          ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+          ctx.stroke();
+        }
+        const bands = [
+          { y: 54, col: THEME.main, lvl: bass, mult: 1.0 },
+          { y: 126, col: THEME.sec, lvl: levels[16], mult: 2.0 },
+          { y: 198, col: THEME.tert, lvl: levels[32], mult: 3.4 }
+        ];
+        bands.forEach((bd) => {
+          ctx.strokeStyle = bd.col;
+          ctx.shadowColor = bd.col;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          for (let px = 18; px < W - 266; px += 6) {
+            const wave = Math.sin(px * 0.04 * bd.mult + frameTick * 0.16) * (6 + bd.lvl * 26);
+            if (px === 18) ctx.moveTo(px, bd.y - wave);
+            else ctx.lineTo(px, bd.y - wave);
+          }
+          ctx.stroke();
+        });
+      } else if (style === 'monolith_rack') {
+        const cols = 32;
+        const colW = (W - 44) / cols;
+        for (let c = 0; c < cols; c++) {
+          const lvl = levels[Math.min(bars - 1, Math.floor((c / cols) * bars))];
+          const pk = peaks[Math.min(bars - 1, Math.floor((c / cols) * bars))];
+          const bx = 22 + c * colW;
+          const segs = 18;
+          const lit = Math.max(1, Math.round(lvl * segs));
+          for (let s = 0; s < lit; s++) {
+            const sy = H - 22 - s * 11;
+            ctx.fillStyle = s >= 14 ? THEME.hot : (s >= 10 ? THEME.sec : THEME.main);
+            ctx.shadowColor = ctx.fillStyle;
+            ctx.fillRect(bx, sy, colW - 5, 7);
+          }
+          const py = H - 22 - Math.round(pk * segs) * 11;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(bx, py, colW - 5, 3);
+        }
+      } else {
+        // reactor_core default: rotating left core + live oscilloscope + segmented bars
+        const cx = 114, cy = H / 2;
+        const rot = frameTick * 0.032;
+        ctx.strokeStyle = THEME.main;
+        ctx.shadowColor = THEME.main;
+        ctx.lineWidth = bass > 0.55 ? 4 : 2.5;
+        ctx.beginPath(); ctx.arc(cx, cy, 80, rot, rot + 1.5); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, 80, rot + Math.PI, rot + Math.PI + 1.5); ctx.stroke();
+        ctx.strokeStyle = THEME.sec;
+        ctx.shadowColor = THEME.sec;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(cx, cy, 62, -rot * 1.3, -rot * 1.3 + 1.2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, 22 + bass * 34, 0, Math.PI * 2); ctx.stroke();
+
+        // Upper oscilloscope
+        ctx.strokeStyle = THEME.sec;
+        ctx.shadowColor = THEME.sec;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        for (let px = 228; px < W - 18; px += 5) {
+          const tIdx = timeData ? Math.floor(((px - 228) / (W - 246)) * timeData.length) : 0;
+          const sampleV = timeData && !audio.paused ? (timeData[tIdx] - 128) / 128 : Math.sin(px * 0.04 + frameTick * 0.1) * 0.14;
+          const py = 54 - sampleV * 36;
+          if (px === 228) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        // Lower spectrum bars
+        const bw = (W - 246) / bars;
+        for (let b = 0; b < bars; b++) {
+          const bx = 228 + b * bw;
+          const bh = Math.max(4, levels[b] * 126);
+          ctx.fillStyle = THEME.main;
+          ctx.shadowColor = THEME.main;
+          ctx.fillRect(bx, H - 22 - bh, bw - 3, bh);
+          if (levels[b] > 0.55) {
+            ctx.fillStyle = THEME.hot;
+            ctx.fillRect(bx + 1, H - 22 - bh, bw - 5, Math.min(bh, 18));
+          }
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(bx, H - 22 - peaks[b] * 126 - 2, bw - 3, 2);
+        }
+      }
+      ctx.restore();
+    }
+
+    if (PLAYLIST.length) {
+      loadTrack(0, false);
+    } else {
+      renderQueue();
+    }
+    drawLoop();
   </script>
 </body>
 </html>
