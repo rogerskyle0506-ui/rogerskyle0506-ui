@@ -6,16 +6,26 @@ on:
     paths:
       - "profile_config.json"
       - "build_profile.py"
+      - "music_engine.py"
       - "theme.mp3"
+      - "assets/music/*.mp3"
+      - "assets/music/*.MP3"
       - "assets/*.jpg"
       - "assets/*.jpeg"
       - "assets/*.png"
+      - "assets/*.webp"
       - ".github/workflows/update-profile.yml"
   issues:
     types: [opened]
   schedule:
     - cron: "0 */6 * * *"
   workflow_dispatch:
+    inputs:
+      force_render_all:
+        description: "Force re-render ALL track MP4 videos in current theme"
+        required: false
+        default: false
+        type: boolean
 
 concurrency:
   group: rabbit-profile-engine
@@ -40,36 +50,93 @@ jobs:
       - name: Install Python image engine
         run: pip install --quiet pillow numpy
 
-      - name: Run Rabbit Neon Engine v8
+      - name: Sync playlist & detect new MP3 tracks
+        id: check_audio
+        run: |
+          python - << 'EOF'
+          import json, os, music_engine
+          cfg, _ = music_engine.sync_playlist_config("profile_config.json")
+          hashes = {}
+          if os.path.isfile("assets/music_hashes.json"):
+              try:
+                  with open("assets/music_hashes.json", "r", encoding="utf-8") as f:
+                      hashes = json.load(f)
+              except Exception:
+                  hashes = {}
+          needs_ffmpeg = False
+          for tr in cfg.get("playlist", []):
+              mp3 = tr.get("mp3_file", "")
+              mp4 = tr.get("mp4_file", "")
+              tid = tr.get("id", "")
+              if not mp3 or not os.path.isfile(mp3):
+                  continue
+              prev = hashes.get(tid) or {}
+              cur_hash = music_engine.file_sha256(mp3)
+              if (not os.path.isfile(mp4)) or (prev.get("mp3_hash") != cur_hash):
+                  needs_ffmpeg = True
+                  break
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"needs_render={'true' if needs_ffmpeg else 'false'}
+")
+          print(f"Audio render needed: {needs_ffmpeg}")
+          EOF
+
+      - name: Render High-Def Industrial Track Videos (New / Changed Tracks)
+        if: steps.check_audio.outputs.needs_render == 'true' || github.event.inputs.force_render_all == 'true'
+        continue-on-error: true
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+          if [ "${{ github.event.inputs.force_render_all }}" = "true" ]; then
+            python build_profile.py --render-video --force-all
+          else
+            python build_profile.py --render-video
+          fi
+          ls -lh assets/music_videos/ 2>/dev/null || true
+
+      - name: Run Rabbit Neon Engine v11
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python build_profile.py
 
-      - name: Render High-Def Industrial Cyber-Rabbit Deck Video
-        continue-on-error: true
+      - name: Report tracks waiting for GitHub video link
         run: |
-          if [ -f "theme.mp3" ] && [ -f "assets/video_sig.txt" ]; then
-            NEW_HASH=$(sha256sum theme.mp3 assets/video_sig.txt | sha256sum | awk '{print $1}')
-            OLD_HASH=""
-            if [ -f "assets/video_hash.txt" ]; then
-              OLD_HASH=$(cat assets/video_hash.txt)
-            fi
-
-            if [ "$NEW_HASH" != "$OLD_HASH" ] || [ ! -f "assets/profile_track.mp4" ]; then
-              sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
-              python build_profile.py --render-video
-              echo "$NEW_HASH" > assets/video_hash.txt
-              ls -lh assets/profile_track.mp4
-            fi
-          fi
+          python - << 'EOF'
+          import json, os
+          with open("profile_config.json", "r", encoding="utf-8") as f:
+              cfg = json.load(f)
+          pending = [
+              tr for tr in cfg.get("playlist", [])
+              if not (tr.get("inline_video_url") or "").strip()
+          ]
+          summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if pending:
+              lines = [
+                  "## ⚡ New Track MP4s Ready for GitHub Links",
+                  "Upload each MP4 below into a GitHub Issue comment, copy the link, and paste it into the blank `"inline_video_url": ""` slot in `profile_config.json`:",
+                  "",
+              ]
+              for tr in pending:
+                  lines.append(
+                      f"- **`{tr.get('id')}` — {tr.get('title')}** (`{tr.get('visual_style')}`) -> `{tr.get('mp4_file')}`"
+                  )
+              msg = "
+".join(lines) + "
+"
+              print(msg)
+              if summary:
+                  with open(summary, "a", encoding="utf-8") as sf:
+                      sf.write(msg)
+          else:
+              print("All playlist tracks have live inline_video_url links.")
+          EOF
 
       - name: Push live moving profile
         run: |
           git config user.name "Rabbit Neon Bot"
           git config user.email "actions@github.com"
-          git add assets/ docs/ README.md state.json
+          git add assets/ docs/ README.md state.json profile_config.json
           if ! git diff --staged --quiet; then
-            git commit -m "⚡ Live update: Living 2K Repo Shaders v8"
+            git commit -m "⚡ Live update: Instant Track Rack & Industrial DJ Engine v11"
             git pull --rebase origin main
             git push
           fi
