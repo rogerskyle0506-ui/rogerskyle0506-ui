@@ -51,7 +51,7 @@ jobs:
       - name: Install Python image engine
         run: pip install --quiet pillow numpy
 
-      - name: Sync playlist & detect new MP3 tracks
+      - name: Sync playlist & detect tracks needing HD render
         id: check_audio
         run: |
           python - << 'EOF'
@@ -68,26 +68,26 @@ jobs:
               except Exception:
                   hashes = {}
 
+          active_key, _ = music_engine._load_active_theme(cfg, music_engine.DEFAULT_THEMES)
+          deck_hash = music_engine.get_deck_hash(cfg)
+
           needs_ffmpeg = False
           for tr in cfg.get("playlist", []):
-              mp3 = tr.get("mp3_file", "")
-              mp4 = tr.get("mp4_file", "")
               tid = tr.get("id", "")
-              if not mp3 or not os.path.isfile(mp3):
-                  continue
-              prev = hashes.get(tid) or {}
-              cur_hash = music_engine.file_sha256(mp3)
-              if (not os.path.isfile(mp4)) or (prev.get("mp3_hash") != cur_hash):
+              needs, _ = music_engine.track_needs_render(
+                  tr, hashes.get(tid), deck_hash, active_key, force_all=False
+              )
+              if needs:
                   needs_ffmpeg = True
                   break
 
           val = "true" if needs_ffmpeg else "false"
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
               out.write(f"needs_render={val}\n")
-          print(f"Audio render needed: {needs_ffmpeg}")
+          print(f"HD Deck audio render needed: {needs_ffmpeg} (engine={music_engine.ENGINE_VERSION}, deck={deck_hash})")
           EOF
 
-      - name: Render High-Def Industrial Track Videos (New / Changed Tracks)
+      - name: Render HD Cyber-Rabbit Deck Videos (New / Upgraded Tracks)
         if: steps.check_audio.outputs.needs_render == 'true' || github.event.inputs.force_render_all == 'true'
         continue-on-error: true
         run: |
@@ -97,14 +97,14 @@ jobs:
           else
             python build_profile.py --render-video
           fi
-          ls -lh assets/music_videos/ 2>/dev/null || true
+          ls -lh assets/profile_track.mp4 assets/music_videos/ 2>/dev/null || true
 
       - name: Run Rabbit Neon Engine v12
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python build_profile.py
 
-      - name: Report tracks waiting for GitHub video link
+      - name: Report HD MP4s ready for GitHub issue links
         run: |
           python - << 'EOF'
           import json
@@ -113,30 +113,54 @@ jobs:
           with open("profile_config.json", "r", encoding="utf-8") as f:
               cfg = json.load(f)
 
+          rendered = []
+          if os.path.isfile("assets/last_rendered_tracks.json"):
+              try:
+                  with open("assets/last_rendered_tracks.json", "r", encoding="utf-8") as f:
+                      rendered = json.load(f)
+              except Exception:
+                  rendered = []
+
           pending = [
               tr for tr in cfg.get("playlist", [])
               if not (tr.get("inline_video_url") or "").strip()
           ]
-          summary = os.environ.get("GITHUB_STEP_SUMMARY")
-          if pending:
-              lines = [
-                  "## New Track MP4s Ready for GitHub Links",
-                  'Upload each MP4 below into a GitHub Issue comment, copy the link, and paste it into the blank `"inline_video_url": ""` slot in `profile_config.json`:',
+
+          lines = []
+          if rendered:
+              lines.extend([
+                  "## Freshly Rendered HD Deck MP4s",
+                  "Download each upgraded MP4 below, drop it into a GitHub Issue comment to grab its video link, and paste it into `profile_config.json`:",
                   "",
-              ]
+              ])
+              for r in rendered:
+                  status = "UPDATE EXISTING LINK" if r.get("has_link") else "NEW BLANK SLOT"
+                  lines.append(
+                      f"- **`{r.get('id')}` - {r.get('title')}** (`{r.get('visual_style')}` | {status}) -> `{r.get('mp4_file')}`"
+                  )
+              lines.append("")
+
+          if pending:
+              lines.extend([
+                  "## Tracks Still Waiting for a GitHub Video Link",
+                  'Paste each link into the blank `"inline_video_url": ""` slot in `profile_config.json`:',
+                  "",
+              ])
               for tr in pending:
-                  tid = tr.get("id", "")
-                  title = tr.get("title", "")
-                  style = tr.get("visual_style", "")
-                  mp4 = tr.get("mp4_file", "")
-                  lines.append(f"- **`{tid}` - {title}** (`{style}`) -> `{mp4}`")
+                  lines.append(
+                      f"- **`{tr.get('id')}` - {tr.get('title')}** (`{tr.get('visual_style')}`) -> `{tr.get('mp4_file')}`"
+                  )
+              lines.append("")
+
+          summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if lines:
               msg = "\n".join(lines) + "\n"
               print(msg)
               if summary:
                   with open(summary, "a", encoding="utf-8") as sf:
                       sf.write(msg)
           else:
-              print("All playlist tracks have live inline_video_url links.")
+              print("All HD deck videos are rendered and linked.")
           EOF
 
       - name: Push live moving profile
@@ -145,7 +169,7 @@ jobs:
           git config user.email "actions@github.com"
           git add assets/ docs/ README.md state.json profile_config.json
           if ! git diff --staged --quiet; then
-            git commit -m "⚡ Live update: Living 2K HUD & Button Shaders v12"
+            git commit -m "⚡ Live update: HD Punk-Rabbit Player Deck Engine v13"
             git pull --rebase origin main
             git push
           fi
