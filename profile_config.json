@@ -12,7 +12,7 @@
     "mp3_file": "theme.mp3",
     "music_dir": "assets/music",
     "video_dir": "assets/music_videos",
-    "inline_video_url": "https://github.com/user-attachments/assets/65a54dbe-3dfe-4d03-97ef-fce91dce9a5d"
+    "inline_video_url": "https://github.com/user-attachments/assets/9e3ba7f2-bbfc-4443-8533-dec8f3773794"
   },
   "playlist": [
     {
@@ -23,7 +23,7 @@
       "mp4_file": "assets/profile_track.mp4",
       "visual_style": "reactor_core",
       "visual_seed": 1337,
-      "inline_video_url": "https://github.com/user-attachments/assets/65a54dbe-3dfe-4d03-97ef-fce91dce9a5d"
+      "inline_video_url": "https://github.com/user-attachments/assets/9e3ba7f2-bbfc-4443-8533-dec8f3773794"
     },
     {
       "id": "track_02",
@@ -43,7 +43,7 @@
       "mp4_file": "assets/music_videos/track_03_rabbitscuffs.mp4",
       "visual_style": "plasma_grid",
       "visual_seed": 529512,
-      "inline_video_url": ""
+      "inline_video_url": "https://github.com/user-attachments/assets/e060d3a9-8e8c-47fb-a975-a62c2dea6c45"
     }
   ],
   "background_pool": {
