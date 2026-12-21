@@ -5,12 +5,27 @@
   "location": "Ontario, Canada",
   "status_text": "SYSTEM ONLINE // LIVE ENGINE ACTIVE // GROUND BREAKING ENGINES STARTING UP",
   "default_theme": "grunge-pink",
+  "footer_image": "rabbit message.jpg",
   "music": {
     "title": "RABBiT ANTHEM — ORIGINAL TRACK",
     "artist": "RABBiT PRODUCTIONS",
     "mp3_file": "theme.mp3",
+    "music_dir": "assets/music",
+    "video_dir": "assets/music_videos",
     "inline_video_url": "https://github.com/user-attachments/assets/65a54dbe-3dfe-4d03-97ef-fce91dce9a5d"
   },
+  "playlist": [
+    {
+      "id": "track_01",
+      "title": "RABBiT ANTHEM — ORIGINAL TRACK",
+      "artist": "RABBiT PRODUCTIONS",
+      "mp3_file": "theme.mp3",
+      "mp4_file": "assets/profile_track.mp4",
+      "visual_style": "reactor_core",
+      "visual_seed": 1337,
+      "inline_video_url": "https://github.com/user-attachments/assets/65a54dbe-3dfe-4d03-97ef-fce91dce9a5d"
+    }
+  ],
   "background_pool": {
     "gaming": "gamingcard.jpg",
     "computer": "computercard.jpg",
