@@ -64,7 +64,7 @@ def find_header_asset(filename):
     target_norm = _norm_key(target_low)
     valid_exts = (".png", ".jpg", ".jpeg", ".webp")
 
-    for folder in ("assets", "."):
+    for folder in ("assets/source/header", "assets/source/hud", "assets/source/branding", "assets/source/cards", "assets/source/player", "assets", "."):
         if not os.path.isdir(folder):
             continue
         entries = sorted(os.listdir(folder))

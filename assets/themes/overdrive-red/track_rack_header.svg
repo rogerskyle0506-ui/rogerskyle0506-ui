@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="62" viewBox="0 0 800 62">
+  <defs>
+    <linearGradient id="rackHeadGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ff1138"/>
+      <stop offset="50%" stop-color="#ffae00"/>
+      <stop offset="100%" stop-color="#ff1138"/>
+    </linearGradient>
+    <pattern id="rackGrid" width="18" height="18" patternUnits="userSpaceOnUse">
+      <path d="M 18 0 L 0 0 0 18" fill="none" stroke="#1b2030" stroke-width="0.7"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="62" fill="#09090f"/>
+  <polygon points="16,4 784,4 794,14 794,48 784,58 16,58 6,48 6,14" fill="#090a12" stroke="url(#rackHeadGrad)" stroke-width="1.8"/>
+  <polygon points="17,6 783,6 792,15 792,47 783,56 17,56 8,47 8,15" fill="url(#rackGrid)"/>
+  <polygon points="6,14 12,8 12,54 6,48" fill="#ff1138"/>
+  <polygon points="794,14 788,8 788,54 794,48" fill="#ffae00"/>
+  <circle cx="28" cy="31" r="5" fill="#ff1138">
+    <animate attributeName="opacity" values="1;0.25;1" dur="1.1s" repeatCount="indefinite"/>
+  </circle>
+  <text x="44" y="36" font-family="'Segoe UI', Impact, Arial Black, sans-serif" font-size="18" font-weight="900" letter-spacing="1.4" fill="#ffffff">INSTANT TRACK RACK</text>
+  <text x="270" y="36" font-family="'Consolas', monospace" font-size="12" font-weight="bold" fill="#ffae00">// CLICK ANY TRACK BELOW TO DROP DECK</text>
+  <polygon points="564,15 776,15 782,21 782,47 558,47 558,21" fill="#05060b" stroke="#6b0718" stroke-width="1.2"/>
+  <text x="670" y="35" text-anchor="middle" font-family="'Consolas', monospace" font-size="11" font-weight="bold" fill="#ff1138">03 INLINE DECKS // 03 STEREO TRACKS</text>
+</svg>

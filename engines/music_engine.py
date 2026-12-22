@@ -189,12 +189,12 @@ def find_player_deck_image(cfg=None):
 
     valid_exts = (".jpg", ".jpeg", ".png", ".webp")
     for cand in candidates:
-        for base_dir in ("assets", "."):
+        for base_dir in ("assets/source/player", "assets/source/branding", "assets", "."):
             p = os.path.join(base_dir, cand) if base_dir != "." else cand
             if os.path.isfile(p):
                 return norm_path(p)
 
-    for folder in ("assets", "."):
+    for folder in ("assets/source/player", "assets/source/branding", "assets", "."):
         if not os.path.isdir(folder):
             continue
         for fname in sorted(os.listdir(folder)):

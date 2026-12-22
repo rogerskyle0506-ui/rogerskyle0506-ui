@@ -1,5 +1,21 @@
 {
   "active_theme": "toxic-green",
   "last_visitor": "rogerskyle0506-ui",
-  "override_count": 4
+  "override_count": 4,
+  "stats_hash": "2f587b4c0a585e5867cc",
+  "cached_live": {
+    "public_repos": 5,
+    "total_stars": 5,
+    "latest_repo": "RABBiT-TV-2.0",
+    "latest_push": "2026-12-22",
+    "top_langs": "Python / TypeScript / C#"
+  },
+  "card_urls": [
+    "https://github.com/rogerskyle0506-ui/RABBiT-TV-2.0",
+    "https://github.com/rogerskyle0506-ui?tab=repositories",
+    "https://github.com/rogerskyle0506-ui/WhatsApp-for-RedFox-Browser-",
+    "https://github.com/rogerskyle0506-ui/Sandors-portal"
+  ],
+  "has_showcase": true,
+  "has_live_neon_control": true
 }

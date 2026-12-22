@@ -1,41 +1,41 @@
 <div align="center">
-<a href="https://github.com/rogerskyle0506-ui"><img src="./assets/banner.svg" width="100%" alt="RABBiT PRODUCTIONS" /></a>
-<a href="https://github.com/rogerskyle0506-ui"><img src="./assets/hud_terminal.svg" width="65%" alt="Live Command HUD" /></a><a href="https://github.com/rogerskyle0506-ui?tab=repositories"><img src="./assets/hud_repos.svg" width="17%" alt="Public Repositories" /></a><a href="https://github.com/rogerskyle0506-ui?tab=stars"><img src="./assets/hud_stars.svg" width="17%" alt="GitHub Stars" /></a>
-<a href="https://github.com/rogerskyle0506-ui"><img src="./assets/neon_control.svg" width="100%" alt="Live Neon Control" /></a>
-<a href="https://github.com/rogerskyle0506-ui/rogerskyle0506-ui/issues/new?title=%5BTHEME%5D%20grunge-pink&body=Just%20click%20the%20green%20%27Submit%20new%20issue%27%20button%20below%21%0A%0AMy%20GitHub%20bot%20will%20repaint%20my%20entire%20profile%20to%20GRUNGE%20PINK%2C%20log%20your%20username%20on%20my%20live%20HUD%2C%20and%20auto-close%20this%20ticket%20in%20~15%20seconds."><img src="./assets/btn_grunge-pink.svg" width="50%" alt="Grunge Pink" /></a><a href="https://github.com/rogerskyle0506-ui/rogerskyle0506-ui/issues/new?title=%5BTHEME%5D%20cyber-cyan&body=Just%20click%20the%20green%20%27Submit%20new%20issue%27%20button%20below%21%0A%0AMy%20GitHub%20bot%20will%20repaint%20my%20entire%20profile%20to%20CYBER%20CYAN%2C%20log%20your%20username%20on%20my%20live%20HUD%2C%20and%20auto-close%20this%20ticket%20in%20~15%20seconds."><img src="./assets/btn_cyber-cyan.svg" width="50%" alt="Cyber Cyan" /></a>
-<a href="https://github.com/rogerskyle0506-ui/rogerskyle0506-ui/issues/new?title=%5BTHEME%5D%20toxic-green&body=Just%20click%20the%20green%20%27Submit%20new%20issue%27%20button%20below%21%0A%0AMy%20GitHub%20bot%20will%20repaint%20my%20entire%20profile%20to%20TOXIC%20GREEN%2C%20log%20your%20username%20on%20my%20live%20HUD%2C%20and%20auto-close%20this%20ticket%20in%20~15%20seconds."><img src="./assets/btn_toxic-green.svg" width="50%" alt="Toxic Green" /></a><a href="https://github.com/rogerskyle0506-ui/rogerskyle0506-ui/issues/new?title=%5BTHEME%5D%20overdrive-red&body=Just%20click%20the%20green%20%27Submit%20new%20issue%27%20button%20below%21%0A%0AMy%20GitHub%20bot%20will%20repaint%20my%20entire%20profile%20to%20OVERDRIVE%20RED%2C%20log%20your%20username%20on%20my%20live%20HUD%2C%20and%20auto-close%20this%20ticket%20in%20~15%20seconds."><img src="./assets/btn_overdrive-red.svg" width="50%" alt="Overdrive Red" /></a>
+<a href="https://github.com/rogerskyle0506-ui"><img src="./assets/themes/toxic-green/banner.svg" width="100%" alt="RABBiT PRODUCTIONS" /></a>
+<a href="https://github.com/rogerskyle0506-ui"><img src="./assets/live/hud_terminal.svg" width="65%" alt="Live Command HUD" /></a><a href="https://github.com/rogerskyle0506-ui?tab=repositories"><img src="./assets/live/hud_repos.svg" width="17%" alt="Public Repositories" /></a><a href="https://github.com/rogerskyle0506-ui?tab=stars"><img src="./assets/live/hud_stars.svg" width="17%" alt="GitHub Stars" /></a>
+<a href="https://github.com/rogerskyle0506-ui"><img src="./assets/themes/toxic-green/neon_control.svg" width="100%" alt="Live Neon Control" /></a>
+<a href="https://github.com/rogerskyle0506-ui/rogerskyle0506-ui/issues/new?title=%5BTHEME%5D%20grunge-pink&body=Just%20click%20the%20green%20%27Submit%20new%20issue%27%20button%20below%21%0A%0AMy%20GitHub%20bot%20will%20repaint%20my%20entire%20profile%20to%20GRUNGE%20PINK%2C%20log%20your%20username%20on%20my%20live%20HUD%2C%20and%20auto-close%20this%20ticket%20in%20~30%20seconds."><img src="./assets/themes/toxic-green/btn_grunge-pink.svg" width="50%" alt="Grunge Pink" /></a><a href="https://github.com/rogerskyle0506-ui/rogerskyle0506-ui/issues/new?title=%5BTHEME%5D%20cyber-cyan&body=Just%20click%20the%20green%20%27Submit%20new%20issue%27%20button%20below%21%0A%0AMy%20GitHub%20bot%20will%20repaint%20my%20entire%20profile%20to%20CYBER%20CYAN%2C%20log%20your%20username%20on%20my%20live%20HUD%2C%20and%20auto-close%20this%20ticket%20in%20~30%20seconds."><img src="./assets/themes/toxic-green/btn_cyber-cyan.svg" width="50%" alt="Cyber Cyan" /></a>
+<a href="https://github.com/rogerskyle0506-ui/rogerskyle0506-ui/issues/new?title=%5BTHEME%5D%20toxic-green&body=Just%20click%20the%20green%20%27Submit%20new%20issue%27%20button%20below%21%0A%0AMy%20GitHub%20bot%20will%20repaint%20my%20entire%20profile%20to%20TOXIC%20GREEN%2C%20log%20your%20username%20on%20my%20live%20HUD%2C%20and%20auto-close%20this%20ticket%20in%20~30%20seconds."><img src="./assets/themes/toxic-green/btn_toxic-green.svg" width="50%" alt="Toxic Green" /></a><a href="https://github.com/rogerskyle0506-ui/rogerskyle0506-ui/issues/new?title=%5BTHEME%5D%20overdrive-red&body=Just%20click%20the%20green%20%27Submit%20new%20issue%27%20button%20below%21%0A%0AMy%20GitHub%20bot%20will%20repaint%20my%20entire%20profile%20to%20OVERDRIVE%20RED%2C%20log%20your%20username%20on%20my%20live%20HUD%2C%20and%20auto-close%20this%20ticket%20in%20~30%20seconds."><img src="./assets/themes/toxic-green/btn_overdrive-red.svg" width="50%" alt="Overdrive Red" /></a>
 </div>
 
 <div align="center">
-<a href="https://rogerskyle0506-ui.github.io/rogerskyle0506-ui/"><img src="./assets/track_rack_header.svg" width="100%" alt="Instant Track Rack" /></a>
+<a href="https://rogerskyle0506-ui.github.io/rogerskyle0506-ui/?theme=toxic-green"><img src="./assets/themes/toxic-green/track_rack_header.svg" width="100%" alt="Instant Track Rack" /></a>
 </div>
 
 <details open>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/track_slot_01.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/track_slot_01.svg" /><img src="./assets/track_slot_01.svg" width="100%" alt="Track 01 — RABBIT ANTHEM — ORIGINAL TRACK" /></picture></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/themes/toxic-green/track_slot_01.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/themes/toxic-green/track_slot_01.svg" /><img src="./assets/themes/toxic-green/track_slot_01.svg" width="100%" alt="Track 01 — RABBIT ANTHEM — ORIGINAL TRACK" /></picture></summary>
 
 https://github.com/user-attachments/assets/9e3ba7f2-bbfc-4443-8533-dec8f3773794
 
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/track_slot_02.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/track_slot_02.svg" /><img src="./assets/track_slot_02.svg" width="100%" alt="Track 02 — DOWN THE RABBIT HOLE" /></picture></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/themes/toxic-green/track_slot_02.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/themes/toxic-green/track_slot_02.svg" /><img src="./assets/themes/toxic-green/track_slot_02.svg" width="100%" alt="Track 02 — DOWN THE RABBIT HOLE" /></picture></summary>
 
 https://github.com/user-attachments/assets/d45c43c8-c7a2-4a75-8d3b-0c6533e7ae57
 
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/track_slot_03.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/track_slot_03.svg" /><img src="./assets/track_slot_03.svg" width="100%" alt="Track 03 — RABBITSCUFFS" /></picture></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/themes/toxic-green/track_slot_03.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/themes/toxic-green/track_slot_03.svg" /><img src="./assets/themes/toxic-green/track_slot_03.svg" width="100%" alt="Track 03 — RABBITSCUFFS" /></picture></summary>
 
 https://github.com/user-attachments/assets/e060d3a9-8e8c-47fb-a975-a62c2dea6c45
 
 </details>
 <div align="center">
-<a href="https://rogerskyle0506-ui.github.io/rogerskyle0506-ui/"><img src="./assets/music_deck.svg" width="100%" alt="Launch Full Stereo DJ Deck" /></a>
-<a href="https://github.com/rogerskyle0506-ui?tab=repositories"><img src="./assets/projects_header.svg" width="100%" alt="Flagship Builds" /></a>
-<a href="https://github.com/rogerskyle0506-ui/RABBiT-TV-2.0"><img src="./assets/card_0.svg" width="50%" alt="Project 1" /></a><a href="https://github.com/rogerskyle0506-ui?tab=repositories"><img src="./assets/card_1.svg" width="50%" alt="Project 2" /></a>
-<a href="https://github.com/rogerskyle0506-ui/WhatsApp-for-RedFox-Browser-"><img src="./assets/card_2.svg" width="50%" alt="Project 3" /></a><a href="https://github.com/rogerskyle0506-ui/Sandors-portal"><img src="./assets/card_3.svg" width="50%" alt="Project 4" /></a>
-<a href="https://github.com/rogerskyle0506-ui"><img src="./assets/operator_showcase.svg" width="100%" alt="Roger Rabbit // Core Developer" /></a>
-<a href="https://github.com/rogerskyle0506-ui"><img src="./assets/stack_about.svg" width="100%" alt="Core Tech Stack & Studio Bio" /></a>
-<a href="https://github.com/rogerskyle0506-ui/rogerskyle0506-ui/issues/new?title=%5BHELLO%5D+Project+Inquiry&body=Tell+me+what+you+want+to+build!"><img src="./assets/footer.svg" width="100%" alt="Send Rabbit a Message" /></a>
+<a href="https://rogerskyle0506-ui.github.io/rogerskyle0506-ui/?theme=toxic-green"><img src="./assets/themes/toxic-green/music_deck.svg" width="100%" alt="Launch Full Stereo DJ Deck" /></a>
+<a href="https://github.com/rogerskyle0506-ui?tab=repositories"><img src="./assets/themes/toxic-green/projects_header.svg" width="100%" alt="Flagship Builds" /></a>
+<a href="https://github.com/rogerskyle0506-ui/RABBiT-TV-2.0"><img src="./assets/themes/toxic-green/card_0.svg" width="50%" alt="Project 1" /></a><a href="https://github.com/rogerskyle0506-ui?tab=repositories"><img src="./assets/themes/toxic-green/card_1.svg" width="50%" alt="Project 2" /></a>
+<a href="https://github.com/rogerskyle0506-ui/WhatsApp-for-RedFox-Browser-"><img src="./assets/themes/toxic-green/card_2.svg" width="50%" alt="Project 3" /></a><a href="https://github.com/rogerskyle0506-ui/Sandors-portal"><img src="./assets/themes/toxic-green/card_3.svg" width="50%" alt="Project 4" /></a>
+<a href="https://github.com/rogerskyle0506-ui"><img src="./assets/themes/toxic-green/operator_showcase.svg" width="100%" alt="Roger Rabbit // Core Developer" /></a>
+<a href="https://github.com/rogerskyle0506-ui"><img src="./assets/themes/toxic-green/stack_about.svg" width="100%" alt="Core Tech Stack & Studio Bio" /></a>
+<a href="https://github.com/rogerskyle0506-ui/rogerskyle0506-ui/issues/new?title=%5BHELLO%5D+Project+Inquiry&body=Tell+me+what+you+want+to+build!"><img src="./assets/themes/toxic-green/footer.svg" width="100%" alt="Send Rabbit a Message" /></a>
 </div>
