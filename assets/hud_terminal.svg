@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="250" viewBox="0 0 520 250">
+  <defs>
+    <linearGradient id="termBorder" gradientUnits="userSpaceOnUse" x1="6" y1="0" x2="786" y2="0">
+      <stop offset="0%" stop-color="#00e5ff"/>
+      <stop offset="50%" stop-color="#39ff14"/>
+      <stop offset="100%" stop-color="#ff006e"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="792" height="250" fill="#09090f"/>
+  <rect x="6" y="6" width="780" height="238" rx="14" fill="#0d0d17" stroke="url(#termBorder)" stroke-width="2.2"/>
+  <rect x="6" y="6" width="780" height="38" rx="14" fill="#171728"/>
+  <rect x="6" y="28" width="780" height="16" fill="#171728"/>
+  <circle cx="28" cy="25" r="6" fill="#39ff14"/>
+  <circle cx="48" cy="25" r="6" fill="#00e5ff"/>
+  <circle cx="68" cy="25" r="6" fill="#ff006e"/>
+  <text x="92" y="30" font-family="'Consolas', monospace" font-size="13.5" font-weight="bold" fill="#c0c0dc">RABBiT COMMAND HUD — SYNCED 2026-12-22 11:07 UTC</text>
+
+  <text x="26" y="80" font-family="'Consolas', monospace" font-size="16" fill="#39ff14" font-weight="bold">&gt; OPERATOR:</text>
+  <text x="158" y="80" font-family="'Consolas', monospace" font-size="16" fill="#ffffff" font-weight="bold">@rogerskyle0506-ui</text>
+
+  <text x="26" y="114" font-family="'Consolas', monospace" font-size="16" fill="#00e5ff" font-weight="bold">&gt; LAST PUSH:</text>
+  <text x="158" y="114" font-family="'Consolas', monospace" font-size="16" fill="#ff006e" font-weight="bold">RABBiT-TV-2.0</text>
+
+  <text x="26" y="148" font-family="'Consolas', monospace" font-size="16" fill="#39ff14" font-weight="bold">&gt; PUSH DATE:</text>
+  <text x="158" y="148" font-family="'Consolas', monospace" font-size="13.5" fill="#d4d4ee" font-weight="bold">2026-12-22 // Python / TypeScript...</text>
+
+  <text x="26" y="182" font-family="'Consolas', monospace" font-size="16" fill="#00e5ff" font-weight="bold">&gt; OVERRIDE:</text>
+  <text x="158" y="182" font-family="'Consolas', monospace" font-size="15.5" fill="#39ff14" font-weight="bold">@rogerskyle0506-ui (4 clicks)</text>
+
+  <text x="26" y="218" font-family="'Consolas', monospace" font-size="15.5" fill="#ff006e" font-weight="bold">&gt; STATUS: LIVE &amp; LISTENING</text>
+  <rect x="282" y="204" width="11" height="16" fill="#ff006e">
+    <animate attributeName="opacity" values="1;0;1" dur="0.85s" repeatCount="indefinite"/>
+  </rect>
+</svg>

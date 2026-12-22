@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="136" height="250" viewBox="520 0 136 250">
+  <defs>
+    <linearGradient id="termBorder" gradientUnits="userSpaceOnUse" x1="6" y1="0" x2="786" y2="0">
+      <stop offset="0%" stop-color="#00e5ff"/>
+      <stop offset="50%" stop-color="#39ff14"/>
+      <stop offset="100%" stop-color="#ff006e"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="792" height="250" fill="#09090f"/>
+  <rect x="6" y="6" width="780" height="238" rx="14" fill="#0d0d17" stroke="url(#termBorder)" stroke-width="2.2"/>
+  <rect x="6" y="6" width="780" height="38" rx="14" fill="#171728"/>
+  <rect x="6" y="28" width="780" height="16" fill="#171728"/>
+  <rect x="530" y="60" width="116" height="164" rx="12" fill="#07070d" stroke="#39ff14" stroke-width="1.8"/>
+  <text x="588" y="128" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="46" font-weight="900" fill="#39ff14">5</text>
+  <text x="588" y="160" text-anchor="middle" font-family="'Consolas', monospace" font-size="14" font-weight="bold" fill="#e2e2f8">REPOS</text>
+  <rect x="549" y="182" width="78" height="5" rx="2.5" fill="#1d1d30"/>
+  <rect x="549" y="182" width="32" height="5" rx="2.5" fill="#39ff14">
+    <animate attributeName="x" values="549;595;549" dur="2.1s" repeatCount="indefinite"/>
+  </rect>
+</svg>
