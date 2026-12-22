@@ -22,15 +22,10 @@
   <text x="98" y="29" font-family="'Segoe UI', Arial Black, sans-serif" font-size="16.5" font-weight="900" letter-spacing="0.6" fill="#ffffff">RABBIT ANTHEM — ORIGINAL TRACK</text>
   <text x="98" y="46" font-family="'Consolas', monospace" font-size="11" font-weight="bold" fill="#8b94b4">DECK_SHADER // <tspan fill="#00e5ff">REACTOR_CORE</tspan> // INSTANT LOAD</text>
 
-  <!-- Subtle Top-Left Pointer Aimed Up At GitHub's Disclosure Arrow -->
-  <polygon points="10,12 16,5 22,12" fill="#ff006e">
-    <animate attributeName="opacity" values="1;0.25;1" dur="1.2s" repeatCount="indefinite"/>
-  </polygon>
-
   <!-- Live Micro Equalizer -->
   <g><rect x="588" y="30" width="5" height="10" fill="#00e5ff"><animate attributeName="height" values="6;22;9;18;6" dur="0.78s" repeatCount="indefinite"/><animate attributeName="y" values="38;22;35;26;38" dur="0.78s" repeatCount="indefinite"/></rect><rect x="597" y="30" width="5" height="10" fill="#ff006e"><animate attributeName="height" values="6;27;9;23;6" dur="0.97s" repeatCount="indefinite"/><animate attributeName="y" values="38;17;35;21;38" dur="0.97s" repeatCount="indefinite"/></rect><rect x="606" y="30" width="5" height="10" fill="#00e5ff"><animate attributeName="height" values="6;32;9;28;6" dur="1.16s" repeatCount="indefinite"/><animate attributeName="y" values="38;12;35;16;38" dur="1.16s" repeatCount="indefinite"/></rect><rect x="615" y="30" width="5" height="10" fill="#ff006e"><animate attributeName="height" values="6;22;9;18;6" dur="0.78s" repeatCount="indefinite"/><animate attributeName="y" values="38;22;35;26;38" dur="0.78s" repeatCount="indefinite"/></rect><rect x="624" y="30" width="5" height="10" fill="#00e5ff"><animate attributeName="height" values="6;27;9;23;6" dur="0.97s" repeatCount="indefinite"/><animate attributeName="y" values="38;17;35;21;38" dur="0.97s" repeatCount="indefinite"/></rect></g>
 
-  <!-- Clear Non-Misleading Indicator (prevents clicking SVG image) -->
-  <polygon points="652,14 778,14 784,20 784,44 646,44 646,20" fill="#06070d" stroke="#146608" stroke-width="1.2"/>
-  <text x="715" y="33.5" text-anchor="middle" font-family="'Consolas', monospace" font-size="10.2" font-weight="bold" fill="#ff006e">▲ USE ARROW ABOVE</text>
+  <!-- Clean Toggle CTA -->
+  <polygon points="654,14 776,14 782,20 782,44 648,44 648,20" fill="#06070d" stroke="#146608" stroke-width="1.2"/>
+  <text x="715" y="34" text-anchor="middle" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="#ff006e">▼ DROP DECK</text>
 </svg>
