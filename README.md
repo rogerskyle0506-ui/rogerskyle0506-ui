@@ -11,21 +11,21 @@
 </div>
 
 <details open>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/themes/toxic-green/track_slot_01.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/themes/toxic-green/track_slot_01.svg" /><img src="./assets/themes/toxic-green/track_slot_01.svg" width="100%" alt="Track 01 — RABBIT ANTHEM — ORIGINAL TRACK" /></picture></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/themes/toxic-green/track_slot_01.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/themes/toxic-green/track_slot_01.svg" /><img src="./assets/themes/toxic-green/track_slot_01.svg" width="93%" align="middle" alt="Track 01 — RABBIT ANTHEM — ORIGINAL TRACK" /></picture></summary>
 
 https://github.com/user-attachments/assets/9e3ba7f2-bbfc-4443-8533-dec8f3773794
 
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/themes/toxic-green/track_slot_02.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/themes/toxic-green/track_slot_02.svg" /><img src="./assets/themes/toxic-green/track_slot_02.svg" width="100%" alt="Track 02 — DOWN THE RABBIT HOLE" /></picture></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/themes/toxic-green/track_slot_02.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/themes/toxic-green/track_slot_02.svg" /><img src="./assets/themes/toxic-green/track_slot_02.svg" width="93%" align="middle" alt="Track 02 — DOWN THE RABBIT HOLE" /></picture></summary>
 
 https://github.com/user-attachments/assets/d45c43c8-c7a2-4a75-8d3b-0c6533e7ae57
 
 </details>
 
 <details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/themes/toxic-green/track_slot_03.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/themes/toxic-green/track_slot_03.svg" /><img src="./assets/themes/toxic-green/track_slot_03.svg" width="100%" alt="Track 03 — RABBITSCUFFS" /></picture></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/themes/toxic-green/track_slot_03.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/themes/toxic-green/track_slot_03.svg" /><img src="./assets/themes/toxic-green/track_slot_03.svg" width="93%" align="middle" alt="Track 03 — RABBITSCUFFS" /></picture></summary>
 
 https://github.com/user-attachments/assets/e060d3a9-8e8c-47fb-a975-a62c2dea6c45
 
