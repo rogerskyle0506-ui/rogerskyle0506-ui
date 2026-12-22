@@ -257,7 +257,7 @@ jobs:
           git add -A assets/ engines/ docs/ README.md state.json profile_config.json
           git rm --ignore-unmatch hud_fx_engine.py header_banner_engine.py music_engine.py 2>/dev/null || true
           if ! git diff --staged --quiet; then
-            git commit -m "⚡ Live update: Organized Repo + 4-Theme Express Vault v17"
+            git commit -m "⚡ Live update: Auto-Discover New Repos + 4-Theme Express Vault v17.2"
             git pull --rebase origin main
             git push
           fi
