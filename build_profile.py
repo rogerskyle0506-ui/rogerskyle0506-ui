@@ -23,6 +23,11 @@ try:
 except ImportError:
     hud_fx_engine = None
 
+try:
+    import header_banner_engine
+except ImportError:
+    header_banner_engine = None
+
 THEMES = {
     "grunge-pink": {
         "label": "GRUNGE PINK",
@@ -118,7 +123,7 @@ def wrap_lines(text, width, max_lines=3):
 
 def github_request(url, method="GET", payload=None):
     headers = {
-        "User-Agent": "Rabbit-Neon-Engine-V12",
+        "User-Agent": "Rabbit-Neon-Engine-V14",
         "Accept": "application/vnd.github+json",
     }
     token = os.environ.get("GITHUB_TOKEN")
@@ -2927,8 +2932,17 @@ def main():
     live = get_live_data(username)
     playlist = get_playlist(cfg)
 
+    live_header_svg = (
+        header_banner_engine.make_live_header_banner_svg(cfg, theme)
+        if header_banner_engine is not None
+        else None
+    )
     with open("assets/banner.svg", "w", encoding="utf-8") as f:
-        f.write(make_banner_svg(cfg, theme))
+        f.write(
+            live_header_svg
+            if live_header_svg is not None
+            else make_banner_svg(cfg, theme)
+        )
 
     live_neon_ctrl_svg = (
         hud_fx_engine.make_live_neon_control_svg(theme)
@@ -3034,7 +3048,7 @@ def main():
         )
 
     print(
-        f"Rabbit Neon Engine v12 complete. Theme: {active_key} | "
+        f"Rabbit Neon Engine v14 complete. Theme: {active_key} | "
         f"Cards: {len(card_urls)} | Hosted Decks: {len(hosted_tracks)} | "
         f"DJ Web Tracks: {web_track_count} | Showcase: {has_showcase}"
     )
