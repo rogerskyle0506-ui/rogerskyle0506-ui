@@ -6,21 +6,26 @@
 <a href="https://github.com/rogerskyle0506-ui/rogerskyle0506-ui/issues/new?title=%5BTHEME%5D%20toxic-green&body=Just%20click%20the%20green%20%27Submit%20new%20issue%27%20button%20below%21%0A%0AMy%20GitHub%20bot%20will%20repaint%20my%20entire%20profile%20to%20TOXIC%20GREEN%2C%20log%20your%20username%20on%20my%20live%20HUD%2C%20and%20auto-close%20this%20ticket%20in%20~15%20seconds."><img src="./assets/btn_toxic-green.svg" width="50%" alt="Toxic Green" /></a><a href="https://github.com/rogerskyle0506-ui/rogerskyle0506-ui/issues/new?title=%5BTHEME%5D%20overdrive-red&body=Just%20click%20the%20green%20%27Submit%20new%20issue%27%20button%20below%21%0A%0AMy%20GitHub%20bot%20will%20repaint%20my%20entire%20profile%20to%20OVERDRIVE%20RED%2C%20log%20your%20username%20on%20my%20live%20HUD%2C%20and%20auto-close%20this%20ticket%20in%20~15%20seconds."><img src="./assets/btn_overdrive-red.svg" width="50%" alt="Overdrive Red" /></a>
 </div>
 
-https://github.com/user-attachments/assets/9e3ba7f2-bbfc-4443-8533-dec8f3773794
-
 <div align="center">
 <img src="./assets/track_rack_header.svg" width="100%" alt="Instant Track Rack" />
 </div>
 
+<details open>
+<summary><code>◀ CLICK ARROW OR HERE TO DROP / HIDE TRACK 01</code><br /><img src="./assets/track_slot_01.svg" width="100%" alt="Track 01 — RABBIT ANTHEM — ORIGINAL TRACK" /></summary>
+
+https://github.com/user-attachments/assets/9e3ba7f2-bbfc-4443-8533-dec8f3773794
+
+</details>
+
 <details>
-<summary><img src="./assets/track_slot_02.svg" width="100%" alt="Track 02 — DOWN THE RABBIT HOLE" /></summary>
+<summary><code>◀ CLICK ARROW OR HERE TO DROP / HIDE TRACK 02</code><br /><img src="./assets/track_slot_02.svg" width="100%" alt="Track 02 — DOWN THE RABBIT HOLE" /></summary>
 
 https://github.com/user-attachments/assets/d45c43c8-c7a2-4a75-8d3b-0c6533e7ae57
 
 </details>
 
 <details>
-<summary><img src="./assets/track_slot_03.svg" width="100%" alt="Track 03 — RABBITSCUFFS" /></summary>
+<summary><code>◀ CLICK ARROW OR HERE TO DROP / HIDE TRACK 03</code><br /><img src="./assets/track_slot_03.svg" width="100%" alt="Track 03 — RABBITSCUFFS" /></summary>
 
 https://github.com/user-attachments/assets/e060d3a9-8e8c-47fb-a975-a62c2dea6c45
 
