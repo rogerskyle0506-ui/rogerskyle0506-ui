@@ -9,6 +9,7 @@ on:
       - "music_engine.py"
       - "hud_fx_engine.py"
       - "header_banner_engine.py"
+      - "engines/*.py"
       - "theme.mp3"
       - "assets/music/*.mp3"
       - "assets/music/*.MP3"
@@ -16,6 +17,7 @@ on:
       - "assets/*.jpeg"
       - "assets/*.png"
       - "assets/*.webp"
+      - "assets/source/**"
       - ".github/workflows/update-profile.yml"
   issues:
     types: [opened]
@@ -38,7 +40,64 @@ permissions:
   issues: write
 
 jobs:
+  # ===========================================================================
+  # LANE 1: EXPRESS THEME SWITCH (~25-30s total, ZERO pip install, ZERO Pages deploy)
+  # ===========================================================================
+  express-theme-switch:
+    if: github.event_name == 'issues' && startsWith(github.event.issue.title, '[THEME]')
+    runs-on: ubuntu-latest
+    outputs:
+      needs_fallback: ${{ steps.switch.outputs.needs_fallback }}
+    steps:
+      - name: Fast shallow checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instant theme switch (pre-baked 4-theme vault)
+        id: switch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          python build_profile.py --fast-switch
+          rc=$?
+          set -e
+          if [ "$rc" -eq 2 ]; then
+            echo "needs_fallback=true" >> "$GITHUB_OUTPUT"
+          elif [ "$rc" -ne 0 ]; then
+            exit "$rc"
+          else
+            echo "needs_fallback=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Push instant color swap (skips docs/ to avoid Pages redeploy)
+        if: steps.switch.outputs.needs_fallback == 'false'
+        run: |
+          git config user.name "Rabbit Neon Bot"
+          git config user.email "actions@github.com"
+          git add README.md state.json assets/live/
+          if ! git diff --staged --quiet; then
+            git commit -m "⚡ Instant theme switch (Express Vault)"
+            git pull --rebase origin main
+            git push
+          fi
+
+  # ===========================================================================
+  # LANE 2: FULL VAULT BUILDER & REPO ORGANIZER (pushes, 6h smart check, or fallback)
+  # ===========================================================================
   build-neon-profile:
+    needs: [express-theme-switch]
+    if: >-
+      always() && (
+        github.event_name != 'issues' ||
+        needs.express-theme-switch.outputs.needs_fallback == 'true'
+      )
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repo
@@ -49,15 +108,37 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Smart stats check (skip 6h cron if nothing changed)
+        id: stats_gate
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            python build_profile.py --check-stats
+          else
+            echo "needs_rebuild=true" >> "$GITHUB_OUTPUT"
+            echo "Full vault build requested (${{ github.event_name }})"
+          fi
+
+      - name: Auto-organize repo folders & update engine asset paths
+        if: steps.stats_gate.outputs.needs_rebuild == 'true'
+        run: python build_profile.py --organize-repo
+
       - name: Install Python image engine
+        if: steps.stats_gate.outputs.needs_rebuild == 'true'
         run: pip install --quiet pillow numpy
 
       - name: Sync playlist & detect tracks needing HD render
         id: check_audio
+        if: steps.stats_gate.outputs.needs_rebuild == 'true'
         run: |
           python - << 'EOF'
           import json
           import os
+          import sys
+
+          if os.path.isdir("engines"):
+              sys.path.insert(0, os.path.abspath("engines"))
           import music_engine
 
           cfg, _ = music_engine.sync_playlist_config("profile_config.json")
@@ -89,7 +170,9 @@ jobs:
           EOF
 
       - name: Render HD Cyber-Rabbit Deck Videos (New / Upgraded Tracks)
-        if: steps.check_audio.outputs.needs_render == 'true' || github.event.inputs.force_render_all == 'true'
+        if: >-
+          steps.stats_gate.outputs.needs_rebuild == 'true' &&
+          (steps.check_audio.outputs.needs_render == 'true' || github.event.inputs.force_render_all == 'true')
         continue-on-error: true
         run: |
           sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
@@ -100,12 +183,14 @@ jobs:
           fi
           ls -lh assets/profile_track.mp4 assets/music_videos/ 2>/dev/null || true
 
-      - name: Run Rabbit Neon Engine v14
+      - name: Build 4-Theme Pre-Baked SVG Vault & Live HUD (v17)
+        if: steps.stats_gate.outputs.needs_rebuild == 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python build_profile.py
 
       - name: Report HD MP4s ready for GitHub issue links
+        if: steps.stats_gate.outputs.needs_rebuild == 'true'
         run: |
           python - << 'EOF'
           import json
@@ -164,13 +249,15 @@ jobs:
               print("All HD deck videos are rendered and linked.")
           EOF
 
-      - name: Push live moving profile
+      - name: Push organized repo & 4-theme vault
+        if: steps.stats_gate.outputs.needs_rebuild == 'true'
         run: |
           git config user.name "Rabbit Neon Bot"
           git config user.email "actions@github.com"
-          git add assets/ docs/ README.md state.json profile_config.json
+          git add -A assets/ engines/ docs/ README.md state.json profile_config.json
+          git rm --ignore-unmatch hud_fx_engine.py header_banner_engine.py music_engine.py 2>/dev/null || true
           if ! git diff --staged --quiet; then
-            git commit -m "⚡ Live update: Modular 2K Living Header Banner Engine v14"
+            git commit -m "⚡ Live update: Organized Repo + 4-Theme Express Vault v17"
             git pull --rebase origin main
             git push
           fi
