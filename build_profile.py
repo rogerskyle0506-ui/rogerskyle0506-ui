@@ -128,7 +128,7 @@ def wrap_lines(text, width, max_lines=3):
 
 def github_request(url, method="GET", payload=None):
     headers = {
-        "User-Agent": "Rabbit-Neon-Engine-V17",
+        "User-Agent": "Rabbit-Neon-Engine-V17.1",
         "Accept": "application/vnd.github+json",
     }
     token = os.environ.get("GITHUB_TOKEN")
@@ -730,20 +730,28 @@ def make_track_slot_svg(track, slot_num, theme):
     </linearGradient>
   </defs>
   <rect width="800" height="58" fill="{CANVAS_BG}"/>
-  <polygon points="14,4 786,4 794,12 794,46 786,54 14,54 6,46 6,12" fill="#0b0c14" stroke="{accent}" stroke-opacity="0.78" stroke-width="1.6"/>
-  <polygon points="6,12 13,5 13,53 6,46" fill="{accent}"/>
+  <!-- Recessed Left Docking Socket Aligned With GitHub's Inline Toggle Arrow (y=29) -->
+  <polygon points="16,4 786,4 794,12 794,46 786,54 16,54 8,46 8,39 14,35 14,23 8,19 8,12" fill="#0b0c14" stroke="{accent}" stroke-opacity="0.80" stroke-width="1.6"/>
+  <!-- Upper & Lower Left Clamp Rails Framing The Docked Arrow -->
+  <polygon points="8,12 14,6 14,19 8,19" fill="{accent}"/>
+  <polygon points="8,39 14,39 14,52 8,46" fill="{accent}"/>
+  <!-- Pulsing Dock Port Contact Bar Facing The Arrow -->
+  <rect x="14" y="23" width="3.5" height="12" rx="1" fill="{v_tert}">
+    <animate attributeName="opacity" values="1;0.3;1" dur="1.4s" repeatCount="indefinite"/>
+  </rect>
+  <line x1="2" y1="29" x2="13" y2="29" stroke="{accent}" stroke-width="1.5" stroke-dasharray="3 2" opacity="0.75"/>
 
   <rect x="-120" y="5" width="120" height="48" fill="url(#slotScan{slot_num})">
     <animate attributeName="x" values="-120;820" dur="{3.2 + (slot_num % 3) * 0.6:.1f}s" repeatCount="indefinite"/>
   </rect>
 
   <!-- Track Index Badge -->
-  <polygon points="24,13 78,13 84,19 84,45 24,45" fill="#05060b" stroke="{accent}" stroke-width="1.3"/>
-  <text x="53" y="35" text-anchor="middle" font-family="'Consolas', monospace" font-size="17" font-weight="bold" fill="{accent}">{num_str}</text>
+  <polygon points="26,13 80,13 86,19 86,45 26,45" fill="#05060b" stroke="{accent}" stroke-width="1.3"/>
+  <text x="55" y="35" text-anchor="middle" font-family="'Consolas', monospace" font-size="17" font-weight="bold" fill="{accent}">{num_str}</text>
 
   <!-- Track Title + Archetype Tag -->
-  <text x="98" y="29" font-family="'Segoe UI', Arial Black, sans-serif" font-size="16.5" font-weight="900" letter-spacing="0.6" fill="#ffffff">{title}</text>
-  <text x="98" y="46" font-family="'Consolas', monospace" font-size="11" font-weight="bold" fill="#8b94b4">DECK_SHADER // <tspan fill="{v_sec}">{style_lbl}</tspan> // INSTANT LOAD</text>
+  <text x="100" y="29" font-family="'Segoe UI', Arial Black, sans-serif" font-size="16.5" font-weight="900" letter-spacing="0.6" fill="#ffffff">{title}</text>
+  <text x="100" y="46" font-family="'Consolas', monospace" font-size="11" font-weight="bold" fill="#8b94b4">DECK_SHADER // <tspan fill="{v_sec}">{style_lbl}</tspan> // INSTANT LOAD</text>
 
   <!-- Live Micro Equalizer -->
   <g>{''.join(bars)}</g>
@@ -2996,7 +3004,7 @@ def build_readme(
                 f'<summary><picture>'
                 f'<source media="(prefers-color-scheme: dark)" srcset="{slot_svg}" />'
                 f'<source media="(prefers-color-scheme: light)" srcset="{slot_svg}" />'
-                f'<img src="{slot_svg}" width="100%" alt="Track {idx:02d} — {tr_title}" />'
+                f'<img src="{slot_svg}" width="93%" align="middle" alt="Track {idx:02d} — {tr_title}" />'
                 f'</picture></summary>\n\n'
                 f'{tr_url}\n\n'
                 f'</details>\n'
@@ -3656,7 +3664,7 @@ def main():
         )
 
     print(
-        f"Rabbit Neon Engine v17 Full Vault Build complete! Active: {active_key} | "
+        f"Rabbit Neon Engine v17.1 Full Vault Build complete! Active: {active_key} | "
         f"Vaults: {len(THEMES)} | Cards: {len(card_urls)} | "
         f"Hosted Decks: {len(hosted_tracks)} | DJ Web Tracks: {web_track_count} | "
         f"Showcase: {has_showcase}"
