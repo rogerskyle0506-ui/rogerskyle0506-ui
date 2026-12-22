@@ -123,7 +123,7 @@ def wrap_lines(text, width, max_lines=3):
 
 def github_request(url, method="GET", payload=None):
     headers = {
-        "User-Agent": "Rabbit-Neon-Engine-V15",
+        "User-Agent": "Rabbit-Neon-Engine-V15.1",
         "Accept": "application/vnd.github+json",
     }
     token = os.environ.get("GITHUB_TOKEN")
@@ -597,7 +597,7 @@ def make_track_rack_header_svg(hosted_count, total_audio_count, theme):
     <animate attributeName="opacity" values="1;0.25;1" dur="1.1s" repeatCount="indefinite"/>
   </circle>
   <text x="44" y="36" font-family="'Segoe UI', Impact, Arial Black, sans-serif" font-size="18" font-weight="900" letter-spacing="1.4" fill="#ffffff">INSTANT TRACK RACK</text>
-  <text x="266" y="36" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="{v_sec}">// CLICK ARROW ABOVE ANY TRACK TO DROP</text>
+  <text x="270" y="36" font-family="'Consolas', monospace" font-size="12" font-weight="bold" fill="{v_sec}">// CLICK ANY TRACK BELOW TO DROP DECK</text>
   <polygon points="564,15 776,15 782,21 782,47 558,47 558,21" fill="#05060b" stroke="{v_dim}" stroke-width="1.2"/>
   <text x="670" y="35" text-anchor="middle" font-family="'Consolas', monospace" font-size="11" font-weight="bold" fill="{v_main}">{esc(count_lbl)}</text>
 </svg>
@@ -651,17 +651,12 @@ def make_track_slot_svg(track, slot_num, theme):
   <text x="98" y="29" font-family="'Segoe UI', Arial Black, sans-serif" font-size="16.5" font-weight="900" letter-spacing="0.6" fill="#ffffff">{title}</text>
   <text x="98" y="46" font-family="'Consolas', monospace" font-size="11" font-weight="bold" fill="#8b94b4">DECK_SHADER // <tspan fill="{v_sec}">{style_lbl}</tspan> // INSTANT LOAD</text>
 
-  <!-- Subtle Top-Left Pointer Aimed Up At GitHub's Disclosure Arrow -->
-  <polygon points="10,12 16,5 22,12" fill="{v_tert}">
-    <animate attributeName="opacity" values="1;0.25;1" dur="1.2s" repeatCount="indefinite"/>
-  </polygon>
-
   <!-- Live Micro Equalizer -->
   <g>{''.join(bars)}</g>
 
-  <!-- Clear Non-Misleading Indicator (prevents clicking SVG image) -->
-  <polygon points="652,14 778,14 784,20 784,44 646,44 646,20" fill="#06070d" stroke="{v_dim}" stroke-width="1.2"/>
-  <text x="715" y="33.5" text-anchor="middle" font-family="'Consolas', monospace" font-size="10.2" font-weight="bold" fill="{v_tert}">▲ USE ARROW ABOVE</text>
+  <!-- Clean Toggle CTA -->
+  <polygon points="654,14 776,14 782,20 782,44 648,44 648,20" fill="#06070d" stroke="{v_dim}" stroke-width="1.2"/>
+  <text x="715" y="34" text-anchor="middle" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="{v_tert}">▼ DROP DECK</text>
 </svg>
 """
 
@@ -2850,8 +2845,11 @@ def build_readme(cfg, card_urls, has_showcase, hosted_tracks, has_live_neon_cont
             open_attr = " open" if idx == 1 else ""
             rack_drawers.append(
                 f'<details{open_attr}>\n'
-                f'<summary><code>◀ CLICK ARROW OR HERE TO DROP / HIDE TRACK {idx:02d}</code><br />'
-                f'<img src="{slot_svg}" width="100%" alt="Track {idx:02d} — {tr_title}" /></summary>\n\n'
+                f'<summary><picture>'
+                f'<source media="(prefers-color-scheme: dark)" srcset="{slot_svg}" />'
+                f'<source media="(prefers-color-scheme: light)" srcset="{slot_svg}" />'
+                f'<img src="{slot_svg}" width="100%" alt="Track {idx:02d} — {tr_title}" />'
+                f'</picture></summary>\n\n'
                 f'{tr_url}\n\n'
                 f'</details>\n'
             )
@@ -3051,7 +3049,7 @@ def main():
         )
 
     print(
-        f"Rabbit Neon Engine v15 complete. Theme: {active_key} | "
+        f"Rabbit Neon Engine v15.1 complete. Theme: {active_key} | "
         f"Cards: {len(card_urls)} | Hosted Decks: {len(hosted_tracks)} | "
         f"DJ Web Tracks: {web_track_count} | Showcase: {has_showcase}"
     )
