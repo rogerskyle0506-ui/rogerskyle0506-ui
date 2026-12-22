@@ -128,7 +128,7 @@ def wrap_lines(text, width, max_lines=3):
 
 def github_request(url, method="GET", payload=None):
     headers = {
-        "User-Agent": "Rabbit-Neon-Engine-V17.1",
+        "User-Agent": "Rabbit-Neon-Engine-V17.2",
         "Accept": "application/vnd.github+json",
     }
     token = os.environ.get("GITHUB_TOKEN")
@@ -271,7 +271,82 @@ def get_live_data(username):
         "latest_push": latest_push,
         "top_langs": top_langs_str,
         "repo_map": repo_map,
+        "repos_list": [r for r in repos if isinstance(r, dict)],
     }
+
+
+def _infer_tag_and_fx_from_repo(repo_info, idx):
+    name = str(repo_info.get("name", "REPO"))
+    desc = str(repo_info.get("description") or "")
+    lang = str(repo_info.get("language") or "")
+    hay = f"{name} {desc} {lang}".lower()
+
+    if "rabbit" in hay and "tv" in hay:
+        return "ANDROID & TV", "rabbit_tv", "RabbitTv2.0.jpg"
+    if any(k in hay for k in ("win7", "vxkex", "patcher", "revival", "dll")):
+        return "WIN7 PATCHER", "win7", "win7patcher.jpg"
+    if any(k in hay for k in ("whatsapp", "r3dfox", "redfox", "messenger", "chat")):
+        return "WIN7 ADD-ON", "r3dfox", "whatsappredfox.jpg"
+    if any(k in hay for k in ("mirrorcast", "miracast", "cast", "portal", "fire tv")):
+        return "CASTING SUITE", "mirrorcast", "miracast.jpg"
+    if any(k in hay for k in ("game", "gaming", "gta", "fortnite", "mod", "script", "emulator")):
+        return "GAMING BUILD", "gaming", "gamingcard.jpg"
+    if any(k in hay for k in ("tv", "stream", "video", "broadcast", "media")):
+        return "MEDIA & TV", "tv", "tvcard.jpg"
+    if any(k in hay for k in ("windows", "pc", "hardware", "kernel", "system", "linux", "cpu")):
+        return "SYSTEM TOOL", "computer", "computercard.jpg"
+
+    generics = ("generic1.jpg", "generic2.jpg")
+    tag = (lang.upper() + " BUILD") if lang else "ACTIVE BUILD"
+    return clip(tag, 15), "generic", generics[idx % len(generics)]
+
+
+def resolve_featured_projects(cfg, live):
+    """
+    Merges configured featured_projects with ANY newly created public repos
+    (excluding the profile repo itself and forks/privates), so new repos
+    automatically appear on the profile with cards, tags, and live links.
+    """
+    username = str(cfg.get("username", "")).lower()
+    configured = list(cfg.get("featured_projects") or [])
+    repos_list = live.get("repos_list") or []
+
+    if not repos_list:
+        return configured
+
+    seen_repos = {str(p.get("repo", "")).lower() for p in configured if p.get("repo")}
+    merged = list(configured)
+
+    candidates = [
+        r for r in repos_list
+        if not r.get("fork") and not r.get("private")
+        and str(r.get("name", "")).lower() != username
+        and str(r.get("name", "")).lower() not in seen_repos
+    ]
+
+    for idx, r in enumerate(candidates):
+        rname = r.get("name", "")
+        if not rname:
+            continue
+        seen_repos.add(rname.lower())
+        tag, fx, bg = _infer_tag_and_fx_from_repo(r, len(merged) + idx)
+        desc = (r.get("description") or "").strip()
+        if not desc:
+            lang = r.get("language") or "Custom code"
+            desc = f"{lang} repository by @{cfg.get('username')} — active build & live source."
+        merged.append(
+            {
+                "name": clip(rname.replace("-", " "), 22),
+                "repo": rname,
+                "tag": tag,
+                "bg": bg,
+                "fx": fx,
+                "desc": clip(desc, 96),
+                "_auto_discovered": True,
+            }
+        )
+
+    return merged
 
 
 def get_playlist(cfg):
@@ -1775,7 +1850,7 @@ def make_project_card_svg(proj, idx, live, username, theme, cfg):
     status_badge = "ACTIVE BUILD"
     meta_label = "ONLINE"
     repo_info = live["repo_map"].get(repo_name.lower())
-    card_url = f"https://github.com/{username}?tab=repositories"
+    card_url = f"https://github.com/{username}/{repo_name}" if repo_name else f"https://github.com/{username}?tab=repositories"
 
     if repo_info:
         card_url = repo_info.get("html_url", card_url)
@@ -3294,7 +3369,7 @@ def compute_live_stats_snapshot(cfg, live):
     """Computes a stable hash of live GitHub stats & project release versions for smart 6h checks."""
     username = cfg["username"]
     proj_meta = []
-    for proj in cfg.get("featured_projects", []):
+    for proj in resolve_featured_projects(cfg, live):
         rname = (proj.get("repo") or "").lower()
         rinfo = live["repo_map"].get(rname) or {}
         rel_tag = ""
@@ -3307,6 +3382,8 @@ def compute_live_stats_snapshot(cfg, live):
         proj_meta.append(
             {
                 "repo": rname,
+                "name": proj.get("name", ""),
+                "desc": proj.get("desc", ""),
                 "stars": int(rinfo.get("stargazers_count", 0)),
                 "lang": rinfo.get("language") or "",
                 "pushed_at": (rinfo.get("pushed_at") or "").split("T")[0],
@@ -3434,7 +3511,8 @@ def render_theme_vault_folder(theme_key, cfg, live, state, hosted_tracks, web_tr
 
     globals()["github_request"] = _cached_req
     try:
-        for idx, proj in enumerate(cfg["featured_projects"]):
+        active_projects = resolve_featured_projects(cfg, live)
+        for idx, proj in enumerate(active_projects):
             svg_code, url = make_project_card_svg(proj, idx, live, cfg["username"], theme, cfg)
             with open(os.path.join(tdir, f"card_{idx}.svg"), "w", encoding="utf-8") as f:
                 f.write(svg_code)
@@ -3664,7 +3742,7 @@ def main():
         )
 
     print(
-        f"Rabbit Neon Engine v17.1 Full Vault Build complete! Active: {active_key} | "
+        f"Rabbit Neon Engine v17.2 Full Vault Build complete! Active: {active_key} | "
         f"Vaults: {len(THEMES)} | Cards: {len(card_urls)} | "
         f"Hosted Decks: {len(hosted_tracks)} | DJ Web Tracks: {web_track_count} | "
         f"Showcase: {has_showcase}"
