@@ -123,7 +123,7 @@ def wrap_lines(text, width, max_lines=3):
 
 def github_request(url, method="GET", payload=None):
     headers = {
-        "User-Agent": "Rabbit-Neon-Engine-V15.1",
+        "User-Agent": "Rabbit-Neon-Engine-V16",
         "Accept": "application/vnd.github+json",
     }
     token = os.environ.get("GITHUB_TOKEN")
@@ -533,6 +533,95 @@ def make_terminal_and_control_svg(cfg, live, state, theme, include_control_bar=T
 {control_block}
 </svg>
 """
+
+
+
+
+def make_split_command_hud_svgs(cfg, live, state, theme):
+    """
+    Splits the Live Command HUD seamlessly into 3 flush side-by-side SVG tiles
+    (65% + 17% + 17% = 99% -> 520 + 136 + 136 = 792 logical width, height 250)
+    so each zone links directly to its real GitHub destination with zero raw SVG redirect:
+      - hud_terminal.svg (520x250) -> Profile (@username)
+      - hud_repos.svg    (136x250) -> Repositories (?tab=repositories)
+      - hud_stars.svg    (136x250) -> Stars (?tab=stars)
+    """
+    now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    user_handle = esc(cfg["username"])
+    latest_repo = esc(clip(live["latest_repo"], 25))
+    latest_push = esc(live["latest_push"])
+    top_langs = esc(clip(live["top_langs"], 24))
+    push_line = esc(clip(f"{latest_push} // {top_langs}", 36))
+    last_visitor = esc(clip(state.get("last_visitor", user_handle), 17))
+    overrides = int(state.get("override_count", 0))
+
+    shared_defs = f"""  <defs>
+    <linearGradient id="termBorder" gradientUnits="userSpaceOnUse" x1="6" y1="0" x2="786" y2="0">
+      <stop offset="0%" stop-color="{theme['secondary']}"/>
+      <stop offset="50%" stop-color="{theme['primary']}"/>
+      <stop offset="100%" stop-color="{theme['tertiary']}"/>
+    </linearGradient>
+  </defs>"""
+
+    shared_shell = f"""  <rect x="0" y="0" width="792" height="250" fill="{CANVAS_BG}"/>
+  <rect x="6" y="6" width="780" height="238" rx="14" fill="#0d0d17" stroke="url(#termBorder)" stroke-width="2.2"/>
+  <rect x="6" y="6" width="780" height="38" rx="14" fill="#171728"/>
+  <rect x="6" y="28" width="780" height="16" fill="#171728"/>"""
+
+    terminal_svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="520" height="250" viewBox="0 0 520 250">
+{shared_defs}
+{shared_shell}
+  <circle cx="28" cy="25" r="6" fill="{theme['primary']}"/>
+  <circle cx="48" cy="25" r="6" fill="{theme['secondary']}"/>
+  <circle cx="68" cy="25" r="6" fill="{theme['tertiary']}"/>
+  <text x="92" y="30" font-family="'Consolas', monospace" font-size="13.5" font-weight="bold" fill="#c0c0dc">RABBiT COMMAND HUD — SYNCED {now_str}</text>
+
+  <text x="26" y="80" font-family="'Consolas', monospace" font-size="16" fill="{theme['primary']}" font-weight="bold">&gt; OPERATOR:</text>
+  <text x="158" y="80" font-family="'Consolas', monospace" font-size="16" fill="#ffffff" font-weight="bold">@{user_handle}</text>
+
+  <text x="26" y="114" font-family="'Consolas', monospace" font-size="16" fill="{theme['secondary']}" font-weight="bold">&gt; LAST PUSH:</text>
+  <text x="158" y="114" font-family="'Consolas', monospace" font-size="16" fill="{theme['tertiary']}" font-weight="bold">{latest_repo}</text>
+
+  <text x="26" y="148" font-family="'Consolas', monospace" font-size="16" fill="{theme['primary']}" font-weight="bold">&gt; PUSH DATE:</text>
+  <text x="158" y="148" font-family="'Consolas', monospace" font-size="13.5" fill="#d4d4ee" font-weight="bold">{push_line}</text>
+
+  <text x="26" y="182" font-family="'Consolas', monospace" font-size="16" fill="{theme['secondary']}" font-weight="bold">&gt; OVERRIDE:</text>
+  <text x="158" y="182" font-family="'Consolas', monospace" font-size="15.5" fill="{theme['primary']}" font-weight="bold">@{last_visitor} ({overrides} clicks)</text>
+
+  <text x="26" y="218" font-family="'Consolas', monospace" font-size="15.5" fill="{theme['tertiary']}" font-weight="bold">&gt; STATUS: LIVE &amp; LISTENING</text>
+  <rect x="282" y="204" width="11" height="16" fill="{theme['tertiary']}">
+    <animate attributeName="opacity" values="1;0;1" dur="0.85s" repeatCount="indefinite"/>
+  </rect>
+</svg>
+"""
+
+    repos_svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="136" height="250" viewBox="520 0 136 250">
+{shared_defs}
+{shared_shell}
+  <rect x="530" y="60" width="116" height="164" rx="12" fill="#07070d" stroke="{theme['primary']}" stroke-width="1.8"/>
+  <text x="588" y="128" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="46" font-weight="900" fill="{theme['primary']}">{live['public_repos']}</text>
+  <text x="588" y="160" text-anchor="middle" font-family="'Consolas', monospace" font-size="14" font-weight="bold" fill="#e2e2f8">REPOS</text>
+  <rect x="549" y="182" width="78" height="5" rx="2.5" fill="#1d1d30"/>
+  <rect x="549" y="182" width="32" height="5" rx="2.5" fill="{theme['primary']}">
+    <animate attributeName="x" values="549;595;549" dur="2.1s" repeatCount="indefinite"/>
+  </rect>
+</svg>
+"""
+
+    stars_svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="136" height="250" viewBox="656 0 136 250">
+{shared_defs}
+{shared_shell}
+  <rect x="660" y="60" width="116" height="164" rx="12" fill="#07070d" stroke="{theme['secondary']}" stroke-width="1.8"/>
+  <text x="718" y="128" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="46" font-weight="900" fill="{theme['secondary']}">{live['total_stars']}</text>
+  <text x="718" y="160" text-anchor="middle" font-family="'Consolas', monospace" font-size="14" font-weight="bold" fill="#e2e2f8">STARS</text>
+  <rect x="679" y="182" width="78" height="5" rx="2.5" fill="#1d1d30"/>
+  <rect x="679" y="182" width="32" height="5" rx="2.5" fill="{theme['secondary']}">
+    <animate attributeName="x" values="679;725;679" dur="2.5s" repeatCount="indefinite"/>
+  </rect>
+</svg>
+"""
+
+    return terminal_svg, repos_svg, stars_svg
 
 
 def make_section_header_svg(title, subtitle, theme, accent_key="secondary"):
@@ -2819,6 +2908,9 @@ def build_music_player_page(cfg, theme):
 
 def build_readme(cfg, card_urls, has_showcase, hosted_tracks, has_live_neon_control=False):
     username = cfg["username"]
+    profile_url = f"https://github.com/{username}"
+    repos_url = f"https://github.com/{username}?tab=repositories"
+    stars_url = f"https://github.com/{username}?tab=stars"
     repo_url = f"https://github.com/{username}/{username}"
     pages_url = f"https://{username}.github.io/{username}/"
 
@@ -2835,7 +2927,7 @@ def build_readme(cfg, card_urls, has_showcase, hosted_tracks, has_live_neon_cont
     if hosted_tracks:
         rack_drawers = [
             '<div align="center">\n'
-            '<img src="./assets/track_rack_header.svg" width="100%" alt="Instant Track Rack" />\n'
+            f'<a href="{pages_url}"><img src="./assets/track_rack_header.svg" width="100%" alt="Instant Track Rack" /></a>\n'
             "</div>\n"
         ]
         for idx, tr in enumerate(hosted_tracks, start=1):
@@ -2878,26 +2970,31 @@ def build_readme(cfg, card_urls, has_showcase, hosted_tracks, has_live_neon_cont
             )
     cards_block = "\n".join(card_rows) + ("\n" if card_rows else "")
 
+    hud_tiles_row = (
+        f'<a href="{profile_url}"><img src="./assets/hud_terminal.svg" width="65%" alt="Live Command HUD" /></a>'
+        f'<a href="{repos_url}"><img src="./assets/hud_repos.svg" width="17%" alt="Public Repositories" /></a>'
+        f'<a href="{stars_url}"><img src="./assets/hud_stars.svg" width="17%" alt="GitHub Stars" /></a>'
+    )
     hud_block = (
-        '<img src="./assets/hud_and_control.svg" width="100%" alt="Live Command HUD" />\n'
-        '<img src="./assets/neon_control.svg" width="100%" alt="Live Neon Control" />'
+        f'{hud_tiles_row}\n'
+        f'<a href="{profile_url}"><img src="./assets/neon_control.svg" width="100%" alt="Live Neon Control" /></a>'
         if has_live_neon_control
-        else '<img src="./assets/hud_and_control.svg" width="100%" alt="Live Command HUD & Neon Control" />'
+        else hud_tiles_row
     )
 
     showcase_line = (
-        '<img src="./assets/operator_showcase.svg" width="100%" alt="Roger Rabbit // Core Developer" />\n'
+        f'<a href="{profile_url}"><img src="./assets/operator_showcase.svg" width="100%" alt="Roger Rabbit // Core Developer" /></a>\n'
         if has_showcase
         else ""
     )
 
     return f"""<div align="center">
-<a href="https://github.com/{username}?tab=repositories"><img src="./assets/banner.svg" width="100%" alt="RABBiT PRODUCTIONS" /></a>
+<a href="{profile_url}"><img src="./assets/banner.svg" width="100%" alt="RABBiT PRODUCTIONS" /></a>
 {hud_block}
 <a href="{btn_links['grunge-pink']}"><img src="./assets/btn_grunge-pink.svg" width="50%" alt="Grunge Pink" /></a><a href="{btn_links['cyber-cyan']}"><img src="./assets/btn_cyber-cyan.svg" width="50%" alt="Cyber Cyan" /></a>
 <a href="{btn_links['toxic-green']}"><img src="./assets/btn_toxic-green.svg" width="50%" alt="Toxic Green" /></a><a href="{btn_links['overdrive-red']}"><img src="./assets/btn_overdrive-red.svg" width="50%" alt="Overdrive Red" /></a>
-{sound_section}<img src="./assets/projects_header.svg" width="100%" alt="Flagship Builds" />
-{cards_block}{showcase_line}<img src="./assets/stack_about.svg" width="100%" alt="Core Tech Stack & Studio Bio" />
+{sound_section}<a href="{repos_url}"><img src="./assets/projects_header.svg" width="100%" alt="Flagship Builds" /></a>
+{cards_block}{showcase_line}<a href="{profile_url}"><img src="./assets/stack_about.svg" width="100%" alt="Core Tech Stack & Studio Bio" /></a>
 <a href="{repo_url}/issues/new?title=%5BHELLO%5D+Project+Inquiry&body=Tell+me+what+you+want+to+build!"><img src="./assets/footer.svg" width="100%" alt="Send Rabbit a Message" /></a>
 </div>
 """
@@ -2954,6 +3051,16 @@ def main():
     if has_live_neon_control:
         with open("assets/neon_control.svg", "w", encoding="utf-8") as f:
             f.write(live_neon_ctrl_svg)
+
+    hud_term_svg, hud_repos_svg, hud_stars_svg = make_split_command_hud_svgs(
+        cfg, live, state, theme
+    )
+    with open("assets/hud_terminal.svg", "w", encoding="utf-8") as f:
+        f.write(hud_term_svg)
+    with open("assets/hud_repos.svg", "w", encoding="utf-8") as f:
+        f.write(hud_repos_svg)
+    with open("assets/hud_stars.svg", "w", encoding="utf-8") as f:
+        f.write(hud_stars_svg)
 
     with open("assets/hud_and_control.svg", "w", encoding="utf-8") as f:
         f.write(
@@ -3049,7 +3156,7 @@ def main():
         )
 
     print(
-        f"Rabbit Neon Engine v15.1 complete. Theme: {active_key} | "
+        f"Rabbit Neon Engine v16 complete. Theme: {active_key} | "
         f"Cards: {len(card_urls)} | Hosted Decks: {len(hosted_tracks)} | "
         f"DJ Web Tracks: {web_track_count} | Showcase: {has_showcase}"
     )
