@@ -275,25 +275,76 @@ def get_live_data(username):
     }
 
 
+def _has_word(hay, keywords):
+    """Word-boundary matcher so 'modular' never matches 'mod' and 'JavaScript' never matches 'script'."""
+    for kw in keywords:
+        if re.search(r"(?<![a-z0-9])" + re.escape(kw) + r"(?![a-z0-9])", hay):
+            return True
+    return False
+
+
+def _clean_repo_title(rname):
+    """Formats repo slugs cleanly (title-casing all-lowercase slugs while preserving mixed case like f-TAP)."""
+    cleaned = re.sub(r"[_-]+", " ", str(rname or "REPO")).strip()
+    if not cleaned:
+        return "REPO"
+    acronyms = {"jb", "tv", "ui", "ux", "ai", "api", "hud", "tap", "os", "pc", "wp", "hr", "cv", "win7"}
+    if cleaned == cleaned.lower():
+        words = []
+        for w in cleaned.split():
+            if w in acronyms:
+                words.append("Win7" if w == "win7" else w.upper())
+            else:
+                words.append(w.capitalize())
+        cleaned = " ".join(words)
+    return clip(cleaned, 22)
+
+
+def _clean_repo_desc(desc):
+    """Strips leading Markdown headings (e.g. '# Win7 Revival...') from GitHub repo descriptions."""
+    text = re.sub(r"^\s*#+\s*", "", str(desc or "")).strip()
+    text = re.sub(r"\s+", " ", text)
+    return text
+
+
 def _infer_tag_and_fx_from_repo(repo_info, idx):
     name = str(repo_info.get("name", "REPO"))
-    desc = str(repo_info.get("description") or "")
+    desc = _clean_repo_desc(repo_info.get("description") or "")
     lang = str(repo_info.get("language") or "")
     hay = f"{name} {desc} {lang}".lower()
 
-    if "rabbit" in hay and "tv" in hay:
+    if _has_word(hay, ("rabbit",)) and _has_word(hay, ("tv",)):
         return "ANDROID & TV", "rabbit_tv", "RabbitTv2.0.jpg"
-    if any(k in hay for k in ("win7", "vxkex", "patcher", "revival", "dll")):
+    if _has_word(hay, ("win7", "vxkex", "patcher", "revival", "dll")):
         return "WIN7 PATCHER", "win7", "win7patcher.jpg"
-    if any(k in hay for k in ("whatsapp", "r3dfox", "redfox", "messenger", "chat")):
+    if _has_word(hay, ("whatsapp", "r3dfox", "redfox", "messenger", "chat")):
         return "WIN7 ADD-ON", "r3dfox", "whatsappredfox.jpg"
-    if any(k in hay for k in ("mirrorcast", "miracast", "cast", "portal", "fire tv")):
+    if _has_word(hay, ("mirrorcast", "miracast", "cast", "portal", "fire tv")):
         return "CASTING SUITE", "mirrorcast", "miracast.jpg"
-    if any(k in hay for k in ("game", "gaming", "gta", "fortnite", "mod", "script", "emulator")):
+    if _has_word(
+        hay,
+        (
+            "career",
+            "careers",
+            "employment",
+            "resume",
+            "scorecard",
+            "hiring",
+            "recruit",
+            "recruiting",
+            "workforce",
+            "applicant",
+            "job",
+            "jobs",
+            "jb career",
+        ),
+    ):
+        return "EMPLOYMENT SUITE", "employment", "employmentcard.jpg"
+    if _has_word(hay, ("game", "gaming", "gta", "fortnite", "emulator", "unity", "godot", "arcade", "rpg", "modding")):
         return "GAMING BUILD", "gaming", "gamingcard.jpg"
-    if any(k in hay for k in ("tv", "stream", "video", "broadcast", "media")):
+    if _has_word(hay, ("tv", "stream", "streaming", "video", "broadcast", "media")):
         return "MEDIA & TV", "tv", "tvcard.jpg"
-    if any(k in hay for k in ("windows", "pc", "hardware", "kernel", "system", "linux", "cpu")):
+    if _has_word(hay, ("windows", "pc", "hardware", "kernel", "system", "linux", "cpu")):
         return "SYSTEM TOOL", "computer", "computercard.jpg"
 
     generics = ("generic1.jpg", "generic2.jpg")
@@ -301,11 +352,66 @@ def _infer_tag_and_fx_from_repo(repo_info, idx):
     return clip(tag, 15), "generic", generics[idx % len(generics)]
 
 
+def _find_live_replacement_repo(proj, unmatched_repos):
+    """
+    If a configured featured_project repo was renamed/replaced on GitHub (which would 404),
+    matches it to the live replacement repo using explicit match_keywords or distinctive token overlap.
+    """
+    if not unmatched_repos:
+        return None
+
+    explicit_kws = [str(k).lower().strip() for k in (proj.get("match_keywords") or []) if str(k).strip()]
+    p_hay = " ".join(
+        [
+            str(proj.get("name", "")),
+            str(proj.get("repo", "")),
+            str(proj.get("tag", "")),
+            str(proj.get("desc", "")),
+        ]
+    ).lower()
+    if not explicit_kws and ("win7" in p_hay or "vxkex" in p_hay or "windows-7" in p_hay):
+        explicit_kws = ["windows-7-compatib", "win7", "vxkex"]
+
+    stop = {
+        "the", "and", "for", "with", "from", "app", "tool", "tools", "build", "suite",
+        "addon", "add", "modern", "fixes", "live", "active", "repo", "project", "custom",
+    }
+    proj_tokens = {
+        t for t in re.findall(r"[a-z0-9]{3,}", f"{proj.get('repo', '')} {proj.get('name', '')}".lower())
+        if t not in stop
+    }
+
+    best_repo = None
+    best_score = 0
+    for r in unmatched_repos:
+        rname = str(r.get("name", ""))
+        rdesc = str(r.get("description") or "")
+        rhay = f"{rname} {rdesc}".lower()
+        score = 0
+        for kw in explicit_kws:
+            if kw in rhay:
+                score += 4
+        rtokens = {
+            t for t in re.findall(r"[a-z0-9]{3,}", rhay)
+            if t not in stop
+        }
+        overlap = proj_tokens & rtokens
+        score += len(overlap) * 2
+        if score >= 4 and score > best_score:
+            best_score = score
+            best_repo = r
+
+    return best_repo
+
+
 def resolve_featured_projects(cfg, live):
     """
     Merges configured featured_projects with ANY newly created public repos
-    (excluding the profile repo itself and forks/privates), so new repos
-    automatically appear on the profile with cards, tags, and live links.
+    (excluding the profile repo itself and forks/privates):
+      - Automatically heals renamed/replaced featured repos (e.g. Win7 Revival -> live repo)
+        so dead 404 links & duplicate cards never appear.
+      - Skips dead configured repos that no longer exist on GitHub.
+      - Auto-discovers new public repos with clean titles, tags, artwork, and live links.
     """
     username = str(cfg.get("username", "")).lower()
     configured = list(cfg.get("featured_projects") or [])
@@ -314,14 +420,44 @@ def resolve_featured_projects(cfg, live):
     if not repos_list:
         return configured
 
-    seen_repos = {str(p.get("repo", "")).lower() for p in configured if p.get("repo")}
-    merged = list(configured)
-
-    candidates = [
+    live_public = [
         r for r in repos_list
         if not r.get("fork") and not r.get("private")
         and str(r.get("name", "")).lower() != username
-        and str(r.get("name", "")).lower() not in seen_repos
+        and r.get("name")
+    ]
+    live_by_lower = {str(r["name"]).lower(): r for r in live_public}
+
+    seen_repos = set()
+    merged = []
+
+    for p in configured:
+        proj = dict(p)
+        repo_name = str(proj.get("repo", "")).strip()
+        rlow = repo_name.lower()
+
+        if rlow and rlow in live_by_lower:
+            seen_repos.add(rlow)
+            merged.append(proj)
+            continue
+
+        # Repo in config no longer exists on GitHub -> try to heal to its live replacement
+        unmatched = [r for r in live_public if str(r["name"]).lower() not in seen_repos]
+        replacement = _find_live_replacement_repo(proj, unmatched)
+        if replacement is not None:
+            rep_name = replacement["name"]
+            proj["repo"] = rep_name
+            seen_repos.add(rep_name.lower())
+            print(f"[AUTO-HEAL] Rebound '{repo_name}' -> live repo '{rep_name}' (prevents 404 & duplicate card)")
+            merged.append(proj)
+        elif not live_public:
+            merged.append(proj)
+        else:
+            print(f"[AUTO-PRUNE] Skipping missing/404 configured repo '{repo_name}'")
+
+    candidates = [
+        r for r in live_public
+        if str(r["name"]).lower() not in seen_repos
     ]
 
     for idx, r in enumerate(candidates):
@@ -330,13 +466,13 @@ def resolve_featured_projects(cfg, live):
             continue
         seen_repos.add(rname.lower())
         tag, fx, bg = _infer_tag_and_fx_from_repo(r, len(merged) + idx)
-        desc = (r.get("description") or "").strip()
+        desc = _clean_repo_desc(r.get("description") or "")
         if not desc:
             lang = r.get("language") or "Custom code"
             desc = f"{lang} repository by @{cfg.get('username')} — active build & live source."
         merged.append(
             {
-                "name": clip(rname.replace("-", " "), 22),
+                "name": _clean_repo_title(rname),
                 "repo": rname,
                 "tag": tag,
                 "bg": bg,
@@ -617,86 +753,317 @@ def make_terminal_and_control_svg(cfg, live, state, theme, include_control_bar=T
 
 
 
+HUD_CACHE_DIR = os.path.join("assets", "live", "_cache")
+
+
+def _read_b64_file(path):
+    if not path or not os.path.isfile(path):
+        return None
+    try:
+        with open(path, "rb") as f:
+            return base64.b64encode(f.read()).decode("ascii")
+    except Exception:
+        return None
+
+
+def prepare_command_hud_plates():
+    """
+    Pre-bakes compact 2x Retina JPEG plates + pixel-extracted neon glow PNG masks
+    for the 3 Command HUD modules (CommandHudTerminal.jpg, CommandHudRepos.jpg, CommandHudStars.jpg)
+    into assets/live/_cache/ during Full Vault Build (when Pillow + NumPy are installed).
+    This allows Express Switch Lane (--fast-switch, ZERO Pillow/NumPy) to embed the full
+    2K cyber-industrial Command HUD plates in < 5 milliseconds using pure Python stdlib!
+    """
+    if Image is None or ImageOps is None:
+        return False
+
+    specs = (
+        ("terminal", "CommandHudTerminal.jpg", 1022, 520, 511, 260),
+        ("repos", "CommandHudRepos.jpg", 292, 520, 146, 260),
+        ("stars", "CommandHudStars.jpg", 292, 520, 146, 260),
+    )
+
+    os.makedirs(HUD_CACHE_DIR, exist_ok=True)
+    built_any = False
+
+    for key, fname, bw, bh, gw, gh in specs:
+        src_path = find_asset_file(fname)
+        if not src_path:
+            continue
+        try:
+            src = Image.open(src_path).convert("RGB")
+            plate = ImageOps.fit(src, (bw, bh), method=Image.Resampling.LANCZOS)
+            if ImageEnhance is not None:
+                plate = ImageEnhance.Contrast(plate).enhance(1.06)
+                plate = ImageEnhance.Sharpness(plate).enhance(1.12)
+
+            base_out = os.path.join(HUD_CACHE_DIR, f"hud_{key}_base.jpg")
+            plate.save(base_out, format="JPEG", quality=88, optimize=True)
+            built_any = True
+
+            # Pixel-level neon rail extraction for breathing glow overlay (matching HeaderChassis.jpg)
+            if np is not None and ImageFilter is not None:
+                small = plate.resize((gw, gh), Image.Resampling.LANCZOS)
+                arr = np.asarray(small, dtype=np.float32)
+                cmax = arr.max(axis=2)
+                cmin = arr.min(axis=2)
+                sat = (cmax - cmin) / (cmax + 1e-5)
+                lum = cmax / 255.0
+                neon_strength = np.clip((sat - 0.30) / 0.70, 0.0, 1.0) * np.clip((lum - 0.28) / 0.72, 0.0, 1.0)
+                glow_rgb = np.clip(arr * 1.42 + 18.0, 0, 255)
+                glow_alpha = np.clip((neon_strength ** 0.76) * 235.0, 0, 255)
+                raw_glow = Image.fromarray(np.dstack([glow_rgb, glow_alpha]).astype(np.uint8), mode="RGBA")
+                halo = raw_glow.filter(ImageFilter.GaussianBlur(radius=2.1))
+                neon_layer = Image.alpha_composite(halo, raw_glow)
+                glow_out = os.path.join(HUD_CACHE_DIR, f"hud_{key}_glow.png")
+                neon_layer.save(glow_out, format="PNG", optimize=True, compress_level=9)
+        except Exception as exc:
+            print(f"[HUD PLATE WARN] Could not bake {fname}: {exc}")
+
+    return built_any
+
+
 def make_split_command_hud_svgs(cfg, live, state, theme):
     """
-    Splits the Live Command HUD seamlessly into 3 flush side-by-side SVG tiles
-    (65% + 17% + 17% = 99% -> 520 + 136 + 136 = 792 logical width, height 250)
-    so each zone links directly to its real GitHub destination with zero raw SVG redirect:
-      - hud_terminal.svg (520x250) -> Profile (@username)
-      - hud_repos.svg    (136x250) -> Repositories (?tab=repositories)
-      - hud_stars.svg    (136x250) -> Stars (?tab=stars)
+    Splits the Live Command HUD into 3 height-locked cyber-industrial SVG modules:
+      - hud_terminal.svg (511x260 -> width="63%") -> Profile (@username)
+      - hud_repos.svg    (146x260 -> width="18%") -> Repositories (?tab=repositories)
+      - hud_stars.svg    (146x260 -> width="18%") -> Stars (?tab=stars)
+    Mathematically matched 511 / 146 = 3.5000 == 63 / 18 so all 3 tiles align to the sub-pixel!
+    Uses pre-baked 2K cyber-industrial plates from assets/live/_cache/ (pure stdlib read,
+    ZERO Pillow/NumPy needed during --fast-switch), with clean vector fallback if plates
+    have not been uploaded yet.
     """
     now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     user_handle = esc(cfg["username"])
     latest_repo = esc(clip(live["latest_repo"], 25))
     latest_push = esc(live["latest_push"])
     top_langs = esc(clip(live["top_langs"], 24))
-    push_line = esc(clip(f"{latest_push} // {top_langs}", 36))
-    last_visitor = esc(clip(state.get("last_visitor", user_handle), 17))
+    push_line = esc(clip(f"{latest_push} // {top_langs}", 34))
+    last_visitor = esc(clip(state.get("last_visitor", user_handle), 16))
     overrides = int(state.get("override_count", 0))
 
-    shared_defs = f"""  <defs>
-    <linearGradient id="termBorder" gradientUnits="userSpaceOnUse" x1="6" y1="0" x2="786" y2="0">
-      <stop offset="0%" stop-color="{theme['secondary']}"/>
-      <stop offset="50%" stop-color="{theme['primary']}"/>
-      <stop offset="100%" stop-color="{theme['tertiary']}"/>
+    term_b64 = _read_b64_file(os.path.join(HUD_CACHE_DIR, "hud_terminal_base.jpg"))
+    term_glow_b64 = _read_b64_file(os.path.join(HUD_CACHE_DIR, "hud_terminal_glow.png"))
+    repos_b64 = _read_b64_file(os.path.join(HUD_CACHE_DIR, "hud_repos_base.jpg"))
+    repos_glow_b64 = _read_b64_file(os.path.join(HUD_CACHE_DIR, "hud_repos_glow.png"))
+    stars_b64 = _read_b64_file(os.path.join(HUD_CACHE_DIR, "hud_stars_base.jpg"))
+    stars_glow_b64 = _read_b64_file(os.path.join(HUD_CACHE_DIR, "hud_stars_glow.png"))
+
+    p_col = theme["primary"]
+    s_col = theme["secondary"]
+    t_col = theme["tertiary"]
+
+    # ---- TILE 1: COMMAND TERMINAL (511 x 260) ----
+    if term_b64:
+        term_glow_el = (
+            f'  <image x="0" y="0" width="511" height="260" preserveAspectRatio="none" '
+            f'href="data:image/png;base64,{term_glow_b64}" xlink:href="data:image/png;base64,{term_glow_b64}">'
+            f'<animate attributeName="opacity" values="0.32;0.92;0.32" dur="3.4s" repeatCount="indefinite"/>'
+            f'</image>'
+            if term_glow_b64
+            else ""
+        )
+        terminal_svg = f"""<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="511" height="260" viewBox="0 0 511 260">
+  <defs>
+    <linearGradient id="hudTermTrace" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="{s_col}"/>
+      <stop offset="50%" stop-color="{p_col}"/>
+      <stop offset="100%" stop-color="{t_col}"/>
     </linearGradient>
-  </defs>"""
+    <linearGradient id="hudTermScan" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="{p_col}" stop-opacity="0"/>
+      <stop offset="50%" stop-color="{p_col}" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="{p_col}" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="hudTermGlow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="2.4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="hudTermOledClip">
+      <rect x="24" y="45" width="463" height="193" rx="6"/>
+    </clipPath>
+  </defs>
+  <rect x="0" y="0" width="511" height="260" fill="{CANVAS_BG}"/>
+  <image x="0" y="0" width="511" height="260" preserveAspectRatio="none" href="data:image/jpeg;base64,{term_b64}" xlink:href="data:image/jpeg;base64,{term_b64}"/>
+{term_glow_el}
+  <!-- Active-theme voltage trace along outer rail -->
+  <rect x="8" y="8" width="495" height="244" rx="12" fill="none" stroke="url(#hudTermTrace)" stroke-width="1.6" stroke-dasharray="90 1380" opacity="0.88" filter="url(#hudTermGlow)">
+    <animate attributeName="stroke-dashoffset" values="1470;0" dur="5.2s" repeatCount="indefinite"/>
+  </rect>
+  <!-- Sweeping OLED tactical scan beam -->
+  <g clip-path="url(#hudTermOledClip)" pointer-events="none">
+    <rect x="24" y="45" width="463" height="26" fill="url(#hudTermScan)">
+      <animate attributeName="y" values="30;242;30" dur="6.4s" repeatCount="indefinite"/>
+    </rect>
+  </g>
+  <!-- Pulsing glows inside the 3 top-left LED bezels -->
+  <circle cx="35" cy="30" r="3.6" fill="{p_col}" opacity="0.8" filter="url(#hudTermGlow)">
+    <animate attributeName="opacity" values="0.45;1;0.45" dur="2.0s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="47.5" cy="30" r="3.6" fill="{s_col}" opacity="0.8" filter="url(#hudTermGlow)">
+    <animate attributeName="opacity" values="0.95;0.4;0.95" dur="2.4s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="60" cy="30" r="3.6" fill="{t_col}" opacity="0.8" filter="url(#hudTermGlow)">
+    <animate attributeName="opacity" values="0.5;1;0.5" dur="1.8s" repeatCount="indefinite"/>
+  </circle>
 
-    shared_shell = f"""  <rect x="0" y="0" width="792" height="250" fill="{CANVAS_BG}"/>
-  <rect x="6" y="6" width="780" height="238" rx="14" fill="#0d0d17" stroke="url(#termBorder)" stroke-width="2.2"/>
-  <rect x="6" y="6" width="780" height="38" rx="14" fill="#171728"/>
-  <rect x="6" y="28" width="780" height="16" fill="#171728"/>"""
+  <text x="76" y="34" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="#d8e6ff" letter-spacing="0.4">RABBiT COMMAND HUD — SYNCED {now_str}</text>
 
-    terminal_svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="520" height="250" viewBox="0 0 520 250">
-{shared_defs}
-{shared_shell}
-  <circle cx="28" cy="25" r="6" fill="{theme['primary']}"/>
-  <circle cx="48" cy="25" r="6" fill="{theme['secondary']}"/>
-  <circle cx="68" cy="25" r="6" fill="{theme['tertiary']}"/>
-  <text x="92" y="30" font-family="'Consolas', monospace" font-size="13.5" font-weight="bold" fill="#c0c0dc">RABBiT COMMAND HUD — SYNCED {now_str}</text>
+  <text x="34" y="80" font-family="'Consolas', monospace" font-size="14.5" fill="{p_col}" font-weight="bold" filter="url(#hudTermGlow)">&gt; OPERATOR:</text>
+  <text x="152" y="80" font-family="'Consolas', monospace" font-size="14.5" fill="#ffffff" font-weight="bold">@{user_handle}</text>
 
-  <text x="26" y="80" font-family="'Consolas', monospace" font-size="16" fill="{theme['primary']}" font-weight="bold">&gt; OPERATOR:</text>
-  <text x="158" y="80" font-family="'Consolas', monospace" font-size="16" fill="#ffffff" font-weight="bold">@{user_handle}</text>
+  <text x="34" y="114" font-family="'Consolas', monospace" font-size="14.5" fill="{s_col}" font-weight="bold" filter="url(#hudTermGlow)">&gt; LAST PUSH:</text>
+  <text x="152" y="114" font-family="'Consolas', monospace" font-size="14.5" fill="{t_col}" font-weight="bold">{latest_repo}</text>
 
-  <text x="26" y="114" font-family="'Consolas', monospace" font-size="16" fill="{theme['secondary']}" font-weight="bold">&gt; LAST PUSH:</text>
-  <text x="158" y="114" font-family="'Consolas', monospace" font-size="16" fill="{theme['tertiary']}" font-weight="bold">{latest_repo}</text>
+  <text x="34" y="148" font-family="'Consolas', monospace" font-size="14.5" fill="{p_col}" font-weight="bold" filter="url(#hudTermGlow)">&gt; PUSH DATE:</text>
+  <text x="152" y="148" font-family="'Consolas', monospace" font-size="13" fill="#dce6ff" font-weight="bold">{push_line}</text>
 
-  <text x="26" y="148" font-family="'Consolas', monospace" font-size="16" fill="{theme['primary']}" font-weight="bold">&gt; PUSH DATE:</text>
-  <text x="158" y="148" font-family="'Consolas', monospace" font-size="13.5" fill="#d4d4ee" font-weight="bold">{push_line}</text>
+  <text x="34" y="182" font-family="'Consolas', monospace" font-size="14.5" fill="{s_col}" font-weight="bold" filter="url(#hudTermGlow)">&gt; OVERRIDE:</text>
+  <text x="152" y="182" font-family="'Consolas', monospace" font-size="14.5" fill="{p_col}" font-weight="bold">@{last_visitor} ({overrides} clicks)</text>
 
-  <text x="26" y="182" font-family="'Consolas', monospace" font-size="16" fill="{theme['secondary']}" font-weight="bold">&gt; OVERRIDE:</text>
-  <text x="158" y="182" font-family="'Consolas', monospace" font-size="15.5" fill="{theme['primary']}" font-weight="bold">@{last_visitor} ({overrides} clicks)</text>
-
-  <text x="26" y="218" font-family="'Consolas', monospace" font-size="15.5" fill="{theme['tertiary']}" font-weight="bold">&gt; STATUS: LIVE &amp; LISTENING</text>
-  <rect x="282" y="204" width="11" height="16" fill="{theme['tertiary']}">
+  <text x="34" y="218" font-family="'Consolas', monospace" font-size="14.5" fill="{t_col}" font-weight="bold" filter="url(#hudTermGlow)">&gt; STATUS: LIVE &amp; LISTENING</text>
+  <rect x="276" y="205" width="10" height="15" rx="1.5" fill="{t_col}" filter="url(#hudTermGlow)">
+    <animate attributeName="opacity" values="1;0;1" dur="0.85s" repeatCount="indefinite"/>
+  </rect>
+</svg>
+"""
+    else:
+        terminal_svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="511" height="260" viewBox="0 0 511 260">
+  <defs>
+    <linearGradient id="termBorder" gradientUnits="userSpaceOnUse" x1="6" y1="0" x2="797" y2="0">
+      <stop offset="0%" stop-color="{s_col}"/>
+      <stop offset="50%" stop-color="{p_col}"/>
+      <stop offset="100%" stop-color="{t_col}"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="511" height="260" fill="{CANVAS_BG}"/>
+  <rect x="6" y="6" width="499" height="248" rx="14" fill="#0d0d17" stroke="url(#termBorder)" stroke-width="2.2"/>
+  <rect x="6" y="6" width="499" height="38" rx="14" fill="#171728"/>
+  <rect x="6" y="28" width="499" height="16" fill="#171728"/>
+  <circle cx="28" cy="25" r="6" fill="{p_col}"/>
+  <circle cx="48" cy="25" r="6" fill="{s_col}"/>
+  <circle cx="68" cy="25" r="6" fill="{t_col}"/>
+  <text x="88" y="30" font-family="'Consolas', monospace" font-size="12.5" font-weight="bold" fill="#c0c0dc">RABBiT COMMAND HUD — SYNCED {now_str}</text>
+  <text x="26" y="84" font-family="'Consolas', monospace" font-size="15.5" fill="{p_col}" font-weight="bold">&gt; OPERATOR:</text>
+  <text x="154" y="84" font-family="'Consolas', monospace" font-size="15.5" fill="#ffffff" font-weight="bold">@{user_handle}</text>
+  <text x="26" y="118" font-family="'Consolas', monospace" font-size="15.5" fill="{s_col}" font-weight="bold">&gt; LAST PUSH:</text>
+  <text x="154" y="118" font-family="'Consolas', monospace" font-size="15.5" fill="{t_col}" font-weight="bold">{latest_repo}</text>
+  <text x="26" y="152" font-family="'Consolas', monospace" font-size="15.5" fill="{p_col}" font-weight="bold">&gt; PUSH DATE:</text>
+  <text x="154" y="152" font-family="'Consolas', monospace" font-size="13.5" fill="#d4d4ee" font-weight="bold">{push_line}</text>
+  <text x="26" y="186" font-family="'Consolas', monospace" font-size="15.5" fill="{s_col}" font-weight="bold">&gt; OVERRIDE:</text>
+  <text x="154" y="186" font-family="'Consolas', monospace" font-size="15" fill="{p_col}" font-weight="bold">@{last_visitor} ({overrides} clicks)</text>
+  <text x="26" y="222" font-family="'Consolas', monospace" font-size="15" fill="{t_col}" font-weight="bold">&gt; STATUS: LIVE &amp; LISTENING</text>
+  <rect x="276" y="208" width="11" height="16" fill="{t_col}">
     <animate attributeName="opacity" values="1;0;1" dur="0.85s" repeatCount="indefinite"/>
   </rect>
 </svg>
 """
 
-    repos_svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="136" height="250" viewBox="520 0 136 250">
-{shared_defs}
-{shared_shell}
-  <rect x="530" y="60" width="116" height="164" rx="12" fill="#07070d" stroke="{theme['primary']}" stroke-width="1.8"/>
-  <text x="588" y="128" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="46" font-weight="900" fill="{theme['primary']}">{live['public_repos']}</text>
-  <text x="588" y="160" text-anchor="middle" font-family="'Consolas', monospace" font-size="14" font-weight="bold" fill="#e2e2f8">REPOS</text>
-  <rect x="549" y="182" width="78" height="5" rx="2.5" fill="#1d1d30"/>
-  <rect x="549" y="182" width="32" height="5" rx="2.5" fill="{theme['primary']}">
-    <animate attributeName="x" values="549;595;549" dur="2.1s" repeatCount="indefinite"/>
+    # ---- TILE 2: REPOS TELEMETRY POD (146 x 260) ----
+    if repos_b64:
+        repos_glow_el = (
+            f'  <image x="0" y="0" width="146" height="260" preserveAspectRatio="none" '
+            f'href="data:image/png;base64,{repos_glow_b64}" xlink:href="data:image/png;base64,{repos_glow_b64}">'
+            f'<animate attributeName="opacity" values="0.35;0.95;0.35" dur="2.9s" repeatCount="indefinite"/>'
+            f'</image>'
+            if repos_glow_b64
+            else ""
+        )
+        repos_svg = f"""<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="146" height="260" viewBox="0 0 146 260">
+  <defs>
+    <filter id="hudReposGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3.0" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="hudReposBarClip">
+      <rect x="24" y="224" width="98" height="10" rx="3"/>
+    </clipPath>
+  </defs>
+  <rect x="0" y="0" width="146" height="260" fill="{CANVAS_BG}"/>
+  <image x="0" y="0" width="146" height="260" preserveAspectRatio="none" href="data:image/jpeg;base64,{repos_b64}" xlink:href="data:image/jpeg;base64,{repos_b64}"/>
+{repos_glow_el}
+  <rect x="7" y="7" width="132" height="246" rx="10" fill="none" stroke="{p_col}" stroke-width="1.5" stroke-dasharray="55 700" opacity="0.9" filter="url(#hudReposGlow)">
+    <animate attributeName="stroke-dashoffset" values="755;0" dur="3.8s" repeatCount="indefinite"/>
+  </rect>
+  <text x="73" y="54" text-anchor="middle" font-family="'Consolas', monospace" font-size="9.5" font-weight="bold" fill="{s_col}" letter-spacing="1.4" opacity="0.88">// PUBLIC</text>
+  <text x="73" y="134" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="56" font-weight="900" fill="{p_col}" filter="url(#hudReposGlow)">{live['public_repos']}</text>
+  <text x="73" y="166" text-anchor="middle" font-family="'Consolas', monospace" font-size="14" font-weight="bold" fill="#eef4ff" letter-spacing="2.2">REPOS</text>
+  <text x="73" y="196" text-anchor="middle" font-family="'Consolas', monospace" font-size="8.5" font-weight="bold" fill="{p_col}" letter-spacing="1.2">OPEN &gt;&gt;
+    <animate attributeName="opacity" values="0.45;1;0.45" dur="2.2s" repeatCount="indefinite"/>
+  </text>
+  <g clip-path="url(#hudReposBarClip)">
+    <rect x="26" y="226.5" width="94" height="5" rx="2.5" fill="#13192a"/>
+    <rect x="26" y="226.5" width="38" height="5" rx="2.5" fill="{p_col}" filter="url(#hudReposGlow)">
+      <animate attributeName="x" values="26;82;26" dur="2.1s" repeatCount="indefinite"/>
+    </rect>
+  </g>
+</svg>
+"""
+    else:
+        repos_svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="146" height="260" viewBox="0 0 146 260">
+  <rect x="0" y="0" width="146" height="260" fill="{CANVAS_BG}"/>
+  <rect x="6" y="6" width="134" height="248" rx="14" fill="#0d0d17" stroke="{p_col}" stroke-width="2.2"/>
+  <rect x="16" y="48" width="114" height="176" rx="12" fill="#07070d" stroke="{p_col}" stroke-width="1.8"/>
+  <text x="73" y="128" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="48" font-weight="900" fill="{p_col}">{live['public_repos']}</text>
+  <text x="73" y="162" text-anchor="middle" font-family="'Consolas', monospace" font-size="14" font-weight="bold" fill="#e2e2f8">REPOS</text>
+  <rect x="34" y="186" width="78" height="5" rx="2.5" fill="#1d1d30"/>
+  <rect x="34" y="186" width="32" height="5" rx="2.5" fill="{p_col}">
+    <animate attributeName="x" values="34;80;34" dur="2.1s" repeatCount="indefinite"/>
   </rect>
 </svg>
 """
 
-    stars_svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="136" height="250" viewBox="656 0 136 250">
-{shared_defs}
-{shared_shell}
-  <rect x="660" y="60" width="116" height="164" rx="12" fill="#07070d" stroke="{theme['secondary']}" stroke-width="1.8"/>
-  <text x="718" y="128" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="46" font-weight="900" fill="{theme['secondary']}">{live['total_stars']}</text>
-  <text x="718" y="160" text-anchor="middle" font-family="'Consolas', monospace" font-size="14" font-weight="bold" fill="#e2e2f8">STARS</text>
-  <rect x="679" y="182" width="78" height="5" rx="2.5" fill="#1d1d30"/>
-  <rect x="679" y="182" width="32" height="5" rx="2.5" fill="{theme['secondary']}">
-    <animate attributeName="x" values="679;725;679" dur="2.5s" repeatCount="indefinite"/>
+    # ---- TILE 3: STARS TELEMETRY POD (146 x 260) ----
+    if stars_b64:
+        stars_glow_el = (
+            f'  <image x="0" y="0" width="146" height="260" preserveAspectRatio="none" '
+            f'href="data:image/png;base64,{stars_glow_b64}" xlink:href="data:image/png;base64,{stars_glow_b64}">'
+            f'<animate attributeName="opacity" values="0.35;0.95;0.35" dur="3.2s" repeatCount="indefinite"/>'
+            f'</image>'
+            if stars_glow_b64
+            else ""
+        )
+        stars_svg = f"""<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="146" height="260" viewBox="0 0 146 260">
+  <defs>
+    <filter id="hudStarsGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3.0" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="hudStarsBarClip">
+      <rect x="28" y="220" width="90" height="12" rx="3"/>
+    </clipPath>
+  </defs>
+  <rect x="0" y="0" width="146" height="260" fill="{CANVAS_BG}"/>
+  <image x="0" y="0" width="146" height="260" preserveAspectRatio="none" href="data:image/jpeg;base64,{stars_b64}" xlink:href="data:image/jpeg;base64,{stars_b64}"/>
+{stars_glow_el}
+  <rect x="7" y="7" width="132" height="246" rx="10" fill="none" stroke="{s_col}" stroke-width="1.5" stroke-dasharray="55 700" opacity="0.9" filter="url(#hudStarsGlow)">
+    <animate attributeName="stroke-dashoffset" values="0;755" dur="4.2s" repeatCount="indefinite"/>
+  </rect>
+  <text x="73" y="54" text-anchor="middle" font-family="'Consolas', monospace" font-size="9.5" font-weight="bold" fill="{t_col}" letter-spacing="1.4" opacity="0.88">// GITHUB</text>
+  <text x="73" y="134" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="56" font-weight="900" fill="{s_col}" filter="url(#hudStarsGlow)">{live['total_stars']}</text>
+  <text x="73" y="166" text-anchor="middle" font-family="'Consolas', monospace" font-size="14" font-weight="bold" fill="#eef4ff" letter-spacing="2.2">STARS</text>
+  <text x="73" y="196" text-anchor="middle" font-family="'Consolas', monospace" font-size="8.5" font-weight="bold" fill="{s_col}" letter-spacing="1.2">VIEW &gt;&gt;
+    <animate attributeName="opacity" values="0.45;1;0.45" dur="2.5s" repeatCount="indefinite"/>
+  </text>
+  <g clip-path="url(#hudStarsBarClip)">
+    <rect x="30" y="223.5" width="86" height="5" rx="2.5" fill="#13192a"/>
+    <rect x="30" y="223.5" width="36" height="5" rx="2.5" fill="{s_col}" filter="url(#hudStarsGlow)">
+      <animate attributeName="x" values="30;80;30" dur="2.5s" repeatCount="indefinite"/>
+    </rect>
+  </g>
+</svg>
+"""
+    else:
+        stars_svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="146" height="260" viewBox="0 0 146 260">
+  <rect x="0" y="0" width="146" height="260" fill="{CANVAS_BG}"/>
+  <rect x="6" y="6" width="134" height="248" rx="14" fill="#0d0d17" stroke="{s_col}" stroke-width="2.2"/>
+  <rect x="16" y="48" width="114" height="176" rx="12" fill="#07070d" stroke="{s_col}" stroke-width="1.8"/>
+  <text x="73" y="128" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="48" font-weight="900" fill="{s_col}">{live['total_stars']}</text>
+  <text x="73" y="162" text-anchor="middle" font-family="'Consolas', monospace" font-size="14" font-weight="bold" fill="#e2e2f8">STARS</text>
+  <rect x="34" y="186" width="78" height="5" rx="2.5" fill="#1d1d30"/>
+  <rect x="34" y="186" width="32" height="5" rx="2.5" fill="{s_col}">
+    <animate attributeName="x" values="34;80;34" dur="2.5s" repeatCount="indefinite"/>
   </rect>
 </svg>
 """
@@ -996,32 +1363,52 @@ def resolve_project_bg_and_fx(proj, idx, cfg):
 
     if not bg_path:
         cat = (proj.get("category") or "").strip().lower()
-        if cat in ("gaming", "game") or any(
-            k in hay for k in ("game", "gaming", "gta", "fortnite", "mod", "script", "emulator")
+        if cat in ("employment", "career", "careers", "hr") or _has_word(
+            hay,
+            (
+                "career",
+                "careers",
+                "employment",
+                "resume",
+                "scorecard",
+                "hiring",
+                "recruit",
+                "recruiting",
+                "workforce",
+                "applicant",
+                "job",
+                "jobs",
+                "jb career",
+            ),
         ):
-            bg_path = find_asset_file(pool.get("gaming", "gamingcard.jpg"))
-            fx = fx or "gaming"
-        elif "rabbit" in hay and "tv" in hay:
+            bg_path = find_asset_file(pool.get("employment", "employmentcard.jpg"))
+            fx = fx or "employment"
+        elif _has_word(hay, ("rabbit",)) and _has_word(hay, ("tv",)):
             bg_path = find_asset_file("RabbitTv2.0.jpg") or find_asset_file(
                 pool.get("tv", "tvcard.jpg")
             )
             fx = fx or "rabbit_tv"
-        elif any(k in hay for k in ("whatsapp", "r3dfox", "redfox", "messenger", "chat")):
+        elif _has_word(hay, ("whatsapp", "r3dfox", "redfox", "messenger", "chat")):
             bg_path = find_asset_file("whatsappredfox.jpg")
             fx = fx or "r3dfox"
-        elif any(k in hay for k in ("mirrorcast", "miracast", "cast", "portal", "fire tv")):
+        elif _has_word(hay, ("mirrorcast", "miracast", "cast", "portal", "fire tv")):
             bg_path = find_asset_file("miracast.jpg")
             fx = fx or "mirrorcast"
-        elif any(k in hay for k in ("win7", "vxkex", "patcher", "revival", "dll")):
+        elif _has_word(hay, ("win7", "vxkex", "patcher", "revival", "dll")):
             bg_path = find_asset_file("win7patcher.jpg") or find_asset_file(
                 pool.get("computer", "computercard.jpg")
             )
             fx = fx or "win7"
-        elif cat == "tv" or any(k in hay for k in ("tv", "stream", "video", "broadcast", "media")):
+        elif cat in ("gaming", "game") or _has_word(
+            hay, ("game", "gaming", "gta", "fortnite", "emulator", "unity", "godot", "arcade", "rpg", "modding")
+        ):
+            bg_path = find_asset_file(pool.get("gaming", "gamingcard.jpg"))
+            fx = fx or "gaming"
+        elif cat == "tv" or _has_word(hay, ("tv", "stream", "streaming", "video", "broadcast", "media")):
             bg_path = find_asset_file(pool.get("tv", "tvcard.jpg"))
             fx = fx or "tv"
-        elif cat in ("computer", "pc", "hardware") or any(
-            k in hay for k in ("windows", "pc", "hardware", "kernel", "system", "linux", "cpu")
+        elif cat in ("computer", "pc", "hardware") or _has_word(
+            hay, ("windows", "pc", "hardware", "kernel", "system", "linux", "cpu")
         ):
             bg_path = find_asset_file(pool.get("computer", "computercard.jpg"))
             fx = fx or "computer"
@@ -1047,6 +1434,8 @@ def resolve_project_bg_and_fx(proj, idx, cfg):
             fx = "gaming"
         elif "computer" in low_path:
             fx = "computer"
+        elif "employment" in low_path or "career" in low_path:
+            fx = "employment"
         elif "tvcard" in low_path:
             fx = "tv"
         else:
@@ -1242,6 +1631,23 @@ def make_card_fx_svg(fx, idx, accent, sec, tert):
     <polyline points="246,56 356,30 370,70 364,178 244,176 246,56" stroke="#ffffff" stroke-width="1" stroke-dasharray="12 534">
       <animate attributeName="stroke-dashoffset" values="546;0" dur="2.5s" repeatCount="indefinite"/>
     </polyline>
+  </g>"""
+
+    if fx == "employment":
+        return f"""
+  <g fill="none" pointer-events="none">
+    <rect x="218" y="28" width="152" height="162" rx="8" stroke="{sec}" stroke-width="1.6" stroke-dasharray="28 600" filter="url(#cardSecGlow{idx})">
+      <animate attributeName="stroke-dashoffset" values="628;0" dur="3.4s" repeatCount="indefinite"/>
+    </rect>
+    <rect x="234" y="46" width="52" height="4" rx="2" fill="{accent}" opacity="0.7" filter="url(#cardGlow{idx})">
+      <animate attributeName="width" values="28;56;38;52" dur="2.6s" repeatCount="indefinite"/>
+    </rect>
+    <rect x="234" y="56" width="40" height="4" rx="2" fill="{sec}" opacity="0.65" filter="url(#cardSecGlow{idx})">
+      <animate attributeName="width" values="46;24;50;36" dur="3.1s" repeatCount="indefinite"/>
+    </rect>
+    <circle cx="294" cy="110" r="18" stroke="{accent}" stroke-width="1.6" stroke-dasharray="12 10" opacity="0.65" filter="url(#cardGlow{idx})">
+      <animateTransform attributeName="transform" type="rotate" from="0 294 110" to="360 294 110" dur="7s" repeatCount="indefinite"/>
+    </circle>
   </g>"""
 
     if fx == "tv":
@@ -3073,7 +3479,7 @@ def build_readme(
             slot_svg = f"{tdir}/track_slot_{idx:02d}.svg"
             tr_title = esc(clip(tr.get("title", f"Track {idx:02d}"), 36).upper())
             tr_url = tr["inline_video_url"].strip()
-            open_attr = " open" if idx == 1 else ""
+            open_attr = ""
             rack_drawers.append(
                 f'<details{open_attr}>\n'
                 f'<summary><picture>'
@@ -3110,9 +3516,9 @@ def build_readme(
     cards_block = "\n".join(card_rows) + ("\n" if card_rows else "")
 
     hud_tiles_row = (
-        f'<a href="{profile_url}"><img src="./assets/live/hud_terminal.svg" width="65%" alt="Live Command HUD" /></a>'
-        f'<a href="{repos_url}"><img src="./assets/live/hud_repos.svg" width="17%" alt="Public Repositories" /></a>'
-        f'<a href="{stars_url}"><img src="./assets/live/hud_stars.svg" width="17%" alt="GitHub Stars" /></a>'
+        f'<a href="{profile_url}"><img src="./assets/live/hud_terminal.svg" width="63%" alt="Live Command HUD" /></a>'
+        f'<a href="{repos_url}"><img src="./assets/live/hud_repos.svg" width="18%" alt="Public Repositories" /></a>'
+        f'<a href="{stars_url}"><img src="./assets/live/hud_stars.svg" width="18%" alt="GitHub Stars" /></a>'
     )
     hud_block = (
         f'{hud_tiles_row}\n'
@@ -3163,6 +3569,9 @@ HUD_ASSET_KEYS = {
     "overdrivered",
     "djdeckbanner",
     "flagshipbanner",
+    "commandhudterminal",
+    "commandhudrepos",
+    "commandhudstars",
 }
 
 PLAYER_ASSET_KEYS = {
@@ -3205,6 +3614,8 @@ def _classify_source_image(filename, card_norms):
             "miracast",
             "mirrorcast",
             "gamingcard",
+            "employmentcard",
+            "jbcareer",
             "computercard",
             "tvcard",
             "generic",
@@ -3517,6 +3928,14 @@ def render_theme_vault_folder(theme_key, cfg, live, state, hosted_tracks, web_tr
             with open(os.path.join(tdir, f"card_{idx}.svg"), "w", encoding="utf-8") as f:
                 f.write(svg_code)
             card_urls.append(url)
+        # Prune stale card_N.svg files if repo count decreased (e.g., after healing a duplicate 404 card)
+        for fname in os.listdir(tdir):
+            m = re.match(r"^card_(\d+)\.svg$", fname)
+            if m and int(m.group(1)) >= len(active_projects):
+                try:
+                    os.remove(os.path.join(tdir, fname))
+                except OSError:
+                    pass
     finally:
         globals()["github_request"] = orig_req
 
@@ -3706,6 +4125,9 @@ def main():
             has_showcase = h_show
             has_live_neon_control = h_neon
 
+    # Pre-bake 2K Command HUD plates into assets/live/_cache/ (used by both Full Build & Express Switch!)
+    prepare_command_hud_plates()
+
     # Write the 3 live-updating Command HUD tiles into assets/live/
     write_live_hud_tiles(cfg, live, state, active_theme)
 
@@ -3742,7 +4164,7 @@ def main():
         )
 
     print(
-        f"Rabbit Neon Engine v17.2 Full Vault Build complete! Active: {active_key} | "
+        f"Rabbit Neon Engine v17.3 Full Vault Build complete! Active: {active_key} | "
         f"Vaults: {len(THEMES)} | Cards: {len(card_urls)} | "
         f"Hosted Decks: {len(hosted_tracks)} | DJ Web Tracks: {web_track_count} | "
         f"Showcase: {has_showcase}"
