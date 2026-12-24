@@ -42,16 +42,16 @@
     <animate attributeName="opacity" values="0.5;1;0.5" dur="1.8s" repeatCount="indefinite"/>
   </circle>
 
-  <text x="76" y="34" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="#d8e6ff" letter-spacing="0.4">RABBiT COMMAND HUD — SYNCED 2026-12-24 19:46 UTC</text>
+  <text x="76" y="34" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="#d8e6ff" letter-spacing="0.4">RABBiT COMMAND HUD — SYNCED 2026-12-24 22:43 UTC</text>
 
   <text x="34" y="80" font-family="'Consolas', monospace" font-size="14.5" fill="#39ff14" font-weight="bold" filter="url(#hudTermGlow)">&gt; OPERATOR:</text>
   <text x="152" y="80" font-family="'Consolas', monospace" font-size="14.5" fill="#ffffff" font-weight="bold">@rogerskyle0506-ui</text>
 
   <text x="34" y="114" font-family="'Consolas', monospace" font-size="14.5" fill="#00e5ff" font-weight="bold" filter="url(#hudTermGlow)">&gt; LAST PUSH:</text>
-  <text x="152" y="114" font-family="'Consolas', monospace" font-size="14.5" fill="#ff006e" font-weight="bold">RABBiT-TV-2.0</text>
+  <text x="152" y="114" font-family="'Consolas', monospace" font-size="14.5" fill="#ff006e" font-weight="bold">f-TAP</text>
 
   <text x="34" y="148" font-family="'Consolas', monospace" font-size="14.5" fill="#39ff14" font-weight="bold" filter="url(#hudTermGlow)">&gt; PUSH DATE:</text>
-  <text x="152" y="148" font-family="'Consolas', monospace" font-size="13" fill="#dce6ff" font-weight="bold">2026-12-24 // Python / TypeScri...</text>
+  <text x="152" y="148" font-family="'Consolas', monospace" font-size="13" fill="#dce6ff" font-weight="bold">2026-12-24 // Python / Kotlin /...</text>
 
   <text x="34" y="182" font-family="'Consolas', monospace" font-size="14.5" fill="#00e5ff" font-weight="bold" filter="url(#hudTermGlow)">&gt; OVERRIDE:</text>
   <text x="152" y="182" font-family="'Consolas', monospace" font-size="14.5" fill="#39ff14" font-weight="bold">@rogerskyle050... (4 clicks)</text>
