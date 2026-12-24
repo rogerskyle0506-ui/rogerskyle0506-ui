@@ -90,7 +90,7 @@
   </g>
 
   <polygon points="24,20 144,20 150,26 150,42 24,42" fill="#06070d" fill-opacity="0.88" stroke="#00f0ff" stroke-opacity="0.72" stroke-width="1.1"/>
-  <text x="31" y="35" font-family="'Consolas', monospace" font-size="12" font-weight="bold" fill="#00f0ff">[WIN7 PATCHER]</text>
+  <text x="30" y="35" font-family="'Consolas', monospace" font-size="12" font-weight="bold" fill="#00f0ff">[WIN7 PATCHER]</text>
 
   <polygon points="244,20 374,20 374,42 238,42 238,26" fill="#05060b" fill-opacity="0.90" stroke="#39ff14" stroke-opacity="0.85" stroke-width="1.2"/>
   <circle cx="251" cy="31" r="3.8" fill="#39ff14">
