@@ -2418,290 +2418,12 @@ def make_project_card_svg(proj, idx, live, username, theme, cfg):
     return svg, card_url
 
 
-# -----------------------------------------------------------------------------
-# 2K MODULAR TOP INTRO BANNER + DOCKED MANIFESTO DOSSIER BAR (v17.5)
-# -----------------------------------------------------------------------------
-_INTRO_BANNER_CACHE = None
-
-DEFAULT_MANIFESTO_MD = """### How It Started
-
-Rabbit Productions didn't start in a boardroom — it started out of frustration with modern tech.
-
-It began when I was making graphics on a gaming site for just a few gaming points because everyone else was ripping people off. Then my internet started cutting out, and it hit me: after years of paying for media, I didn't actually own a single movie, show, or game. The second a connection dropped or a company changed its terms, it was gone.
-
-So I bought a 10TB hard drive, spent years backing up my media locally (*"carbon-based,"* as I call it), and saw the bigger picture. Between addictive algorithms and cloud services holding hardware hostage, regular people — especially older folks and non-tech users — were getting taken advantage of.
-
-That's when Rabbit Productions became a mission: **return hardware, software, and data power back to the person holding the device.**
-
----
-
-### The Rules
-
-* **Local-First, Always:** If an app touches the cloud, it's only as a bridge — never a leash. Core features and data stay on your machine so you're not stuck when a server dies or the Wi-Fi drops.
-* **No Subscription Traps:** No dark patterns, no bloat, no intrusive ads, and no telemetry spying on you. Pay once — or use it free — and it's yours.
-* **Keep Working Gear Alive:** Tools like *Win7 Universal Revival*, *WhatsApp for r3dfox*, *RABBiT TV*, and *Sandor's Mirrorcast* keep hardware you already paid for running instead of turning it into e-waste.
-* **Built for Real People:** Software should be a useful tool, not a confusing maze built to drain the wallets of people who didn't grow up coding.
-
----
-
-### The Goal
-
-Grow Rabbit Productions into a software house that actually stands for something — big enough that when a company gets in the way of people owning their own gear, I can buy it out, strip out the corporate nonsense, and hand it straight back to the people for free.
-
-*One developer. Zero corporate BS. Practical ownership.*"""
-
-
-def load_manifesto_drawer_body():
-    """Reads MANIFESTO.md from repo root (pure stdlib) and trims the top intro already shown above."""
-    for candidate in ("MANIFESTO.md", "ABOUT.md"):
-        if os.path.isfile(candidate):
-            try:
-                with open(candidate, "r", encoding="utf-8") as mf:
-                    raw = mf.read().strip()
-                if raw:
-                    m = re.search(r"^##\s+How It Started", raw, flags=re.IGNORECASE | re.MULTILINE)
-                    if m:
-                        body = raw[m.start():].strip()
-                    else:
-                        body = raw
-                    body = re.sub(r"^##\s+", "### ", body, flags=re.MULTILINE)
-                    return body
-            except OSError:
-                pass
-    return DEFAULT_MANIFESTO_MD
-
-
-def _find_intro_chassis_asset():
-    """Finds IntroChassis.jpg across organized and legacy asset folders."""
-    exts = (".jpg", ".jpeg", ".png", ".webp")
-    search_dirs = ("assets/source/hud", "assets/source", "assets", ".")
-    for d in search_dirs:
-        if not os.path.isdir(d):
-            continue
-        for fname in sorted(os.listdir(d)):
-            low = fname.lower()
-            if not low.endswith(exts):
-                continue
-            nk = re.sub(r"[^a-z0-9]", "", os.path.splitext(low)[0])
-            if nk == "introchassis":
-                return os.path.join(d, fname)
-    return None
-
-
-def _build_intro_banner_plates():
-    """Prepares 2x Retina IntroChassis base + pixel-extracted breathing neon glow (cached across themes)."""
-    global _INTRO_BANNER_CACHE
-    if _INTRO_BANNER_CACHE is not None:
-        return _INTRO_BANNER_CACHE if _INTRO_BANNER_CACHE else None
-
-    chassis_path = _find_intro_chassis_asset()
-    if not chassis_path:
-        _INTRO_BANNER_CACHE = False
-        return None
-
-    try:
-        from PIL import Image, ImageOps, ImageEnhance, ImageFilter
-        import numpy as np
-    except ImportError:
-        _INTRO_BANNER_CACHE = False
-        return None
-
-    resample = getattr(getattr(Image, "Resampling", Image), "LANCZOS", Image.LANCZOS)
-    try:
-        # 2x Retina 1600x400 mapped onto crisp 800x200 SVG viewBox (exact 4:1 ratio)
-        tw, th = 1600, 400
-        chassis_img = ImageOps.fit(
-            Image.open(chassis_path).convert("RGB"),
-            (tw, th),
-            method=resample,
-            centering=(0.5, 0.5),
-        )
-        chassis_img = ImageEnhance.Contrast(chassis_img).enhance(1.05)
-
-        arr = np.asarray(chassis_img, dtype=np.float32)
-        r_ch, g_ch, b_ch = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2]
-        sat = np.maximum(np.maximum(r_ch, g_ch), b_ch) - np.minimum(np.minimum(r_ch, g_ch), b_ch)
-        val = np.maximum(np.maximum(r_ch, g_ch), b_ch)
-        is_cyan = (b_ch > r_ch + 28) & (g_ch > 90) & (sat > 40) & (val > 105)
-        is_mag = (r_ch > g_ch + 32) & (b_ch > 80) & (sat > 42) & (val > 105)
-        mask = is_cyan | is_mag
-
-        glow_b64 = ""
-        if int(mask.sum()) > 100:
-            glow_rgba = np.zeros((th, tw, 4), dtype=np.uint8)
-            glow_rgba[mask, 0] = np.clip(r_ch[mask] * 1.15, 0, 255).astype(np.uint8)
-            glow_rgba[mask, 1] = np.clip(g_ch[mask] * 1.15, 0, 255).astype(np.uint8)
-            glow_rgba[mask, 2] = np.clip(b_ch[mask] * 1.15, 0, 255).astype(np.uint8)
-            glow_rgba[mask, 3] = np.clip(sat[mask] * 1.30, 0, 230).astype(np.uint8)
-            glow_pil = Image.fromarray(glow_rgba, "RGBA").filter(ImageFilter.GaussianBlur(radius=4.5))
-            gbuf = io.BytesIO()
-            glow_pil.save(gbuf, format="PNG", optimize=True)
-            glow_b64 = base64.b64encode(gbuf.getvalue()).decode("ascii")
-
-        bbuf = io.BytesIO()
-        chassis_img.save(bbuf, format="JPEG", quality=88, optimize=True)
-        base_b64 = base64.b64encode(bbuf.getvalue()).decode("ascii")
-
-        _INTRO_BANNER_CACHE = {
-            "base_b64": base_b64,
-            "glow_b64": glow_b64,
-        }
-        print(f"Live Intro Banner: wired IntroChassis -> {chassis_path}")
-        return _INTRO_BANNER_CACHE
-    except Exception as e:
-        print(f"Intro Banner plate error: {e}")
-        _INTRO_BANNER_CACHE = False
-        return None
-
-
-def make_intro_banner_svg(cfg, theme):
-    """Top-of-page slim 2K intro summary introducing Rabbit Productions right under the header."""
-    c1 = theme["primary"]
-    c2 = theme["secondary"]
-    c3 = theme["tertiary"]
-
-    plates = _build_intro_banner_plates()
-    if plates is not None:
-        base_b64 = plates["base_b64"]
-        glow_b64 = plates["glow_b64"]
-
-        glow_layer = ""
-        if glow_b64:
-            glow_layer = f"""
-  <image href="data:image/png;base64,{glow_b64}" x="0" y="0" width="800" height="200" opacity="0.55">
-    <animate attributeName="opacity" values="0.32;0.88;0.42;0.80;0.32" dur="4.0s" repeatCount="indefinite"/>
-  </image>"""
-
-        return f"""<svg xmlns="http://www.w3.org/2000/svg" width="800" height="200" viewBox="0 0 800 200">
-  <defs>
-    <clipPath id="introOuterClip">
-      <rect x="0" y="0" width="800" height="200" rx="10"/>
-    </clipPath>
-    <clipPath id="introBayClip">
-      <rect x="66" y="28" width="680" height="144" rx="6"/>
-    </clipPath>
-    <linearGradient id="introScanGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="{c2}" stop-opacity="0"/>
-      <stop offset="50%" stop-color="{c2}" stop-opacity="0.16"/>
-      <stop offset="100%" stop-color="{c1}" stop-opacity="0"/>
-    </linearGradient>
-    <linearGradient id="introRuleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="{c1}"/>
-      <stop offset="50%" stop-color="{c2}"/>
-      <stop offset="100%" stop-color="{c3}" stop-opacity="0.25"/>
-    </linearGradient>
-    <filter id="introGlow" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur stdDeviation="2.2" result="blur"/>
-      <feMerge>
-        <feMergeNode in="blur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
-    </filter>
-  </defs>
-
-  <rect width="800" height="200" fill="{CANVAS_BG}"/>
-
-  <g clip-path="url(#introOuterClip)">
-    <image href="data:image/jpeg;base64,{base_b64}" x="0" y="0" width="800" height="200" preserveAspectRatio="none"/>{glow_layer}
-
-    <!-- Subtle OLED Scanner Sweep Across Interior Display -->
-    <g clip-path="url(#introBayClip)">
-      <rect x="-150" y="28" width="150" height="144" fill="url(#introScanGrad)">
-        <animate attributeName="x" values="-150;820" dur="5.8s" repeatCount="indefinite"/>
-      </rect>
-    </g>
-
-    <!-- Top Row: Operator Tag + Local-First Status Badge -->
-    <circle cx="84" cy="54" r="4.0" fill="{c1}" filter="url(#introGlow)">
-      <animate attributeName="opacity" values="0.5;1;0.5" dur="2.0s" repeatCount="indefinite"/>
-    </circle>
-    <text x="97" y="58" font-family="'Consolas', 'Courier New', monospace" font-size="11.5" font-weight="bold" letter-spacing="1.4" fill="{c2}">// WHO IS RABBiT — SOLO DEV &amp; FOUNDER</text>
-
-    <rect x="528" y="42" width="208" height="22" rx="4" fill="#070812" fill-opacity="0.88" stroke="{c2}" stroke-opacity="0.65" stroke-width="1"/>
-    <text x="632" y="57" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="10.2" font-weight="bold" letter-spacing="0.8" fill="{c3}">LOCAL-FIRST // NO SUBS</text>
-
-    <!-- Main Punchline Manifesto Quote -->
-    <text x="78" y="93" font-family="'Segoe UI', 'Arial Black', Arial, sans-serif" font-size="16.4" font-weight="900" letter-spacing="0.4" fill="#ffffff" filter="url(#introGlow)">YOU PAID FOR IT. IT SITS ON YOUR END. NOBODY TURNS IT OFF.</text>
-
-    <!-- Glowing Divider Rule + Pulse -->
-    <line x1="78" y1="106" x2="736" y2="106" stroke="url(#introRuleGrad)" stroke-width="1.3" opacity="0.82"/>
-    <rect x="78" y="104.5" width="46" height="3" rx="1.5" fill="#ffffff" opacity="0.85">
-      <animate attributeName="x" values="78;690;78" dur="4.6s" repeatCount="indefinite"/>
-      <animate attributeName="opacity" values="0.2;0.9;0.2" dur="4.6s" repeatCount="indefinite"/>
-    </rect>
-
-    <!-- Concise 2-Line Intro Summary -->
-    <text x="78" y="131" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" fill="#e2e8f0">I&#39;m Rabbit — one solo dev building local-first apps, Win7 patchers &amp; ad-free tools.</text>
-    <text x="78" y="153" font-family="'Segoe UI', Arial, sans-serif" font-size="13.2" font-weight="600" fill="{c3}">Zero corporate BS, zero kill switches — click here or scroll down for the full story.</text>
-  </g>
-</svg>
-"""
-
-    # Clean vector fallback if IntroChassis.jpg has not been uploaded yet
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="800" height="170" viewBox="0 0 800 170">
-  <rect width="800" height="170" fill="{CANVAS_BG}"/>
-  <rect x="6" y="6" width="788" height="158" rx="12" fill="#0d0d17" stroke="{c2}" stroke-width="1.8"/>
-  <circle cx="28" cy="36" r="4.2" fill="{c1}"/>
-  <text x="40" y="40" font-family="'Consolas', monospace" font-size="12" font-weight="bold" letter-spacing="1.2" fill="{c2}">// WHO IS RABBiT — SOLO DEV &amp; FOUNDER</text>
-  <text x="26" y="76" font-family="'Segoe UI', Arial Black, sans-serif" font-size="17" font-weight="900" fill="#ffffff">YOU PAID FOR IT. IT SITS ON YOUR END. NOBODY TURNS IT OFF.</text>
-  <line x1="26" y1="90" x2="774" y2="90" stroke="{c1}" stroke-opacity="0.5" stroke-width="1.2"/>
-  <text x="26" y="116" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" fill="#e2e8f0">I&#39;m Rabbit — one solo dev building local-first apps, Win7 patchers &amp; ad-free tools.</text>
-  <text x="26" y="140" font-family="'Segoe UI', Arial, sans-serif" font-size="13.2" font-weight="600" fill="{c3}">Zero corporate BS, zero kill switches — click here or scroll down for the full story.</text>
-</svg>
-"""
-
-
-def make_dossier_bar_svg(theme):
-    """Docked cyber-industrial toggle bar matching the Track Rack socket for the bottom full bio drawer."""
-    c1 = theme["primary"]
-    c2 = theme["secondary"]
-    c3 = theme["tertiary"]
-    v_dim = theme["video_dim"]
-
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="800" height="58" viewBox="0 0 800 58">
-  <defs>
-    <linearGradient id="dossierScan" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="{c1}" stop-opacity="0"/>
-      <stop offset="50%" stop-color="{c2}" stop-opacity="0.22"/>
-      <stop offset="100%" stop-color="{c1}" stop-opacity="0"/>
-    </linearGradient>
-  </defs>
-  <rect width="800" height="58" fill="{CANVAS_BG}"/>
-  <!-- Recessed Left Docking Socket Aligned With GitHub's Inline Toggle Arrow (y=29) -->
-  <polygon points="16,4 786,4 794,12 794,46 786,54 16,54 8,46 8,39 14,35 14,23 8,19 8,12" fill="#0b0c14" stroke="{c1}" stroke-opacity="0.85" stroke-width="1.6"/>
-  <!-- Upper & Lower Left Clamp Rails Framing The Docked Arrow -->
-  <polygon points="8,12 14,6 14,19 8,19" fill="{c1}"/>
-  <polygon points="8,39 14,39 14,52 8,46" fill="{c1}"/>
-  <!-- Pulsing Dock Port Contact Bar Facing The Arrow -->
-  <rect x="14" y="23" width="3.5" height="12" rx="1" fill="{c3}">
-    <animate attributeName="opacity" values="1;0.3;1" dur="1.4s" repeatCount="indefinite"/>
-  </rect>
-  <line x1="2" y1="29" x2="13" y2="29" stroke="{c1}" stroke-width="1.5" stroke-dasharray="3 2" opacity="0.75"/>
-
-  <rect x="-120" y="5" width="120" height="48" fill="url(#dossierScan)">
-    <animate attributeName="x" values="-120;820" dur="4.2s" repeatCount="indefinite"/>
-  </rect>
-
-  <!-- BIO Index Badge -->
-  <polygon points="26,13 84,13 90,19 90,45 26,45" fill="#05060b" stroke="{c2}" stroke-width="1.3"/>
-  <text x="57" y="34" text-anchor="middle" font-family="'Consolas', monospace" font-size="14.5" font-weight="bold" fill="{c2}">BIO</text>
-
-  <!-- Dossier Title + Subtitle -->
-  <text x="104" y="28" font-family="'Segoe UI', Arial Black, sans-serif" font-size="15.5" font-weight="900" letter-spacing="0.5" fill="#ffffff">RABBiT PRODUCTIONS — FULL STORY, RULES &amp; MISSION</text>
-  <text x="104" y="46" font-family="'Consolas', monospace" font-size="10.8" font-weight="bold" fill="#8b94b4">DOSSIER // <tspan fill="{c2}">HOW IT STARTED</tspan> // <tspan fill="{c3}">PRACTICAL OWNERSHIP</tspan></text>
-
-  <!-- Right Toggle CTA -->
-  <polygon points="650,14 776,14 782,20 782,44 644,44 644,20" fill="#06070d" stroke="{v_dim}" stroke-width="1.2"/>
-  <text x="713" y="34" text-anchor="middle" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="{c3}">▼ READ STORY</text>
-</svg>
-"""
-
-
+_INTRO_BIO_CACHE = {}
 _STACK_ABOUT_CACHE = {}
 
 
 def _find_stack_about_asset(target_keys):
-    """Locate StackAboutChassis.jpg or StackPillPlate.png across source/hud, assets, or root."""
+    """Locate IntroBioChassis.jpg, StackAboutChassis.jpg, or StackPillPlate.png across source/hud, assets, or root."""
     search_dirs = ("assets/source/hud", "assets/source", "assets", ".")
     valid_exts = (".png", ".jpg", ".jpeg", ".webp")
     for folder in search_dirs:
@@ -2717,13 +2439,194 @@ def _find_stack_about_asset(target_keys):
     return None
 
 
+def _build_intro_bio_plates():
+    """
+    Prepares the 2x Retina (1600x400) IntroBioChassis.jpg wrapper and extracts
+    pixel-level cyan/magenta neon energy via NumPy so the outer armor rails breathe organically.
+    Cached across all 4 theme vaults.
+    """
+    cache_key = "intro_bio_v1"
+    if cache_key in _INTRO_BIO_CACHE:
+        return _INTRO_BIO_CACHE[cache_key]
+
+    chassis_path = _find_stack_about_asset(
+        ("introbiochassis", "introchassis", "manifestointro", "biobannerchassis", "introbanner")
+    )
+    if not chassis_path:
+        _INTRO_BIO_CACHE[cache_key] = None
+        return None
+
+    try:
+        from PIL import Image, ImageOps, ImageEnhance, ImageFilter
+    except ImportError:
+        _INTRO_BIO_CACHE[cache_key] = None
+        return None
+
+    try:
+        import numpy as np
+    except ImportError:
+        np = None
+
+    resample = getattr(getattr(Image, "Resampling", Image), "LANCZOS", Image.LANCZOS)
+    W2, H2 = 1600, 400  # 2x Retina for 800x200 (4:1) viewBox
+
+    try:
+        base_rgb = Image.open(chassis_path).convert("RGB")
+        base_rgb = ImageOps.fit(base_rgb, (W2, H2), method=resample)
+    except Exception:
+        _INTRO_BIO_CACHE[cache_key] = None
+        return None
+
+    base_rgb = ImageEnhance.Contrast(base_rgb).enhance(1.06)
+    base_rgb = ImageEnhance.Sharpness(base_rgb).enhance(1.08)
+
+    buf_base = io.BytesIO()
+    base_rgb.save(buf_base, format="JPEG", quality=88, optimize=True, subsampling=0)
+    base_b64 = base64.b64encode(buf_base.getvalue()).decode("ascii")
+
+    glow_b64 = None
+    if np is not None:
+        try:
+            arr = np.array(base_rgb, dtype=np.float32)
+            r, g, b = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2]
+            cmax = np.maximum(np.maximum(r, g), b)
+            cmin = np.minimum(np.minimum(r, g), b)
+            chroma = cmax - cmin
+            neon_mask = np.clip((chroma - 42.0) / 85.0, 0.0, 1.0) * np.clip((cmax - 75.0) / 110.0, 0.0, 1.0)
+            glow_rgba = np.zeros((H2, W2, 4), dtype=np.uint8)
+            glow_rgba[:, :, 0] = np.clip(r * 1.18, 0, 255).astype(np.uint8)
+            glow_rgba[:, :, 1] = np.clip(g * 1.18, 0, 255).astype(np.uint8)
+            glow_rgba[:, :, 2] = np.clip(b * 1.18, 0, 255).astype(np.uint8)
+            glow_rgba[:, :, 3] = np.clip(neon_mask * 235.0, 0, 255).astype(np.uint8)
+            glow_img = Image.fromarray(glow_rgba, mode="RGBA").filter(ImageFilter.GaussianBlur(radius=3.0))
+            glow_img = glow_img.resize((800, 200), resample=resample)
+            buf_glow = io.BytesIO()
+            glow_img.save(buf_glow, format="PNG", optimize=True)
+            glow_b64 = base64.b64encode(buf_glow.getvalue()).decode("ascii")
+        except Exception:
+            glow_b64 = None
+
+    result = {
+        "base_b64": base_b64,
+        "glow_b64": glow_b64,
+        "chassis_path": chassis_path,
+    }
+    _INTRO_BIO_CACHE[cache_key] = result
+    print(f"Live Intro Bio HUD: wired 2K chassis -> {chassis_path}")
+    return result
+
+
+def make_intro_bio_svg(cfg, theme):
+    """Top-of-profile Manifesto Intro panel (sits directly under the main Header Banner)."""
+    c1 = theme["primary"]
+    c2 = theme["secondary"]
+    c3 = theme["tertiary"]
+
+    plates = _build_intro_bio_plates()
+    if plates is not None:
+        base_b64 = plates["base_b64"]
+        glow_b64 = plates["glow_b64"]
+
+        glow_layer = ""
+        if glow_b64:
+            glow_layer = f"""
+  <image href="data:image/png;base64,{glow_b64}" x="0" y="0" width="800" height="200" opacity="0.55">
+    <animate attributeName="opacity" values="0.32;0.88;0.42;0.78;0.32" dur="4.4s" repeatCount="indefinite"/>
+  </image>"""
+
+        return f"""<svg xmlns="http://www.w3.org/2000/svg" width="800" height="200" viewBox="0 0 800 200">
+  <defs>
+    <clipPath id="ibOuterClip">
+      <rect x="0" y="0" width="800" height="200" rx="12"/>
+    </clipPath>
+    <clipPath id="ibScreenClip">
+      <rect x="42" y="34" width="716" height="132" rx="6"/>
+    </clipPath>
+    <linearGradient id="ibScanGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="{c2}" stop-opacity="0"/>
+      <stop offset="50%" stop-color="{c2}" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="{c1}" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="ibTraceGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="{c1}"/>
+      <stop offset="50%" stop-color="{c2}"/>
+      <stop offset="100%" stop-color="{c3}"/>
+    </linearGradient>
+    <linearGradient id="ibRuleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="{c1}" stop-opacity="0.9"/>
+      <stop offset="55%" stop-color="{c2}" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="{c3}" stop-opacity="0.1"/>
+    </linearGradient>
+    <filter id="ibGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="2.0" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="ibTitleGlow" x="-20%" y="-40%" width="140%" height="180%">
+      <feDropShadow dx="0" dy="0" stdDeviation="3.2" flood-color="{c1}" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+
+  <rect width="800" height="200" fill="{CANVAS_BG}"/>
+
+  <g clip-path="url(#ibOuterClip)">
+    <image href="data:image/jpeg;base64,{base_b64}" x="0" y="0" width="800" height="200" preserveAspectRatio="none"/>{glow_layer}
+
+    <!-- Subtle sweeping scanner beam inside recessed OLED bay -->
+    <g clip-path="url(#ibScreenClip)">
+      <rect x="-180" y="34" width="180" height="132" fill="url(#ibScanGrad)">
+        <animate attributeName="x" values="-180;820" dur="6.4s" repeatCount="indefinite"/>
+      </rect>
+    </g>
+
+    <!-- Active-theme high-voltage perimeter trace -->
+    <rect x="3" y="3" width="794" height="194" rx="11" fill="none" stroke="url(#ibTraceGrad)" stroke-width="1.6" stroke-dasharray="95 1885" stroke-linecap="round" opacity="0.88" filter="url(#ibGlow)">
+      <animate attributeName="stroke-dashoffset" from="0" to="-1980" dur="5.8s" repeatCount="indefinite"/>
+    </rect>
+
+    <!-- Header telemetry row -->
+    <circle cx="58" cy="52" r="3.6" fill="{c1}" filter="url(#ibGlow)">
+      <animate attributeName="opacity" values="0.4;1;0.4" dur="1.8s" repeatCount="indefinite"/>
+    </circle>
+    <text x="69" y="56" font-family="'Consolas', 'Courier New', monospace" font-size="11" font-weight="bold" letter-spacing="1.2" fill="{c2}">RABBiT PRODUCTIONS // SOLO DEVELOPER MANIFESTO</text>
+    <text x="744" y="56" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" font-weight="bold" letter-spacing="0.9" fill="{c3}">LOCAL-FIRST // ZERO SUBS // PRACTICAL OWNERSHIP</text>
+
+    <!-- Accent hairline -->
+    <rect x="54" y="64" width="690" height="1.4" rx="0.7" fill="url(#ibRuleGrad)"/>
+
+    <!-- Core Manifesto Hook -->
+    <text x="54" y="94" font-family="'Segoe UI', Arial Black, sans-serif" font-size="16.2" font-weight="900" letter-spacing="0.55" fill="#ffffff" filter="url(#ibTitleGlow)">YOU PAID FOR IT. IT SITS ON YOUR END. NOBODY GETS TO TURN IT OFF.</text>
+
+    <!-- Intro Summary -->
+    <text x="54" y="121" font-family="'Segoe UI', Arial, sans-serif" font-size="12.4" fill="#e2e8f0">I'm <tspan fill="#ffffff" font-weight="700">Rabbit</tspan> — the solo developer behind <tspan fill="{c1}" font-weight="700">Rabbit Productions</tspan>. No shareholders, no subscription traps, and no remote kill switches.</text>
+    <text x="54" y="143" font-family="'Segoe UI', Arial, sans-serif" font-size="12.4" fill="#cbd5e1">Built to return hardware, software, and data power back to the person holding the device.<tspan fill="{c2}" font-weight="700">  ▸ Full story &amp; rules below.</tspan></text>
+  </g>
+</svg>
+"""
+
+    # Clean vector fallback if IntroBioChassis.jpg has not been uploaded yet
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="800" height="170" viewBox="0 0 800 170">
+  <rect width="800" height="170" fill="{CANVAS_BG}"/>
+  <rect x="6" y="6" width="788" height="158" rx="14" fill="#0d0d17" stroke="{c1}" stroke-width="2"/>
+  <circle cx="28" cy="34" r="4" fill="{c1}"/>
+  <text x="40" y="38" font-family="'Consolas', monospace" font-size="12" font-weight="bold" letter-spacing="1.2" fill="{c2}">RABBiT PRODUCTIONS // SOLO DEVELOPER MANIFESTO</text>
+  <line x1="24" y1="50" x2="776" y2="50" stroke="#222238" stroke-width="1.5"/>
+  <text x="24" y="82" font-family="'Segoe UI', Arial Black, sans-serif" font-size="17" font-weight="900" fill="#ffffff">YOU PAID FOR IT. IT SITS ON YOUR END. NOBODY GETS TO TURN IT OFF.</text>
+  <text x="24" y="112" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" fill="#e2e8f0">I'm Rabbit — the solo developer behind Rabbit Productions. No shareholders, no subscription traps, and no remote kill switches.</text>
+  <text x="24" y="136" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" fill="{c3}">Built to return hardware, software, and data power back to the person holding the device.  ▸ Full story &amp; rules below.</text>
+</svg>
+"""
+
+
 def _build_stack_about_plates(pill_coords):
     """
-    Mounts up to 9 instances of StackPillPlate.png directly onto the 2x Retina (1600x720)
-    StackAboutChassis.jpg canvas and extracts pixel-level neon energy via NumPy so all
-    outer armor rails and pill bezels breathe organically. Cached across all 4 theme vaults.
+    Mounts up to 9 instances of StackPillPlate.png directly onto the 2x Retina (1600x1068)
+    3:2 dual-bay StackAboutChassis.jpg canvas and extracts pixel-level neon energy via NumPy
+    so all outer armor rails and pill bezels breathe organically. Cached across all 4 theme vaults.
     """
-    cache_key = tuple(pill_coords)
+    cache_key = ("v17_6_dual_bay", tuple(pill_coords))
     if cache_key in _STACK_ABOUT_CACHE:
         return _STACK_ABOUT_CACHE[cache_key]
 
@@ -2744,7 +2647,7 @@ def _build_stack_about_plates(pill_coords):
         np = None
 
     resample = getattr(getattr(Image, "Resampling", Image), "LANCZOS", Image.LANCZOS)
-    W2, H2 = 1600, 720  # 2x Retina for 800x360 viewBox
+    W2, H2 = 1600, 1068  # 2x Retina for 800x534 (3:2) dual-bay viewBox
 
     try:
         base_rgba = Image.open(chassis_path).convert("RGBA")
@@ -2794,7 +2697,7 @@ def _build_stack_about_plates(pill_coords):
             glow_rgba[:, :, 2] = np.clip(b * 1.18, 0, 255).astype(np.uint8)
             glow_rgba[:, :, 3] = np.clip(neon_mask * 235.0, 0, 255).astype(np.uint8)
             glow_img = Image.fromarray(glow_rgba, mode="RGBA").filter(ImageFilter.GaussianBlur(radius=3.2))
-            glow_img = glow_img.resize((800, 360), resample=resample)
+            glow_img = glow_img.resize((800, 534), resample=resample)
             buf_glow = io.BytesIO()
             glow_img.save(buf_glow, format="PNG", optimize=True)
             glow_b64 = base64.b64encode(buf_glow.getvalue()).decode("ascii")
@@ -2810,7 +2713,7 @@ def _build_stack_about_plates(pill_coords):
     }
     _STACK_ABOUT_CACHE[cache_key] = result
     print(
-        f"Live Stack & About HUD: wired 2K chassis -> {chassis_path}"
+        f"Live Stack & About HUD (3:2 Dual-Bay): wired 2K chassis -> {chassis_path}"
         + (f" + 9x {pill_path}" if has_pill_plate else "")
     )
     return result
@@ -2823,14 +2726,14 @@ def make_stack_about_svg(cfg, theme):
     c3 = theme["tertiary"]
     colors = [c1, c2, c3]
 
-    # Calibrated 3x3 pill grid inside StackAboutChassis.jpg upper tactical bay (x=46..754, y=38..210)
+    # Calibrated 3x3 pill grid inside 3:2 StackAboutChassis.jpg upper tactical bay (x=52..748, y=58..234)
     pill_coords = []
     for i in range(len(stack)):
         row = i // 3
         col = i % 3
-        px = 52 + col * 236
-        py = 68 + row * 49
-        pill_coords.append((px, py, 224, 41))
+        px = 60 + col * 230
+        py = 88 + row * 48
+        pill_coords.append((px, py, 220, 40))
 
     plates = _build_stack_about_plates(pill_coords)
     if plates is not None:
@@ -2841,7 +2744,7 @@ def make_stack_about_svg(cfg, theme):
         glow_layer = ""
         if glow_b64:
             glow_layer = f"""
-  <image href="data:image/png;base64,{glow_b64}" x="0" y="0" width="800" height="360" opacity="0.55">
+  <image href="data:image/png;base64,{glow_b64}" x="0" y="0" width="800" height="534" opacity="0.55">
     <animate attributeName="opacity" values="0.32;0.88;0.40;0.78;0.32" dur="4.2s" repeatCount="indefinite"/>
   </image>"""
 
@@ -2852,44 +2755,52 @@ def make_stack_about_svg(cfg, theme):
             delay = f"{i * 0.28:.2f}s"
             label = esc(clip(item, 17))
             if has_pill_plate:
-                # LED socket dead-center at x = 12.2% of tight StackPillPlate.png (px + 27.3), y = 50% (py + 20.5)
-                cx = px + 27.3
-                cy = py + 20.5
+                # LED socket dead-center at x = 12.2% of tight StackPillPlate.png (px + 26.8), y = 50% (py + 20.0)
+                cx = px + 26.8
+                cy = py + 20.0
                 pill_overlays.append(
-                    f'    <circle cx="{cx:.1f}" cy="{cy:.1f}" r="7.8" fill="{col_c}" opacity="0.26">'
+                    f'    <circle cx="{cx:.1f}" cy="{cy:.1f}" r="7.6" fill="{col_c}" opacity="0.26">'
                     f'<animate attributeName="opacity" values="0.14;0.48;0.14" dur="2.6s" begin="{delay}" repeatCount="indefinite"/></circle>\n'
-                    f'    <circle cx="{cx:.1f}" cy="{cy:.1f}" r="4.3" fill="{col_c}" filter="url(#saGlow)">'
+                    f'    <circle cx="{cx:.1f}" cy="{cy:.1f}" r="4.2" fill="{col_c}" filter="url(#saGlow)">'
                     f'<animate attributeName="opacity" values="0.65;1;0.65" dur="2.6s" begin="{delay}" repeatCount="indefinite"/></circle>\n'
-                    f'    <circle cx="{cx - 1.2:.1f}" cy="{cy - 1.2:.1f}" r="1.4" fill="#ffffff" opacity="0.85"/>\n'
-                    f'    <text x="{px + 46}" y="{py + 25.0:.1f}" font-family="\'Consolas\', \'Courier New\', monospace" font-size="13.5" font-weight="bold" fill="#f8fafc">{label}</text>'
+                    f'    <circle cx="{cx - 1.2:.1f}" cy="{cy - 1.2:.1f}" r="1.3" fill="#ffffff" opacity="0.85"/>\n'
+                    f'    <text x="{px + 45}" y="{py + 24.5:.1f}" font-family="\'Consolas\', \'Courier New\', monospace" font-size="13.2" font-weight="bold" fill="#f8fafc">{label}</text>'
                 )
             else:
                 pill_overlays.append(
                     f'    <rect x="{px}" y="{py}" width="{pw}" height="{ph}" rx="7" fill="#070810" fill-opacity="0.92" stroke="{col_c}" stroke-width="1.4"/>\n'
                     f'    <circle cx="{px + 18}" cy="{py + ph / 2:.1f}" r="4.2" fill="{col_c}" filter="url(#saGlow)">'
                     f'<animate attributeName="opacity" values="0.6;1;0.6" dur="2.6s" begin="{delay}" repeatCount="indefinite"/></circle>\n'
-                    f'    <text x="{px + 33}" y="{py + 25.0:.1f}" font-family="\'Consolas\', \'Courier New\', monospace" font-size="13.5" font-weight="bold" fill="#f8fafc">{label}</text>'
+                    f'    <text x="{px + 33}" y="{py + 24.5:.1f}" font-family="\'Consolas\', \'Courier New\', monospace" font-size="13.2" font-weight="bold" fill="#f8fafc">{label}</text>'
                 )
 
         mod_count = len(stack)
         pills_joined = "\n".join(pill_overlays)
-        return f"""<svg xmlns="http://www.w3.org/2000/svg" width="800" height="360" viewBox="0 0 800 360">
+        return f"""<svg xmlns="http://www.w3.org/2000/svg" width="800" height="534" viewBox="0 0 800 534">
   <defs>
     <clipPath id="saOuterClip">
-      <rect x="0" y="0" width="800" height="360" rx="12"/>
+      <rect x="0" y="0" width="800" height="534" rx="12"/>
     </clipPath>
     <clipPath id="saUpperClip">
-      <rect x="44" y="36" width="712" height="174" rx="6"/>
+      <rect x="50" y="56" width="700" height="178" rx="6"/>
+    </clipPath>
+    <clipPath id="saLowerClip">
+      <rect x="50" y="298" width="700" height="178" rx="6"/>
     </clipPath>
     <linearGradient id="saScanGrad" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="{c2}" stop-opacity="0"/>
-      <stop offset="50%" stop-color="{c2}" stop-opacity="0.16"/>
+      <stop offset="50%" stop-color="{c2}" stop-opacity="0.15"/>
       <stop offset="100%" stop-color="{c1}" stop-opacity="0"/>
     </linearGradient>
     <linearGradient id="saTraceGrad" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="{c1}"/>
       <stop offset="50%" stop-color="{c2}"/>
       <stop offset="100%" stop-color="{c3}"/>
+    </linearGradient>
+    <linearGradient id="saRuleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="{c1}" stop-opacity="0.85"/>
+      <stop offset="60%" stop-color="{c2}" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="{c3}" stop-opacity="0.08"/>
     </linearGradient>
     <filter id="saGlow" x="-40%" y="-40%" width="180%" height="180%">
       <feGaussianBlur stdDeviation="2.2" result="blur"/>
@@ -2900,42 +2811,59 @@ def make_stack_about_svg(cfg, theme):
     </filter>
   </defs>
 
-  <rect width="800" height="360" fill="{CANVAS_BG}"/>
+  <rect width="800" height="534" fill="{CANVAS_BG}"/>
 
   <g clip-path="url(#saOuterClip)">
-    <image href="data:image/jpeg;base64,{base_b64}" x="0" y="0" width="800" height="360" preserveAspectRatio="none"/>{glow_layer}
+    <image href="data:image/jpeg;base64,{base_b64}" x="0" y="0" width="800" height="534" preserveAspectRatio="none"/>{glow_layer}
 
     <!-- Sweeping tactical scanner beam inside upper bay -->
     <g clip-path="url(#saUpperClip)">
-      <rect x="-180" y="36" width="180" height="174" fill="url(#saScanGrad)">
+      <rect x="-180" y="56" width="180" height="178" fill="url(#saScanGrad)">
         <animate attributeName="x" values="-180;820" dur="5.8s" repeatCount="indefinite"/>
       </rect>
     </g>
 
     <!-- Active-theme high-voltage perimeter trace -->
-    <rect x="3" y="3" width="794" height="354" rx="11" fill="none" stroke="url(#saTraceGrad)" stroke-width="1.6" stroke-dasharray="110 2190" stroke-linecap="round" opacity="0.88" filter="url(#saGlow)">
-      <animate attributeName="stroke-dashoffset" from="0" to="-2300" dur="6.4s" repeatCount="indefinite"/>
+    <rect x="3" y="3" width="794" height="528" rx="11" fill="none" stroke="url(#saTraceGrad)" stroke-width="1.6" stroke-dasharray="120 2530" stroke-linecap="round" opacity="0.88" filter="url(#saGlow)">
+      <animate attributeName="stroke-dashoffset" from="0" to="-2650" dur="6.8s" repeatCount="indefinite"/>
     </rect>
 
     <!-- Upper Bay Header -->
-    <text x="54" y="57" font-family="'Segoe UI', Arial Black, sans-serif" font-size="14.5" font-weight="900" letter-spacing="1.6" fill="{c2}" filter="url(#saGlow)">⚡ CORE TECH STACK &amp; ARSENAL</text>
-    <circle cx="628" cy="52" r="3.4" fill="{c1}">
+    <text x="60" y="77" font-family="'Segoe UI', Arial Black, sans-serif" font-size="14" font-weight="900" letter-spacing="1.5" fill="{c2}" filter="url(#saGlow)">⚡ CORE TECH STACK &amp; ARSENAL</text>
+    <circle cx="622" cy="72" r="3.4" fill="{c1}">
       <animate attributeName="opacity" values="0.35;1;0.35" dur="1.8s" repeatCount="indefinite"/>
     </circle>
-    <text x="638" y="56" font-family="'Consolas', monospace" font-size="10.5" font-weight="bold" letter-spacing="1" fill="{c3}">{mod_count} MODULES // ARMED</text>
+    <text x="632" y="76" font-family="'Consolas', monospace" font-size="10.5" font-weight="bold" letter-spacing="1" fill="{c3}">{mod_count} MODULES // ARMED</text>
 
     <!-- 3x3 Live Tech Stack Modules -->
 {pills_joined}
 
-    <!-- Center divider laser pulse -->
-    <rect x="86" y="222" width="140" height="2" rx="1" fill="{c1}" opacity="0.85" filter="url(#saGlow)">
+    <!-- Center divider laser pulse riding the glowing horizontal rail -->
+    <rect x="86" y="265" width="140" height="2.4" rx="1.2" fill="{c1}" opacity="0.9" filter="url(#saGlow)">
       <animate attributeName="x" values="86;574;86" dur="4.8s" repeatCount="indefinite"/>
     </rect>
 
-    <!-- Lower Recessed Studio Bio Bay -->
-    <text x="56" y="261" font-family="'Segoe UI', Arial Black, sans-serif" font-size="14.5" font-weight="900" letter-spacing="1.4" fill="{c1}" filter="url(#saGlow)">🐇 ABOUT RABBiT PRODUCTIONS — ONE-MAN STUDIO</text>
-    <text x="56" y="285" font-family="'Segoe UI', Arial, sans-serif" font-size="13" fill="#e2e8f0">Born from frustration with cloud leashes, subscription traps &amp; working gear turned to e-waste.</text>
-    <text x="56" y="306" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="600" fill="{c3}">Local-first tools, zero ads, zero telemetry — return power to the person holding the device.</text>
+    <!-- Lower Recessed Manifesto & Studio Breakdown Bay -->
+    <g clip-path="url(#saLowerClip)">
+      <text x="58" y="321" font-family="'Segoe UI', Arial Black, sans-serif" font-size="13.8" font-weight="900" letter-spacing="1.2" fill="{c1}" filter="url(#saGlow)">🐇 ABOUT RABBiT PRODUCTIONS — ORIGIN, RULES &amp; MISSION</text>
+      <text x="742" y="320" text-anchor="end" font-family="'Consolas', monospace" font-size="9.5" font-weight="bold" letter-spacing="0.9" fill="{c3}">ONE-MAN STUDIO</text>
+      <rect x="58" y="329" width="684" height="1.2" rx="0.6" fill="url(#saRuleGrad)"/>
+
+      <!-- How It Started -->
+      <text x="58" y="348" font-family="'Segoe UI', Arial, sans-serif" font-size="11.3" fill="#e2e8f0"><tspan fill="{c2}" font-weight="800">HOW IT STARTED // </tspan>Began making cheap gaming graphics, then built a 10TB local "carbon-based" archive</text>
+      <text x="58" y="363" font-family="'Segoe UI', Arial, sans-serif" font-size="11.3" fill="#cbd5e1">after losing paid media to outages &amp; cloud lock-ins. Tech stopped being a tool and started acting like a trap.</text>
+
+      <!-- The Rules (2x2 clean grid) -->
+      <text x="58" y="384" font-family="'Consolas', monospace" font-size="10.5" font-weight="bold" letter-spacing="1.1" fill="{c1}">THE RULES // ZERO CORPORATE LEASHES</text>
+      <text x="58" y="400" font-family="'Segoe UI', Arial, sans-serif" font-size="11" fill="#cbd5e1"><tspan fill="{c1}" font-weight="800">▸ </tspan><tspan fill="#ffffff" font-weight="700">LOCAL-FIRST:</tspan> Core features &amp; data stay on your machine.</text>
+      <text x="408" y="400" font-family="'Segoe UI', Arial, sans-serif" font-size="11" fill="#cbd5e1"><tspan fill="{c1}" font-weight="800">▸ </tspan><tspan fill="#ffffff" font-weight="700">NO SUB TRAPS:</tspan> Zero ads, bloat, or telemetry spying.</text>
+      <text x="58" y="416" font-family="'Segoe UI', Arial, sans-serif" font-size="11" fill="#cbd5e1"><tspan fill="{c2}" font-weight="800">▸ </tspan><tspan fill="#ffffff" font-weight="700">KEEP GEAR ALIVE:</tspan> Extend hardware life — fight e-waste.</text>
+      <text x="408" y="416" font-family="'Segoe UI', Arial, sans-serif" font-size="11" fill="#cbd5e1"><tspan fill="{c2}" font-weight="800">▸ </tspan><tspan fill="#ffffff" font-weight="700">FOR REAL PEOPLE:</tspan> Useful tools, never wallet-drain mazes.</text>
+
+      <!-- The Goal -->
+      <text x="58" y="438" font-family="'Segoe UI', Arial, sans-serif" font-size="11.3" fill="#e2e8f0"><tspan fill="{c3}" font-weight="800">THE GOAL // </tspan>Grow a software house big enough to buy out anti-user tech, strip the corporate nonsense,</text>
+      <text x="58" y="454" font-family="'Segoe UI', Arial, sans-serif" font-size="11.3" fill="#cbd5e1">and hand it straight back to the people for free.<tspan fill="{c1}" font-weight="700">  //  One developer. Zero corporate BS. Practical ownership.</tspan></text>
+    </g>
   </g>
 </svg>
 """
@@ -2954,21 +2882,23 @@ def make_stack_about_svg(cfg, theme):
             f'<text x="{px + 34}" y="{py + 23}" font-family="\'Consolas\', monospace" font-size="15.5" font-weight="bold" fill="#ffffff">{esc(clip(item, 18))}</text>'
         )
 
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="800" height="325" viewBox="0 0 800 325">
-  <rect width="800" height="325" fill="{CANVAS_BG}"/>
-  <rect x="6" y="6" width="788" height="313" rx="14" fill="#0d0d17" stroke="{c2}" stroke-width="2"/>
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450">
+  <rect width="800" height="450" fill="{CANVAS_BG}"/>
+  <rect x="6" y="6" width="788" height="438" rx="14" fill="#0d0d17" stroke="{c2}" stroke-width="2"/>
 
   <text x="28" y="44" font-family="'Segoe UI', Arial Black, sans-serif" font-size="21" font-weight="900" letter-spacing="1" fill="{c2}">⚡ CORE TECH STACK &amp; ARSENAL</text>
   {''.join(pills)}
 
   <line x1="28" y1="220" x2="772" y2="220" stroke="#222238" stroke-width="1.5"/>
 
-  <text x="28" y="252" font-family="'Segoe UI', Arial Black, sans-serif" font-size="20" font-weight="900" letter-spacing="1" fill="{c1}">🐇 ABOUT RABBiT PRODUCTIONS — ONE-MAN STUDIO</text>
-  <text x="28" y="280" font-family="'Segoe UI', Arial, sans-serif" font-size="15.5" fill="#d8d8f0">Born from frustration with cloud leashes, subscription traps &amp; working gear turned to e-waste.</text>
-  <text x="28" y="302" font-family="'Segoe UI', Arial, sans-serif" font-size="15.5" fill="{c3}">Local-first tools, zero ads, zero telemetry — return power to the person holding the device.</text>
+  <text x="28" y="252" font-family="'Segoe UI', Arial Black, sans-serif" font-size="17" font-weight="900" letter-spacing="1" fill="{c1}">🐇 ABOUT RABBiT PRODUCTIONS — ORIGIN, RULES &amp; MISSION</text>
+  <text x="28" y="280" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" fill="#e2e8f0"><tspan fill="{c2}" font-weight="700">HOW IT STARTED // </tspan>Began making cheap gaming graphics, then built a 10TB local archive after losing paid media to outages &amp; lock-ins.</text>
+  <text x="28" y="308" font-family="'Segoe UI', Arial, sans-serif" font-size="12" fill="#cbd5e1"><tspan fill="{c1}" font-weight="700">▸ LOCAL-FIRST:</tspan> Core features stay on your machine.   <tspan fill="{c1}" font-weight="700">▸ NO SUB TRAPS:</tspan> Zero ads, bloat, or telemetry spying.</text>
+  <text x="28" y="330" font-family="'Segoe UI', Arial, sans-serif" font-size="12" fill="#cbd5e1"><tspan fill="{c2}" font-weight="700">▸ KEEP GEAR ALIVE:</tspan> Extend hardware life — fight e-waste.   <tspan fill="{c2}" font-weight="700">▸ FOR REAL PEOPLE:</tspan> Useful tools, never wallet-drain mazes.</text>
+  <text x="28" y="362" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" fill="#e2e8f0"><tspan fill="{c3}" font-weight="700">THE GOAL // </tspan>Grow a software house big enough to buy out anti-user tech, strip the corporate nonsense, and hand it back free.</text>
+  <text x="28" y="394" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="700" fill="{c1}">One developer. Zero corporate BS. Practical ownership.</text>
 </svg>
 """
-
 def make_footer_svg(cfg, theme):
     v_main = theme["video_main"]
     v_sec = theme["secondary"]
@@ -4063,28 +3993,16 @@ def build_readme(
         else ""
     )
 
-    manifesto_url = f"{repo_url}/blob/main/MANIFESTO.md"
-    dossier_body = load_manifesto_drawer_body()
-    dossier_svg = f"{tdir}/dossier_bar.svg"
+    bio_url = f"{repo_url}/blob/main/MANIFESTO.md" if os.path.isfile("MANIFESTO.md") else profile_url
 
     return f"""<div align="center">
 <a href="{profile_url}"><img src="{tdir}/banner.svg" width="100%" alt="RABBiT PRODUCTIONS" /></a>
-<a href="{manifesto_url}"><img src="{tdir}/intro_banner.svg" width="100%" alt="About Rabbit Productions — Intro" /></a>
+<a href="{bio_url}"><img src="{tdir}/intro_bio.svg" width="100%" alt="Rabbit Productions — Solo Developer Manifesto" /></a>
 {hud_block}
 <a href="{btn_links['grunge-pink']}"><img src="{tdir}/btn_grunge-pink.svg" width="50%" alt="Grunge Pink" /></a><a href="{btn_links['cyber-cyan']}"><img src="{tdir}/btn_cyber-cyan.svg" width="50%" alt="Cyber Cyan" /></a>
 <a href="{btn_links['toxic-green']}"><img src="{tdir}/btn_toxic-green.svg" width="50%" alt="Toxic Green" /></a><a href="{btn_links['overdrive-red']}"><img src="{tdir}/btn_overdrive-red.svg" width="50%" alt="Overdrive Red" /></a>
 {sound_section}<a href="{repos_url}"><img src="{tdir}/projects_header.svg" width="100%" alt="Flagship Builds" /></a>
-{cards_block}{showcase_line}<a href="{manifesto_url}"><img src="{tdir}/stack_about.svg" width="100%" alt="Core Tech Stack & Studio Bio" /></a>
-</div>
-
-<details>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset="{dossier_svg}" /><source media="(prefers-color-scheme: light)" srcset="{dossier_svg}" /><img src="{dossier_svg}" width="93%" align="middle" alt="Rabbit Productions — Full Story, Rules & Mission" /></picture></summary>
-
-{dossier_body}
-
-</details>
-
-<div align="center">
+{cards_block}{showcase_line}<a href="{bio_url}"><img src="{tdir}/stack_about.svg" width="100%" alt="Core Tech Stack & About Rabbit Productions" /></a>
 <a href="{repo_url}/issues/new?title=%5BHELLO%5D+Project+Inquiry&body=Tell+me+what+you+want+to+build!"><img src="{tdir}/footer.svg" width="100%" alt="Send Rabbit a Message" /></a>
 </div>
 """
@@ -4117,9 +4035,9 @@ HUD_ASSET_KEYS = {
     "commandhudterminal",
     "commandhudrepos",
     "commandhudstars",
+    "introbiochassis",
     "stackaboutchassis",
     "stackpillplate",
-    "introchassis",
 }
 
 PLAYER_ASSET_KEYS = {
@@ -4318,7 +4236,7 @@ def vault_is_complete(theme_keys=None):
     keys = theme_keys or list(THEMES.keys())
     for k in keys:
         tdir = os.path.join("assets", "themes", k)
-        for req in ("banner.svg", "intro_banner.svg", "music_deck.svg", "projects_header.svg", "footer.svg", "stack_about.svg", "dossier_bar.svg"):
+        for req in ("banner.svg", "intro_bio.svg", "music_deck.svg", "projects_header.svg", "footer.svg", "stack_about.svg"):
             if not os.path.isfile(os.path.join(tdir, req)):
                 return False
     return True
@@ -4391,9 +4309,9 @@ def render_theme_vault_folder(theme_key, cfg, live, state, hosted_tracks, web_tr
     with open(os.path.join(tdir, "banner.svg"), "w", encoding="utf-8") as f:
         f.write(live_header_svg if live_header_svg is not None else make_banner_svg(cfg, theme))
 
-    # 1b. Top Intro Summary Banner
-    with open(os.path.join(tdir, "intro_banner.svg"), "w", encoding="utf-8") as f:
-        f.write(make_intro_banner_svg(cfg, theme))
+    # 1b. Top Manifesto Intro Banner
+    with open(os.path.join(tdir, "intro_bio.svg"), "w", encoding="utf-8") as f:
+        f.write(make_intro_bio_svg(cfg, theme))
 
     # 2. Live Neon Control Header
     live_neon_ctrl_svg = (
@@ -4500,9 +4418,6 @@ def render_theme_vault_folder(theme_key, cfg, live, state, hosted_tracks, web_tr
 
     with open(os.path.join(tdir, "stack_about.svg"), "w", encoding="utf-8") as f:
         f.write(make_stack_about_svg(cfg, theme))
-
-    with open(os.path.join(tdir, "dossier_bar.svg"), "w", encoding="utf-8") as f:
-        f.write(make_dossier_bar_svg(theme))
 
     with open(os.path.join(tdir, "footer.svg"), "w", encoding="utf-8") as f:
         f.write(make_footer_svg(cfg, theme))
@@ -4719,7 +4634,7 @@ def main():
         )
 
     print(
-        f"Rabbit Neon Engine v17.4.1 Full Vault Build complete! Active: {active_key} | "
+        f"Rabbit Neon Engine v17.6 Full Vault Build complete! Active: {active_key} | "
         f"Vaults: {len(THEMES)} | Cards: {len(card_urls)} | "
         f"Hosted Decks: {len(hosted_tracks)} | DJ Web Tracks: {web_track_count} | "
         f"Showcase: {has_showcase}"
