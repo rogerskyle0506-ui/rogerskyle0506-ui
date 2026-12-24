@@ -84,8 +84,16 @@ jobs:
           git add README.md state.json assets/live/
           if ! git diff --staged --quiet; then
             git commit -m "⚡ Instant theme switch (Express Vault)"
-            git pull --rebase origin main
-            git push
+            for attempt in 1 2 3; do
+              git fetch origin main
+              if git rebase -X theirs origin/main; then
+                break
+              fi
+              git checkout --theirs -- README.md state.json assets/live/ 2>/dev/null || true
+              git add README.md state.json assets/live/
+              git rebase --continue || { git rebase --abort; sleep 2; }
+            done
+            git push origin HEAD:main
           fi
 
   # ===========================================================================
@@ -254,10 +262,23 @@ jobs:
         run: |
           git config user.name "Rabbit Neon Bot"
           git config user.email "actions@github.com"
-          git add -A assets/ engines/ docs/ README.md state.json profile_config.json
+          find engines assets -name "__pycache__" -prune -exec rm -rf {} + 2>/dev/null || true
+          git rm -r --cached --ignore-unmatch engines/__pycache__ assets/**/__pycache__ 2>/dev/null || true
           git rm --ignore-unmatch hud_fx_engine.py header_banner_engine.py music_engine.py 2>/dev/null || true
+          git add -A assets/ engines/ docs/ README.md state.json profile_config.json
+          git reset -q HEAD -- "**/__pycache__/*" "**/__pycache__" 2>/dev/null || true
           if ! git diff --staged --quiet; then
-            git commit -m "⚡ Live update: Auto-Discover New Repos + 4-Theme Express Vault v17.2"
-            git pull --rebase origin main
-            git push
+            git commit -m "⚡ Live update: Auto-Discover New Repos + 4-Theme Express Vault v17.3"
+            for attempt in 1 2 3; do
+              git fetch origin main
+              if git rebase -X theirs origin/main; then
+                break
+              fi
+              echo "Rebase conflict on attempt $attempt — resolving generated outputs with --theirs..."
+              git checkout --theirs -- assets/live/hud_terminal.svg assets/live/hud_repos.svg assets/live/hud_stars.svg README.md state.json 2>/dev/null || true
+              git rm -rf --ignore-unmatch engines/__pycache__ assets/**/__pycache__ 2>/dev/null || true
+              git add -A assets/ engines/ docs/ README.md state.json profile_config.json
+              git rebase --continue || { git rebase --abort; sleep 2; }
+            done
+            git push origin HEAD:main
           fi
