@@ -96,7 +96,7 @@
   <circle cx="251" cy="31" r="3.8" fill="#39ff14">
     <animate attributeName="opacity" values="1;0.2;1" dur="1.35s" repeatCount="indefinite"/>
   </circle>
-  <text x="313" y="35" text-anchor="middle" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="#39ff14">ACTIVE BUILD</text>
+  <text x="313" y="35" text-anchor="middle" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="#39ff14">2026-12-20</text>
 
   <g filter="url(#txtShadow1)">
     <text x="24" y="78" font-family="'Segoe UI', Impact, Arial Black, sans-serif" font-size="22" font-weight="900" letter-spacing="0.4" fill="#ffffff">Win7 Universal Revival</text>
@@ -107,7 +107,7 @@
   </g>
 
   <text x="24" y="205" font-family="'Consolas', monospace" font-size="13.5" font-weight="bold" fill="#00f0ff">LAUNCH REPO</text>
-  <text x="128" y="205" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="#9ca4c2">// ONLINE</text>
+  <text x="128" y="205" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="#9ca4c2">// PYTHON // ★ 1</text>
   <text x="348" y="206" font-family="'Consolas', monospace" font-size="17" font-weight="bold" fill="#00f0ff" filter="url(#cardGlow1)">&gt;&gt;
     <animate attributeName="x" values="344;358;344" dur="1.15s" repeatCount="indefinite"/>
   </text>
