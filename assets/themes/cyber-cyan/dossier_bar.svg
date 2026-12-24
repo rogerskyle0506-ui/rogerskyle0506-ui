@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="58" viewBox="0 0 800 58">
+  <defs>
+    <linearGradient id="dossierScan" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#00e5ff" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#ff006e" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#00e5ff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="58" fill="#09090f"/>
+  <!-- Recessed Left Docking Socket Aligned With GitHub's Inline Toggle Arrow (y=29) -->
+  <polygon points="16,4 786,4 794,12 794,46 786,54 16,54 8,46 8,39 14,35 14,23 8,19 8,12" fill="#0b0c14" stroke="#00e5ff" stroke-opacity="0.85" stroke-width="1.6"/>
+  <!-- Upper & Lower Left Clamp Rails Framing The Docked Arrow -->
+  <polygon points="8,12 14,6 14,19 8,19" fill="#00e5ff"/>
+  <polygon points="8,39 14,39 14,52 8,46" fill="#00e5ff"/>
+  <!-- Pulsing Dock Port Contact Bar Facing The Arrow -->
+  <rect x="14" y="23" width="3.5" height="12" rx="1" fill="#b366ff">
+    <animate attributeName="opacity" values="1;0.3;1" dur="1.4s" repeatCount="indefinite"/>
+  </rect>
+  <line x1="2" y1="29" x2="13" y2="29" stroke="#00e5ff" stroke-width="1.5" stroke-dasharray="3 2" opacity="0.75"/>
+
+  <rect x="-120" y="5" width="120" height="48" fill="url(#dossierScan)">
+    <animate attributeName="x" values="-120;820" dur="4.2s" repeatCount="indefinite"/>
+  </rect>
+
+  <!-- BIO Index Badge -->
+  <polygon points="26,13 84,13 90,19 90,45 26,45" fill="#05060b" stroke="#ff006e" stroke-width="1.3"/>
+  <text x="57" y="34" text-anchor="middle" font-family="'Consolas', monospace" font-size="14.5" font-weight="bold" fill="#ff006e">BIO</text>
+
+  <!-- Dossier Title + Subtitle -->
+  <text x="104" y="28" font-family="'Segoe UI', Arial Black, sans-serif" font-size="15.5" font-weight="900" letter-spacing="0.5" fill="#ffffff">RABBiT PRODUCTIONS — FULL STORY, RULES &amp; MISSION</text>
+  <text x="104" y="46" font-family="'Consolas', monospace" font-size="10.8" font-weight="bold" fill="#8b94b4">DOSSIER // <tspan fill="#ff006e">HOW IT STARTED</tspan> // <tspan fill="#b366ff">PRACTICAL OWNERSHIP</tspan></text>
+
+  <!-- Right Toggle CTA -->
+  <polygon points="650,14 776,14 782,20 782,44 644,44 644,20" fill="#06070d" stroke="#00586b" stroke-width="1.2"/>
+  <text x="713" y="34" text-anchor="middle" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="#b366ff">▼ READ STORY</text>
+</svg>

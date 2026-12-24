@@ -97,7 +97,7 @@
 
     <!-- Lower Recessed Studio Bio Bay -->
     <text x="56" y="261" font-family="'Segoe UI', Arial Black, sans-serif" font-size="14.5" font-weight="900" letter-spacing="1.4" fill="#ff006e" filter="url(#saGlow)">🐇 ABOUT RABBiT PRODUCTIONS — ONE-MAN STUDIO</text>
-    <text x="56" y="285" font-family="'Segoe UI', Arial, sans-serif" font-size="13" fill="#e2e8f0">Building fast, ad-free, debloated Android TV apps, Windows 7 revival patchers &amp; custom tools.</text>
-    <text x="56" y="306" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="600" fill="#39ff14">100% custom Python + GitHub Actions live UI engine — zero third-party profile templates.</text>
+    <text x="56" y="285" font-family="'Segoe UI', Arial, sans-serif" font-size="13" fill="#e2e8f0">Born from frustration with cloud leashes, subscription traps &amp; working gear turned to e-waste.</text>
+    <text x="56" y="306" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="600" fill="#39ff14">Local-first tools, zero ads, zero telemetry — return power to the person holding the device.</text>
   </g>
 </svg>
