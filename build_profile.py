@@ -128,7 +128,7 @@ def wrap_lines(text, width, max_lines=3):
 
 def github_request(url, method="GET", payload=None):
     headers = {
-        "User-Agent": "Rabbit-Neon-Engine-V17.2",
+        "User-Agent": "Rabbit-Neon-Engine-V17.3.1",
         "Accept": "application/vnd.github+json",
     }
     token = os.environ.get("GITHUB_TOKEN")
@@ -774,8 +774,15 @@ def prepare_command_hud_plates():
     This allows Express Switch Lane (--fast-switch, ZERO Pillow/NumPy) to embed the full
     2K cyber-industrial Command HUD plates in < 5 milliseconds using pure Python stdlib!
     """
-    if Image is None or ImageOps is None:
+    try:
+        from PIL import Image, ImageOps, ImageEnhance, ImageFilter
+    except ImportError:
         return False
+
+    try:
+        import numpy as np
+    except ImportError:
+        np = None
 
     specs = (
         ("terminal", "CommandHudTerminal.jpg", 1022, 520, 511, 260),
@@ -792,7 +799,8 @@ def prepare_command_hud_plates():
             continue
         try:
             src = Image.open(src_path).convert("RGB")
-            plate = ImageOps.fit(src, (bw, bh), method=Image.Resampling.LANCZOS)
+            resample = getattr(Image, 'Resampling', Image).LANCZOS
+            plate = ImageOps.fit(src, (bw, bh), method=resample)
             if ImageEnhance is not None:
                 plate = ImageEnhance.Contrast(plate).enhance(1.06)
                 plate = ImageEnhance.Sharpness(plate).enhance(1.12)
@@ -803,7 +811,7 @@ def prepare_command_hud_plates():
 
             # Pixel-level neon rail extraction for breathing glow overlay (matching HeaderChassis.jpg)
             if np is not None and ImageFilter is not None:
-                small = plate.resize((gw, gh), Image.Resampling.LANCZOS)
+                small = plate.resize((gw, gh), resample)
                 arr = np.asarray(small, dtype=np.float32)
                 cmax = arr.max(axis=2)
                 cmin = arr.min(axis=2)
@@ -4164,7 +4172,7 @@ def main():
         )
 
     print(
-        f"Rabbit Neon Engine v17.3 Full Vault Build complete! Active: {active_key} | "
+        f"Rabbit Neon Engine v17.3.1 Full Vault Build complete! Active: {active_key} | "
         f"Vaults: {len(THEMES)} | Cards: {len(card_urls)} | "
         f"Hosted Decks: {len(hosted_tracks)} | DJ Web Tracks: {web_track_count} | "
         f"Showcase: {has_showcase}"
