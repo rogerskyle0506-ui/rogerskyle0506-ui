@@ -548,6 +548,10 @@ BRANDING_ASSET_KEYS = {
     "rabbit",
     "rabbitmessage",
     "rabbitbordermaskoverlay",
+    "rabbitmascot",
+    "cyberrabbitmascot",
+    "nightlymascot",
+    "mascot",
     "7685",
 }
 
