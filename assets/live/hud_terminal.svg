@@ -13,16 +13,16 @@
   <circle cx="28" cy="25" r="6" fill="#39ff14"/>
   <circle cx="48" cy="25" r="6" fill="#00e5ff"/>
   <circle cx="68" cy="25" r="6" fill="#ff006e"/>
-  <text x="92" y="30" font-family="'Consolas', monospace" font-size="13.5" font-weight="bold" fill="#c0c0dc">RABBiT COMMAND HUD — SYNCED 2026-12-23 22:47 UTC</text>
+  <text x="92" y="30" font-family="'Consolas', monospace" font-size="13.5" font-weight="bold" fill="#c0c0dc">RABBiT COMMAND HUD — SYNCED 2026-12-24 05:49 UTC</text>
 
   <text x="26" y="80" font-family="'Consolas', monospace" font-size="16" fill="#39ff14" font-weight="bold">&gt; OPERATOR:</text>
   <text x="158" y="80" font-family="'Consolas', monospace" font-size="16" fill="#ffffff" font-weight="bold">@rogerskyle0506-ui</text>
 
   <text x="26" y="114" font-family="'Consolas', monospace" font-size="16" fill="#00e5ff" font-weight="bold">&gt; LAST PUSH:</text>
-  <text x="158" y="114" font-family="'Consolas', monospace" font-size="16" fill="#ff006e" font-weight="bold">f-TAP</text>
+  <text x="158" y="114" font-family="'Consolas', monospace" font-size="16" fill="#ff006e" font-weight="bold">RABBiT-TV-2.0</text>
 
   <text x="26" y="148" font-family="'Consolas', monospace" font-size="16" fill="#39ff14" font-weight="bold">&gt; PUSH DATE:</text>
-  <text x="158" y="148" font-family="'Consolas', monospace" font-size="13.5" fill="#d4d4ee" font-weight="bold">2026-12-23 // Python / Kotlin / T...</text>
+  <text x="158" y="148" font-family="'Consolas', monospace" font-size="13.5" fill="#d4d4ee" font-weight="bold">2026-12-24 // Python / TypeScript...</text>
 
   <text x="26" y="182" font-family="'Consolas', monospace" font-size="16" fill="#00e5ff" font-weight="bold">&gt; OVERRIDE:</text>
   <text x="158" y="182" font-family="'Consolas', monospace" font-size="15.5" fill="#39ff14" font-weight="bold">@rogerskyle0506-ui (4 clicks)</text>
