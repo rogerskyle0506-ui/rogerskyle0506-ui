@@ -1,4 +1,4 @@
-"""RABBiT PRODUCTIONS — Top Manifesto Intro & 1:1 Dual-Bay Tech Stack / About Engine (v18.1)."""
+"""RABBiT PRODUCTIONS — Top Manifesto Intro & 1:1 Dual-Bay Tech Stack / About Engine (v18.2)."""
 
 import base64
 import io
@@ -449,7 +449,7 @@ def _build_stack_about_plates(pill_coords):
     (RabbitMascot.png), and extracts pixel-level neon energy via NumPy.
     Cached across all 4 theme vaults.
     """
-    cache_key = ("v18_1_mascot_9slice", tuple(pill_coords))
+    cache_key = ("v18_2_mascot_bot_right", tuple(pill_coords))
     if cache_key in _STACK_ABOUT_CACHE:
         return _STACK_ABOUT_CACHE[cache_key]
 
@@ -510,9 +510,9 @@ def _build_stack_about_plates(pill_coords):
     mascot_asset = _load_brand_asset_b64(
         "rabbit_mascot_cutout",
         ("rabbitmascot", "cyberrabbitmascot", "nightlymascot", "punkrabbitmascot", "mascot"),
-        target_h=380,
+        target_h=460,
         mode="white_to_alpha",
-        feather_bottom=0.20,
+        feather_bottom=0.18,
     )
     logo_fallback = (
         None
@@ -609,24 +609,24 @@ def make_stack_about_svg(cfg, theme):
                 f'      <text x="60" y="325.5" font-family="\'Segoe UI\', Arial Black, sans-serif" font-size="15" font-weight="900" letter-spacing="1.2" fill="{c1}" filter="url(#saGlow)">ABOUT RABBiT PRODUCTIONS — ORIGIN, RULES &amp; MISSION</text>'
             )
 
-        # Blended background-free Nightly Build Cyber-Rabbit Mascot inside lower bay right zone (x=526..738, y=346..524)
+        # Blended background-free Nightly Build Cyber-Rabbit Mascot in bottom-right corner (x=522..746, y=472..700)
         if mascot_asset:
-            mh = 178.0
-            mw = min(206.0, mh * mascot_asset["aspect"])
-            mx = 632.0 - mw / 2.0
-            my = 345.0
-            mascot_svg = f"""      <!-- Background-free blended Nightly Build Cyber-Rabbit Mascot -->
-      <ellipse cx="632" cy="436" rx="102" ry="88" fill="url(#saMascotAura)">
+            mh = 228.0
+            mw = min(224.0, mh * mascot_asset["aspect"])
+            mx = 634.0 - mw / 2.0
+            my = 472.0
+            mascot_svg = f"""      <!-- Background-free blended Nightly Build Cyber-Rabbit Mascot (Bottom-Right) -->
+      <ellipse cx="634" cy="586" rx="110" ry="102" fill="url(#saMascotAura)">
         <animate attributeName="opacity" values="0.55;0.95;0.55" dur="3.8s" repeatCount="indefinite"/>
       </ellipse>
       <image href="data:image/png;base64,{mascot_asset['b64']}" x="{mx:.1f}" y="{my:.1f}" width="{mw:.1f}" height="{mh:.1f}" preserveAspectRatio="xMidYMid meet" filter="url(#saMascotGlow)"/>"""
         elif logo_fallback:
-            lh = 148.0
-            lw = min(156.0, lh * logo_fallback["aspect"])
-            lx = 632.0 - lw / 2.0
-            ly = 360.0
+            lh = 186.0
+            lw = min(192.0, lh * logo_fallback["aspect"])
+            lx = 634.0 - lw / 2.0
+            ly = 492.0
             mascot_svg = f"""      <!-- Subtle Rabbit Skull brand emblem watermark (upload RabbitMascot.png to activate full mascot) -->
-      <ellipse cx="632" cy="434" rx="96" ry="82" fill="url(#saMascotAura)" opacity="0.6"/>
+      <ellipse cx="634" cy="586" rx="104" ry="96" fill="url(#saMascotAura)" opacity="0.6"/>
       <image href="data:image/png;base64,{logo_fallback['b64']}" x="{lx:.1f}" y="{ly:.1f}" width="{lw:.1f}" height="{lh:.1f}" opacity="0.88" filter="url(#saMascotGlow)"/>"""
         else:
             mascot_svg = ""
@@ -714,29 +714,31 @@ def make_stack_about_svg(cfg, theme):
       <text x="740" y="325" text-anchor="end" font-family="'Consolas', monospace" font-size="10.5" font-weight="bold" letter-spacing="1" fill="{c3}">ONE-MAN STUDIO</text>
       <rect x="60" y="337" width="680" height="1.5" rx="0.75" fill="url(#saRuleGrad)"/>
 
-      <!-- Section 1 (Left Column): How It Started -->
-      <text x="60" y="364" font-family="'Consolas', 'Courier New', monospace" font-size="11.5" font-weight="bold" letter-spacing="1.2" fill="{c2}">// HOW IT STARTED</text>
-      <text x="60" y="387" font-family="'Segoe UI', Arial, sans-serif" font-size="13" fill="#e2e8f0">Started making affordable gaming graphics because</text>
-      <text x="60" y="407" font-family="'Segoe UI', Arial, sans-serif" font-size="13" fill="#cbd5e1">everyone else was overcharging. When internet outages</text>
-      <text x="60" y="427" font-family="'Segoe UI', Arial, sans-serif" font-size="13" fill="#cbd5e1">hit, I realized I didn't truly own a single paid movie or</text>
-      <text x="60" y="447" font-family="'Segoe UI', Arial, sans-serif" font-size="13" fill="#cbd5e1">game — so I built a 10TB local "carbon-based" archive.</text>
-      <text x="60" y="467" font-family="'Segoe UI', Arial, sans-serif" font-size="13" fill="#cbd5e1">Modern tech had become a trap, and Rabbit Productions</text>
-      <text x="60" y="487" font-family="'Segoe UI', Arial, sans-serif" font-size="13" fill="#e2e8f0">became a mission to hand control back to the user.</text>
+      <!-- Section 1 (Full Width): How It Started -->
+      <text x="60" y="363" font-family="'Consolas', 'Courier New', monospace" font-size="11.5" font-weight="bold" letter-spacing="1.2" fill="{c2}">// HOW IT STARTED</text>
+      <text x="60" y="385" font-family="'Segoe UI', Arial, sans-serif" font-size="13" fill="#e2e8f0">Started making affordable gaming graphics because everyone else was overcharging. When internet</text>
+      <text x="60" y="405" font-family="'Segoe UI', Arial, sans-serif" font-size="13" fill="#cbd5e1">outages hit, I realized I didn't truly own a single paid movie or game — so I built a 10TB local</text>
+      <text x="60" y="425" font-family="'Segoe UI', Arial, sans-serif" font-size="13" fill="#cbd5e1">"carbon-based" archive. Modern tech had become a trap, and Rabbit Productions became a mission</text>
+      <text x="60" y="445" font-family="'Segoe UI', Arial, sans-serif" font-size="13" fill="#e2e8f0">to return hardware, software, and data power back to the person holding the device.</text>
 
-      <!-- Right Zone: Blended Background-Free Cyber-Rabbit Mascot -->
+      <!-- Bottom-Right Zone: Blended Background-Free Cyber-Rabbit Mascot -->
 {mascot_svg}
 
-      <!-- Section 2 (Full Width): The Rules -->
-      <text x="60" y="534" font-family="'Consolas', 'Courier New', monospace" font-size="11.5" font-weight="bold" letter-spacing="1.2" fill="{c1}">// THE RULES — ZERO CORPORATE LEASHES</text>
-      <text x="60" y="556" font-family="'Segoe UI', Arial, sans-serif" font-size="12.6" fill="#cbd5e1"><tspan fill="{c1}" font-weight="800">▸ </tspan><tspan fill="#ffffff" font-weight="700">LOCAL-FIRST, ALWAYS:</tspan> Core features &amp; data stay on your machine — cloud is only a bridge.</text>
-      <text x="60" y="578" font-family="'Segoe UI', Arial, sans-serif" font-size="12.6" fill="#cbd5e1"><tspan fill="{c1}" font-weight="800">▸ </tspan><tspan fill="#ffffff" font-weight="700">NO SUBSCRIPTION TRAPS:</tspan> Zero dark patterns, intrusive ads, bloat, or telemetry spying.</text>
-      <text x="60" y="600" font-family="'Segoe UI', Arial, sans-serif" font-size="12.6" fill="#cbd5e1"><tspan fill="{c2}" font-weight="800">▸ </tspan><tspan fill="#ffffff" font-weight="700">KEEP WORKING GEAR ALIVE:</tspan> Patchers &amp; apps that extend hardware life and fight e-waste.</text>
-      <text x="60" y="622" font-family="'Segoe UI', Arial, sans-serif" font-size="12.6" fill="#cbd5e1"><tspan fill="{c2}" font-weight="800">▸ </tspan><tspan fill="#ffffff" font-weight="700">BUILT FOR REAL PEOPLE:</tspan> Practical tools — never confusing mazes made to drain wallets.</text>
+      <!-- Section 2 (Left Column — Wraps Around Mascot): The Rules -->
+      <text x="60" y="476" font-family="'Consolas', 'Courier New', monospace" font-size="11.5" font-weight="bold" letter-spacing="1.2" fill="{c1}">// THE RULES — ZERO CORPORATE LEASHES</text>
+      <text x="60" y="497" font-family="'Segoe UI', Arial, sans-serif" font-size="12.2" fill="#cbd5e1"><tspan fill="{c1}" font-weight="800">▸ </tspan><tspan fill="#ffffff" font-weight="700">LOCAL-FIRST, ALWAYS:</tspan> Core features &amp; data stay on your</text>
+      <text x="72" y="513" font-family="'Segoe UI', Arial, sans-serif" font-size="12.2" fill="#cbd5e1">machine — the cloud is only a bridge, never a leash.</text>
+      <text x="60" y="534" font-family="'Segoe UI', Arial, sans-serif" font-size="12.2" fill="#cbd5e1"><tspan fill="{c1}" font-weight="800">▸ </tspan><tspan fill="#ffffff" font-weight="700">NO SUBSCRIPTION TRAPS:</tspan> Zero dark patterns, intrusive</text>
+      <text x="72" y="550" font-family="'Segoe UI', Arial, sans-serif" font-size="12.2" fill="#cbd5e1">ads, bloat, or telemetry spying on you.</text>
+      <text x="60" y="571" font-family="'Segoe UI', Arial, sans-serif" font-size="12.2" fill="#cbd5e1"><tspan fill="{c2}" font-weight="800">▸ </tspan><tspan fill="#ffffff" font-weight="700">KEEP WORKING GEAR ALIVE:</tspan> Patchers &amp; apps that</text>
+      <text x="72" y="587" font-family="'Segoe UI', Arial, sans-serif" font-size="12.2" fill="#cbd5e1">extend hardware life and fight corporate e-waste.</text>
+      <text x="60" y="608" font-family="'Segoe UI', Arial, sans-serif" font-size="12.2" fill="#cbd5e1"><tspan fill="{c2}" font-weight="800">▸ </tspan><tspan fill="#ffffff" font-weight="700">BUILT FOR REAL PEOPLE:</tspan> Practical tools — never</text>
+      <text x="72" y="624" font-family="'Segoe UI', Arial, sans-serif" font-size="12.2" fill="#cbd5e1">confusing mazes built to drain wallets.</text>
 
-      <!-- Section 3 (Full Width): The Goal -->
+      <!-- Section 3 (Left Column — Wraps Around Mascot): The Goal -->
       <text x="60" y="650" font-family="'Consolas', 'Courier New', monospace" font-size="11.5" font-weight="bold" letter-spacing="1.2" fill="{c3}">// THE GOAL</text>
-      <text x="60" y="671" font-family="'Segoe UI', Arial, sans-serif" font-size="12.8" fill="#e2e8f0">Grow Rabbit Productions into a software house big enough to reshape the industry —</text>
-      <text x="60" y="690" font-family="'Segoe UI', Arial, sans-serif" font-size="12.8" fill="#cbd5e1">buy out anti-user tech, strip the corporate nonsense, and hand it straight back for free.</text>
+      <text x="60" y="670" font-family="'Segoe UI', Arial, sans-serif" font-size="12.4" fill="#e2e8f0">Grow a software house big enough to reshape the industry —</text>
+      <text x="60" y="688" font-family="'Segoe UI', Arial, sans-serif" font-size="12.4" fill="#cbd5e1">buy out anti-user tech, strip the BS, and hand it back free.</text>
 
       <!-- Signature Manifesto Footer Bar -->
       <rect x="60" y="702" width="680" height="30" rx="6" fill="#070810" fill-opacity="0.90" stroke="{c1}" stroke-opacity="0.50" stroke-width="1.2"/>
