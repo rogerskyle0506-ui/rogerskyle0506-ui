@@ -2416,8 +2416,129 @@ def make_project_card_svg(proj, idx, live, username, theme, cfg):
 
 def make_stack_about_svg(cfg, theme):
     stack = cfg.get("stack", [])[:9]
-    colors = [theme["primary"], theme["secondary"], theme["tertiary"]]
+    c1 = theme["primary"]
+    c2 = theme["secondary"]
+    c3 = theme["tertiary"]
+    colors = [c1, c2, c3]
 
+    # Calibrated 3x3 pill grid inside StackAboutChassis.jpg upper tactical bay (x=46..754, y=38..210)
+    pill_coords = []
+    for i in range(len(stack)):
+        row = i // 3
+        col = i % 3
+        px = 52 + col * 236
+        py = 68 + row * 49
+        pill_coords.append((px, py, 224, 41))
+
+    plates = _build_stack_about_plates(pill_coords)
+    if plates is not None:
+        base_b64 = plates["base_b64"]
+        glow_b64 = plates["glow_b64"]
+        has_pill_plate = plates["has_pill_plate"]
+
+        glow_layer = ""
+        if glow_b64:
+            glow_layer = f"""
+  <image href="data:image/png;base64,{glow_b64}" x="0" y="0" width="800" height="360" opacity="0.55">
+    <animate attributeName="opacity" values="0.32;0.88;0.40;0.78;0.32" dur="4.2s" repeatCount="indefinite"/>
+  </image>"""
+
+        pill_overlays = []
+        for i, item in enumerate(stack):
+            px, py, pw, ph = pill_coords[i]
+            col_c = colors[i % 3]
+            delay = f"{i * 0.28:.2f}s"
+            label = esc(clip(item, 17))
+            if has_pill_plate:
+                # LED socket dead-center at x = 12.2% of tight StackPillPlate.png (px + 27.3), y = 50% (py + 20.5)
+                cx = px + 27.3
+                cy = py + 20.5
+                pill_overlays.append(
+                    f'    <circle cx="{cx:.1f}" cy="{cy:.1f}" r="7.8" fill="{col_c}" opacity="0.26">'
+                    f'<animate attributeName="opacity" values="0.14;0.48;0.14" dur="2.6s" begin="{delay}" repeatCount="indefinite"/></circle>\n'
+                    f'    <circle cx="{cx:.1f}" cy="{cy:.1f}" r="4.3" fill="{col_c}" filter="url(#saGlow)">'
+                    f'<animate attributeName="opacity" values="0.65;1;0.65" dur="2.6s" begin="{delay}" repeatCount="indefinite"/></circle>\n'
+                    f'    <circle cx="{cx - 1.2:.1f}" cy="{cy - 1.2:.1f}" r="1.4" fill="#ffffff" opacity="0.85"/>\n'
+                    f'    <text x="{px + 46}" y="{py + 25.0:.1f}" font-family="\'Consolas\', \'Courier New\', monospace" font-size="13.5" font-weight="bold" fill="#f8fafc">{label}</text>'
+                )
+            else:
+                pill_overlays.append(
+                    f'    <rect x="{px}" y="{py}" width="{pw}" height="{ph}" rx="7" fill="#070810" fill-opacity="0.92" stroke="{col_c}" stroke-width="1.4"/>\n'
+                    f'    <circle cx="{px + 18}" cy="{py + ph / 2:.1f}" r="4.2" fill="{col_c}" filter="url(#saGlow)">'
+                    f'<animate attributeName="opacity" values="0.6;1;0.6" dur="2.6s" begin="{delay}" repeatCount="indefinite"/></circle>\n'
+                    f'    <text x="{px + 33}" y="{py + 25.0:.1f}" font-family="\'Consolas\', \'Courier New\', monospace" font-size="13.5" font-weight="bold" fill="#f8fafc">{label}</text>'
+                )
+
+        mod_count = len(stack)
+        pills_joined = "\n".join(pill_overlays)
+        return f"""<svg xmlns="http://www.w3.org/2000/svg" width="800" height="360" viewBox="0 0 800 360">
+  <defs>
+    <clipPath id="saOuterClip">
+      <rect x="0" y="0" width="800" height="360" rx="12"/>
+    </clipPath>
+    <clipPath id="saUpperClip">
+      <rect x="44" y="36" width="712" height="174" rx="6"/>
+    </clipPath>
+    <linearGradient id="saScanGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="{c2}" stop-opacity="0"/>
+      <stop offset="50%" stop-color="{c2}" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="{c1}" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="saTraceGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="{c1}"/>
+      <stop offset="50%" stop-color="{c2}"/>
+      <stop offset="100%" stop-color="{c3}"/>
+    </linearGradient>
+    <filter id="saGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="2.2" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect width="800" height="360" fill="{CANVAS_BG}"/>
+
+  <g clip-path="url(#saOuterClip)">
+    <image href="data:image/jpeg;base64,{base_b64}" x="0" y="0" width="800" height="360" preserveAspectRatio="none"/>{glow_layer}
+
+    <!-- Sweeping tactical scanner beam inside upper bay -->
+    <g clip-path="url(#saUpperClip)">
+      <rect x="-180" y="36" width="180" height="174" fill="url(#saScanGrad)">
+        <animate attributeName="x" values="-180;820" dur="5.8s" repeatCount="indefinite"/>
+      </rect>
+    </g>
+
+    <!-- Active-theme high-voltage perimeter trace -->
+    <rect x="3" y="3" width="794" height="354" rx="11" fill="none" stroke="url(#saTraceGrad)" stroke-width="1.6" stroke-dasharray="110 2190" stroke-linecap="round" opacity="0.88" filter="url(#saGlow)">
+      <animate attributeName="stroke-dashoffset" from="0" to="-2300" dur="6.4s" repeatCount="indefinite"/>
+    </rect>
+
+    <!-- Upper Bay Header -->
+    <text x="54" y="57" font-family="'Segoe UI', Arial Black, sans-serif" font-size="14.5" font-weight="900" letter-spacing="1.6" fill="{c2}" filter="url(#saGlow)">⚡ CORE TECH STACK &amp; ARSENAL</text>
+    <circle cx="628" cy="52" r="3.4" fill="{c1}">
+      <animate attributeName="opacity" values="0.35;1;0.35" dur="1.8s" repeatCount="indefinite"/>
+    </circle>
+    <text x="638" y="56" font-family="'Consolas', monospace" font-size="10.5" font-weight="bold" letter-spacing="1" fill="{c3}">{mod_count} MODULES // ARMED</text>
+
+    <!-- 3x3 Live Tech Stack Modules -->
+{pills_joined}
+
+    <!-- Center divider laser pulse -->
+    <rect x="86" y="222" width="140" height="2" rx="1" fill="{c1}" opacity="0.85" filter="url(#saGlow)">
+      <animate attributeName="x" values="86;574;86" dur="4.8s" repeatCount="indefinite"/>
+    </rect>
+
+    <!-- Lower Recessed Studio Bio Bay -->
+    <text x="56" y="261" font-family="'Segoe UI', Arial Black, sans-serif" font-size="14.5" font-weight="900" letter-spacing="1.4" fill="{c1}" filter="url(#saGlow)">🐇 ABOUT RABBiT PRODUCTIONS — ONE-MAN STUDIO</text>
+    <text x="56" y="285" font-family="'Segoe UI', Arial, sans-serif" font-size="13" fill="#e2e8f0">Building fast, ad-free, debloated Android TV apps, Windows 7 revival patchers &amp; custom tools.</text>
+    <text x="56" y="306" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="600" fill="{c3}">100% custom Python + GitHub Actions live UI engine — zero third-party profile templates.</text>
+  </g>
+</svg>
+"""
+
+    # Classic vector fallback if 2K StackAboutChassis.jpg has not been uploaded yet
     pills = []
     for i, item in enumerate(stack):
         row = i // 3
@@ -2433,19 +2554,18 @@ def make_stack_about_svg(cfg, theme):
 
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="800" height="325" viewBox="0 0 800 325">
   <rect width="800" height="325" fill="{CANVAS_BG}"/>
-  <rect x="6" y="6" width="788" height="313" rx="14" fill="#0d0d17" stroke="{theme['secondary']}" stroke-width="2"/>
+  <rect x="6" y="6" width="788" height="313" rx="14" fill="#0d0d17" stroke="{c2}" stroke-width="2"/>
 
-  <text x="28" y="44" font-family="'Segoe UI', Arial Black, sans-serif" font-size="21" font-weight="900" letter-spacing="1" fill="{theme['secondary']}">⚡ CORE TECH STACK &amp; ARSENAL</text>
+  <text x="28" y="44" font-family="'Segoe UI', Arial Black, sans-serif" font-size="21" font-weight="900" letter-spacing="1" fill="{c2}">⚡ CORE TECH STACK &amp; ARSENAL</text>
   {''.join(pills)}
 
   <line x1="28" y1="220" x2="772" y2="220" stroke="#222238" stroke-width="1.5"/>
 
-  <text x="28" y="252" font-family="'Segoe UI', Arial Black, sans-serif" font-size="20" font-weight="900" letter-spacing="1" fill="{theme['primary']}">🐇 ABOUT RABBiT PRODUCTIONS — ONE-MAN STUDIO</text>
+  <text x="28" y="252" font-family="'Segoe UI', Arial Black, sans-serif" font-size="20" font-weight="900" letter-spacing="1" fill="{c1}">🐇 ABOUT RABBiT PRODUCTIONS — ONE-MAN STUDIO</text>
   <text x="28" y="280" font-family="'Segoe UI', Arial, sans-serif" font-size="15.5" fill="#d8d8f0">Building fast, ad-free, debloated Android TV apps, Windows 7 revival patchers &amp; custom tools.</text>
-  <text x="28" y="302" font-family="'Segoe UI', Arial, sans-serif" font-size="15.5" fill="{theme['tertiary']}">100% custom Python + GitHub Actions live UI engine — zero third-party profile templates.</text>
+  <text x="28" y="302" font-family="'Segoe UI', Arial, sans-serif" font-size="15.5" fill="{c3}">100% custom Python + GitHub Actions live UI engine — zero third-party profile templates.</text>
 </svg>
 """
-
 
 def make_footer_svg(cfg, theme):
     v_main = theme["video_main"]
