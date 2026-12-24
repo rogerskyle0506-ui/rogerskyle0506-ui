@@ -53,12 +53,12 @@ jobs:
       needs_fallback: ${{ steps.switch.outputs.needs_fallback }}
     steps:
       - name: Fast shallow checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 1
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.11"
 
@@ -116,10 +116,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.11"
 
@@ -198,7 +198,7 @@ jobs:
           fi
           ls -lh assets/profile_track.mp4 assets/music_videos/ 2>/dev/null || true
 
-      - name: Build 4-Theme Pre-Baked SVG Vault & Live HUD (v17)
+      - name: Build 4-Theme Pre-Baked SVG Vault & Live HUD (v17.4)
         if: steps.stats_gate.outputs.needs_rebuild == 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -274,7 +274,7 @@ jobs:
           git rm --ignore-unmatch hud_fx_engine.py header_banner_engine.py music_engine.py 2>/dev/null || true
           git add -A assets/ engines/ docs/ README.md state.json profile_config.json
           if ! git diff --staged --quiet; then
-            git commit -m "⚡ Live update: Auto-Discover New Repos + 4-Theme Express Vault v17.3"
+            git commit -m "⚡ Live update: Auto-Discover New Repos + 4-Theme Express Vault v17.4"
             for attempt in 1 2 3; do
               git fetch origin main
               if git rebase --autostash -X theirs origin/main; then
