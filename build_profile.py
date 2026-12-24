@@ -128,7 +128,7 @@ def wrap_lines(text, width, max_lines=3):
 
 def github_request(url, method="GET", payload=None):
     headers = {
-        "User-Agent": "Rabbit-Neon-Engine-V17.3.1",
+        "User-Agent": "Rabbit-Neon-Engine-V17.4.1",
         "Accept": "application/vnd.github+json",
     }
     token = os.environ.get("GITHUB_TOKEN")
@@ -2258,7 +2258,11 @@ def make_project_card_svg(proj, idx, live, username, theme, cfg):
     dim_bg = theme["video_dim"]
 
     name = esc(clip(proj["name"], 22))
-    tag = esc(clip(proj["tag"], 15))
+    tag_raw = clip(proj["tag"], 18)
+    tag = esc(tag_raw)
+    tag_font = "10.5" if len(tag_raw) > 14 else "12"
+    tag_poly_x1 = 186 if len(tag_raw) > 14 else 144
+    tag_poly_x2 = 192 if len(tag_raw) > 14 else 150
     repo_name = proj.get("repo", "")
 
     status_badge = "ACTIVE BUILD"
@@ -2387,8 +2391,8 @@ def make_project_card_svg(proj, idx, live, username, theme, cfg):
     <circle cx="20" cy="210" r="2.8"/><circle cx="380" cy="210" r="2.8"/>
   </g>
 
-  <polygon points="24,20 144,20 150,26 150,42 24,42" fill="#06070d" fill-opacity="0.88" stroke="{accent}" stroke-opacity="0.72" stroke-width="1.1"/>
-  <text x="31" y="35" font-family="'Consolas', monospace" font-size="12" font-weight="bold" fill="{accent}">[{tag}]</text>
+  <polygon points="24,20 {tag_poly_x1},20 {tag_poly_x2},26 {tag_poly_x2},42 24,42" fill="#06070d" fill-opacity="0.88" stroke="{accent}" stroke-opacity="0.72" stroke-width="1.1"/>
+  <text x="30" y="35" font-family="'Consolas', monospace" font-size="{tag_font}" font-weight="bold" fill="{accent}">[{tag}]</text>
 
   <polygon points="244,20 374,20 374,42 238,42 238,26" fill="#05060b" fill-opacity="0.90" stroke="{tert}" stroke-opacity="0.85" stroke-width="1.2"/>
   <circle cx="251" cy="31" r="3.8" fill="{tert}">
@@ -2412,6 +2416,125 @@ def make_project_card_svg(proj, idx, live, username, theme, cfg):
 </svg>
 """
     return svg, card_url
+
+
+_STACK_ABOUT_CACHE = {}
+
+
+def _find_stack_about_asset(target_keys):
+    """Locate StackAboutChassis.jpg or StackPillPlate.png across source/hud, assets, or root."""
+    search_dirs = ("assets/source/hud", "assets/source", "assets", ".")
+    valid_exts = (".png", ".jpg", ".jpeg", ".webp")
+    for folder in search_dirs:
+        if not os.path.isdir(folder):
+            continue
+        for fname in sorted(os.listdir(folder)):
+            low = fname.lower()
+            if not low.endswith(valid_exts):
+                continue
+            nk = _norm_key(fname)
+            if any(k in nk for k in target_keys):
+                return os.path.join(folder, fname)
+    return None
+
+
+def _build_stack_about_plates(pill_coords):
+    """
+    Mounts up to 9 instances of StackPillPlate.png directly onto the 2x Retina (1600x720)
+    StackAboutChassis.jpg canvas and extracts pixel-level neon energy via NumPy so all
+    outer armor rails and pill bezels breathe organically. Cached across all 4 theme vaults.
+    """
+    cache_key = tuple(pill_coords)
+    if cache_key in _STACK_ABOUT_CACHE:
+        return _STACK_ABOUT_CACHE[cache_key]
+
+    chassis_path = _find_stack_about_asset(("stackaboutchassis", "stackchassis", "techstackchassis"))
+    if not chassis_path:
+        _STACK_ABOUT_CACHE[cache_key] = None
+        return None
+
+    try:
+        from PIL import Image, ImageOps, ImageEnhance, ImageFilter
+    except ImportError:
+        _STACK_ABOUT_CACHE[cache_key] = None
+        return None
+
+    try:
+        import numpy as np
+    except ImportError:
+        np = None
+
+    resample = getattr(getattr(Image, "Resampling", Image), "LANCZOS", Image.LANCZOS)
+    W2, H2 = 1600, 720  # 2x Retina for 800x360 viewBox
+
+    try:
+        base_rgba = Image.open(chassis_path).convert("RGBA")
+        base_rgba = ImageOps.fit(base_rgba, (W2, H2), method=resample)
+    except Exception:
+        _STACK_ABOUT_CACHE[cache_key] = None
+        return None
+
+    pill_path = _find_stack_about_asset(("stackpillplate", "pillplate", "techpillplate"))
+    has_pill_plate = False
+    if pill_path and pill_coords:
+        try:
+            pill_raw = Image.open(pill_path).convert("RGBA")
+            alpha_band = pill_raw.split()[3]
+            bbox = alpha_band.point(lambda p: 255 if p > 16 else 0).getbbox()
+            if bbox:
+                pill_raw = pill_raw.crop(bbox)
+            for (px, py, pw, ph) in pill_coords:
+                pw2, ph2 = int(round(pw * 2)), int(round(ph * 2))
+                px2, py2 = int(round(px * 2)), int(round(py * 2))
+                mounted_pill = pill_raw.resize((pw2, ph2), resample=resample)
+                base_rgba.alpha_composite(mounted_pill, dest=(px2, py2))
+            has_pill_plate = True
+        except Exception:
+            has_pill_plate = False
+
+    base_rgb = base_rgba.convert("RGB")
+    base_rgb = ImageEnhance.Contrast(base_rgb).enhance(1.06)
+    base_rgb = ImageEnhance.Sharpness(base_rgb).enhance(1.08)
+
+    buf_base = io.BytesIO()
+    base_rgb.save(buf_base, format="JPEG", quality=88, optimize=True, subsampling=0)
+    base_b64 = base64.b64encode(buf_base.getvalue()).decode("ascii")
+
+    glow_b64 = None
+    if np is not None:
+        try:
+            arr = np.array(base_rgb, dtype=np.float32)
+            r, g, b = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2]
+            cmax = np.maximum(np.maximum(r, g), b)
+            cmin = np.minimum(np.minimum(r, g), b)
+            chroma = cmax - cmin
+            neon_mask = np.clip((chroma - 42.0) / 85.0, 0.0, 1.0) * np.clip((cmax - 75.0) / 110.0, 0.0, 1.0)
+            glow_rgba = np.zeros((H2, W2, 4), dtype=np.uint8)
+            glow_rgba[:, :, 0] = np.clip(r * 1.18, 0, 255).astype(np.uint8)
+            glow_rgba[:, :, 1] = np.clip(g * 1.18, 0, 255).astype(np.uint8)
+            glow_rgba[:, :, 2] = np.clip(b * 1.18, 0, 255).astype(np.uint8)
+            glow_rgba[:, :, 3] = np.clip(neon_mask * 235.0, 0, 255).astype(np.uint8)
+            glow_img = Image.fromarray(glow_rgba, mode="RGBA").filter(ImageFilter.GaussianBlur(radius=3.2))
+            glow_img = glow_img.resize((800, 360), resample=resample)
+            buf_glow = io.BytesIO()
+            glow_img.save(buf_glow, format="PNG", optimize=True)
+            glow_b64 = base64.b64encode(buf_glow.getvalue()).decode("ascii")
+        except Exception:
+            glow_b64 = None
+
+    result = {
+        "base_b64": base_b64,
+        "glow_b64": glow_b64,
+        "has_pill_plate": has_pill_plate,
+        "chassis_path": chassis_path,
+        "pill_path": pill_path,
+    }
+    _STACK_ABOUT_CACHE[cache_key] = result
+    print(
+        f"Live Stack & About HUD: wired 2K chassis -> {chassis_path}"
+        + (f" + 9x {pill_path}" if has_pill_plate else "")
+    )
+    return result
 
 
 def make_stack_about_svg(cfg, theme):
@@ -3700,6 +3823,8 @@ HUD_ASSET_KEYS = {
     "commandhudterminal",
     "commandhudrepos",
     "commandhudstars",
+    "stackaboutchassis",
+    "stackpillplate",
 }
 
 PLAYER_ASSET_KEYS = {
@@ -4292,7 +4417,7 @@ def main():
         )
 
     print(
-        f"Rabbit Neon Engine v17.3.1 Full Vault Build complete! Active: {active_key} | "
+        f"Rabbit Neon Engine v17.4.1 Full Vault Build complete! Active: {active_key} | "
         f"Vaults: {len(THEMES)} | Cards: {len(card_urls)} | "
         f"Hosted Decks: {len(hosted_tracks)} | DJ Web Tracks: {web_track_count} | "
         f"Showcase: {has_showcase}"
