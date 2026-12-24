@@ -53,7 +53,8 @@
     "generic": [
       "generic1.jpg",
       "generic2.jpg"
-    ]
+    ],
+    "employment": "employmentcard.jpg"
   },
   "featured_projects": [
     {
@@ -70,7 +71,12 @@
       "tag": "WIN7 PATCHER",
       "bg": "win7patcher.jpg",
       "fx": "win7",
-      "desc": "VxKex patcher, DLL triage & modern app/game fixes for Win7."
+      "desc": "VxKex patcher, DLL triage & modern app/game fixes for Win7.",
+      "match_keywords": [
+        "windows-7-compatib",
+        "win7",
+        "vxkex"
+      ]
     },
     {
       "name": "WhatsApp for r3dfox",
