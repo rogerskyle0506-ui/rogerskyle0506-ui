@@ -15,7 +15,7 @@
     <animate attributeName="stroke-dashoffset" values="755;0" dur="3.8s" repeatCount="indefinite"/>
   </rect>
   <text x="73" y="54" text-anchor="middle" font-family="'Consolas', monospace" font-size="9.5" font-weight="bold" fill="#00e5ff" letter-spacing="1.4" opacity="0.88">// PUBLIC</text>
-  <text x="73" y="134" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="56" font-weight="900" fill="#39ff14" filter="url(#hudReposGlow)">7</text>
+  <text x="73" y="134" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="56" font-weight="900" fill="#39ff14" filter="url(#hudReposGlow)">8</text>
   <text x="73" y="166" text-anchor="middle" font-family="'Consolas', monospace" font-size="14" font-weight="bold" fill="#eef4ff" letter-spacing="2.2">REPOS</text>
   <text x="73" y="196" text-anchor="middle" font-family="'Consolas', monospace" font-size="8.5" font-weight="bold" fill="#39ff14" letter-spacing="1.2">OPEN &gt;&gt;
     <animate attributeName="opacity" values="0.45;1;0.45" dur="2.2s" repeatCount="indefinite"/>
