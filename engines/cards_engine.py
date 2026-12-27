@@ -1,4 +1,4 @@
-"""RABBiT PRODUCTIONS — Living 2K Flagship Project Card Engine."""
+"""RABBiT PRODUCTIONS — Living 2K Flagship Project Card Engine (v18.3)."""
 
 import base64
 import io
@@ -13,6 +13,236 @@ from profile_common import (
     hex_to_rgb,
     wrap_lines,
 )
+
+# Platform metadata: canonical_key -> (short_label, signature_neon_color, pill_width)
+PLATFORM_META = {
+    "android": ("ANDROID", "#3ddc84", 74),
+    "windows": ("WINDOWS", "#00bcf2", 78),
+    "linux": ("LINUX", "#fbbf24", 62),
+    "apple": ("APPLE", "#f1f5f9", 62),
+    "web": ("WEB", "#c084fc", 52),
+}
+
+PLATFORM_ALIASES = {
+    "android": "android",
+    "androidtv": "android",
+    "android tv": "android",
+    "firetv": "android",
+    "fire tv": "android",
+    "google tv": "android",
+    "mobile": "android",
+    "kotlin": "android",
+    "windows": "windows",
+    "win": "windows",
+    "win7": "windows",
+    "win10": "windows",
+    "win11": "windows",
+    "pc": "windows",
+    "desktop": "windows",
+    "linux": "linux",
+    "ubuntu": "linux",
+    "debian": "linux",
+    "apple": "apple",
+    "macos": "apple",
+    "mac": "apple",
+    "ios": "apple",
+    "ipados": "apple",
+    "tvos": "apple",
+    "web": "web",
+    "browser": "web",
+    "pwa": "web",
+    "wordpress": "web",
+    "html": "web",
+    "all": "all",
+}
+
+
+def _normalize_platforms(raw_platforms):
+    """Normalizes a configured platforms list into ordered unique canonical keys."""
+    if not raw_platforms:
+        return []
+    if isinstance(raw_platforms, str):
+        raw_platforms = [raw_platforms]
+    out = []
+    for item in raw_platforms:
+        key = PLATFORM_ALIASES.get(str(item).strip().lower())
+        if key == "all":
+            for k in ("android", "windows", "linux", "apple", "web"):
+                if k not in out:
+                    out.append(k)
+        elif key and key not in out:
+            out.append(key)
+    return out
+
+
+def _infer_platforms(proj, repo_info=None):
+    """Returns explicit configured platforms or infers them cleanly for auto-discovered repos."""
+    explicit = _normalize_platforms(proj.get("platforms"))
+    if explicit:
+        return explicit
+
+    lang = str((repo_info or {}).get("language") or "").lower()
+    hay = " ".join(
+        [
+            str(proj.get("name", "")),
+            str(proj.get("repo", "")),
+            str(proj.get("tag", "")),
+            str(proj.get("desc", "")),
+            lang,
+        ]
+    ).lower()
+
+    if _has_word(hay, ("rabbit",)) and _has_word(hay, ("tv",)):
+        return ["android", "windows", "linux", "apple", "web"]
+
+    inferred = []
+    if _has_word(hay, ("android", "pixel", "fire tv", "apk", "kotlin", "capacitor", "mobile", "phone")):
+        inferred.append("android")
+    if _has_word(hay, ("windows", "win7", "win10", "win11", "vxkex", "r3dfox", "redfox", "winforge", "dll", "exe", "powershell", "c#")):
+        inferred.append("windows")
+    if _has_word(hay, ("linux", "ubuntu", "debian", "bash", "arch")):
+        inferred.append("linux")
+    if _has_word(hay, ("apple", "macos", "ios", "swift", "iphone", "mac")):
+        inferred.append("apple")
+    if _has_word(hay, ("web", "browser", "wordpress", "react", "vite", "html", "javascript", "typescript", "pwa")):
+        inferred.append("web")
+
+    if not inferred:
+        if lang in ("kotlin", "java", "dart"):
+            inferred.append("android")
+        elif lang in ("c#", "powershell", "batchfile", "c++", "c"):
+            inferred.append("windows")
+        elif lang in ("javascript", "typescript", "html", "css", "php"):
+            inferred.append("web")
+        elif lang == "shell":
+            inferred.append("linux")
+        elif lang == "swift":
+            inferred.append("apple")
+        else:
+            inferred.append("windows")
+    return inferred
+
+
+def _platform_glyph_svg(key, cx, cy, color):
+    """
+    Renders a crisp, high-definition vector SVG platform icon centered at (cx, cy)
+    inside a 12x12px bounding box (drawn on a clean 24x24 coordinate grid).
+    """
+    tx = cx - 6.0
+    ty = cy - 6.0
+    s = 0.50
+
+    if key == "android":
+        return (
+            f'<g transform="translate({tx:.1f},{ty:.1f}) scale({s})">'
+            f'<path d="M7.6 7.4L5.7 4.2M16.4 7.4L18.3 4.2" stroke="{color}" stroke-width="2.1" stroke-linecap="round"/>'
+            f'<path d="M4.2 17.5C4.2 11.4 7.7 7.6 12 7.6C16.3 7.6 19.8 11.4 19.8 17.5Z" fill="{color}"/>'
+            f'<circle cx="9.2" cy="13.4" r="1.35" fill="#06070d"/>'
+            f'<circle cx="14.8" cy="13.4" r="1.35" fill="#06070d"/>'
+            f'</g>'
+        )
+
+    if key == "windows":
+        return (
+            f'<g transform="translate({tx:.1f},{ty:.1f}) scale({s})" fill="{color}">'
+            f'<polygon points="3.0,5.2 11.2,4.0 11.2,11.3 3.0,11.3"/>'
+            f'<polygon points="12.4,3.8 21.0,2.6 21.0,11.3 12.4,11.3"/>'
+            f'<polygon points="3.0,12.5 11.2,12.5 11.2,19.8 3.0,18.6"/>'
+            f'<polygon points="12.4,12.5 21.0,12.5 21.0,21.4 12.4,20.0"/>'
+            f'</g>'
+        )
+
+    if key == "linux":
+        return (
+            f'<g transform="translate({tx:.1f},{ty:.1f}) scale({s})">'
+            f'<path d="M12 2.4C9.2 2.4 7.4 4.5 7.4 7.5C7.4 9.5 5.1 12.2 4.8 15.8C4.6 18.2 6.8 19.8 12 19.8C17.2 19.8 19.4 18.2 19.2 15.8C18.9 12.2 16.6 9.5 16.6 7.5C16.6 4.5 14.8 2.4 12 2.4Z" fill="{color}"/>'
+            f'<ellipse cx="12" cy="14.2" rx="4.2" ry="4.7" fill="#070810"/>'
+            f'<circle cx="10.2" cy="6.6" r="1.05" fill="#070810"/>'
+            f'<circle cx="13.8" cy="6.6" r="1.05" fill="#070810"/>'
+            f'<polygon points="10.4,8.4 13.6,8.4 12.0,10.2" fill="#ff9f1c"/>'
+            f'<ellipse cx="8.4" cy="20.4" rx="2.6" ry="1.2" fill="#ff9f1c"/>'
+            f'<ellipse cx="15.6" cy="20.4" rx="2.6" ry="1.2" fill="#ff9f1c"/>'
+            f'</g>'
+        )
+
+    if key == "apple":
+        return (
+            f'<g transform="translate({tx:.1f},{ty:.1f}) scale({s})" fill="{color}">'
+            f'<path d="M15.4 2.2C14.1 2.3 12.6 3.2 11.9 4.4C11.3 5.4 11.1 6.6 11.4 7.7C12.8 7.8 14.3 7.0 15.1 5.7C15.7 4.7 15.9 3.3 15.4 2.2Z"/>'
+            f'<path d="M18.6 12.8C18.6 10.6 20.3 9.3 20.4 9.2C19.3 7.6 17.6 7.4 17.0 7.3C15.5 7.2 14.1 8.2 13.3 8.2C12.5 8.2 11.3 7.3 10.0 7.4C8.3 7.4 6.7 8.4 5.8 10.0C4.0 13.2 5.3 17.9 7.1 20.5C8.0 21.8 9.0 23.2 10.4 23.1C11.7 23.1 12.2 22.3 13.8 22.3C15.4 22.3 15.8 23.1 17.2 23.1C18.6 23.1 19.5 21.8 20.4 20.5C21.4 19.0 21.8 17.6 21.8 17.5C21.8 17.5 18.6 16.2 18.6 12.8Z"/>'
+            f'</g>'
+        )
+
+    return (
+        f'<g transform="translate({tx:.1f},{ty:.1f}) scale({s})" fill="none" stroke="{color}" stroke-width="1.85" stroke-linecap="round">'
+        f'<circle cx="12" cy="12" r="8.8"/>'
+        f'<ellipse cx="12" cy="12" rx="4.2" ry="8.8"/>'
+        f'<line x1="3.4" y1="12" x2="20.6" y2="12"/>'
+        f'<path d="M5.2 7.5C7.4 8.5 9.6 9.0 12 9.0C14.4 9.0 16.6 8.5 18.8 7.5"/>'
+        f'<path d="M5.2 16.5C7.4 15.5 9.6 15.0 12 15.0C14.4 15.0 16.6 15.5 18.8 16.5"/>'
+        f'</g>'
+    )
+
+
+def _render_platform_badges_svg(platforms, accent):
+    """
+    Renders the crisp Top Platform Logo Dock at y=44..62 directly under the [TAG] badge:
+      - 1 or 2 platforms: beveled glowing micro-pills with vector logo + OS label
+      - 3 to 5 platforms: compact row of glowing icon chips + ALL badge
+    Stays inside x=24..186 so right-side hero art is 100% unobstructed.
+    """
+    if not platforms:
+        return ""
+
+    parts = []
+    cur_x = 24.0
+    y0 = 44.0
+    h = 18.0
+    cy = y0 + h / 2.0
+
+    if len(platforms) <= 2:
+        for key in platforms:
+            meta = PLATFORM_META.get(key)
+            if not meta:
+                continue
+            label, col, pill_w = meta
+            parts.append(
+                f'    <rect x="{cur_x:.1f}" y="{y0:.1f}" width="{pill_w}" height="{h:.1f}" rx="4" '
+                f'fill="#060811" fill-opacity="0.92" stroke="{col}" stroke-opacity="0.78" stroke-width="1.05"/>'
+            )
+            parts.append(f'    {_platform_glyph_svg(key, cur_x + 11.0, cy, col)}')
+            parts.append(
+                f'    <text x="{cur_x + 20.5:.1f}" y="{y0 + 12.4:.1f}" '
+                f'font-family="\'Consolas\', monospace" font-size="9.2" font-weight="bold" '
+                f'letter-spacing="0.4" fill="{col}">{label}</text>'
+            )
+            cur_x += pill_w + 5.0
+    else:
+        chip_w = 21.0
+        for key in platforms[:5]:
+            meta = PLATFORM_META.get(key)
+            if not meta:
+                continue
+            _, col, _ = meta
+            parts.append(
+                f'    <rect x="{cur_x:.1f}" y="{y0:.1f}" width="{chip_w:.1f}" height="{h:.1f}" rx="4" '
+                f'fill="#060811" fill-opacity="0.92" stroke="{col}" stroke-opacity="0.80" stroke-width="1.05"/>'
+            )
+            parts.append(f'    {_platform_glyph_svg(key, cur_x + chip_w / 2.0, cy, col)}')
+            cur_x += chip_w + 3.5
+
+        parts.append(
+            f'    <rect x="{cur_x + 1.0:.1f}" y="{y0:.1f}" width="38" height="{h:.1f}" rx="4" '
+            f'fill="#060811" fill-opacity="0.88" stroke="{accent}" stroke-opacity="0.65" stroke-width="1"/>'
+        )
+        parts.append(
+            f'    <text x="{cur_x + 20.0:.1f}" y="{y0 + 12.2:.1f}" text-anchor="middle" '
+            f'font-family="\'Consolas\', monospace" font-size="8.6" font-weight="bold" '
+            f'letter-spacing="0.5" fill="{accent}">ALL</text>'
+        )
+
+    return "  <!-- Top Platform Logo Dock -->\n  <g>\n" + "\n".join(parts) + "\n  </g>"
+
 
 def resolve_project_bg_and_fx(proj, idx, cfg):
     pool = cfg.get("background_pool", {})
@@ -36,7 +266,17 @@ def resolve_project_bg_and_fx(proj, idx, cfg):
 
     if not bg_path:
         cat = (proj.get("category") or "").strip().lower()
-        if cat in ("employment", "career", "careers", "hr") or _has_word(
+        if _has_word(hay, ("winforge", "winforgex", "forge x")):
+            bg_path = find_asset_file("winforgex.jpg") or find_asset_file(
+                pool.get("computer", "computercard.jpg")
+            )
+            fx = fx or "winforge"
+        elif _has_word(hay, ("ftap", "f-tap", "f tap")):
+            bg_path = find_asset_file("ftap.jpg") or find_asset_file(
+                generics[idx % max(1, len(generics))]
+            )
+            fx = fx or "ftap"
+        elif cat in ("employment", "career", "careers", "hr") or _has_word(
             hay,
             (
                 "career",
@@ -95,7 +335,11 @@ def resolve_project_bg_and_fx(proj, idx, cfg):
 
     if not fx:
         low_path = (bg_path or "").lower()
-        if "rabbittv" in low_path:
+        if "winforge" in low_path:
+            fx = "winforge"
+        elif "ftap" in low_path:
+            fx = "ftap"
+        elif "rabbittv" in low_path:
             fx = "rabbit_tv"
         elif "win7" in low_path:
             fx = "win7"
@@ -121,8 +365,9 @@ def prepare_card_layers(bg_path, accent_hex):
     import numpy as np
     from PIL import Image, ImageEnhance, ImageFilter
 
-    W, H = 760, 434
-    GW, GH = 380, 217
+    # Full 2x Retina card backing (800x456 for 400x228 viewBox) for crisp HD artwork
+    W, H = 800, 456
+    GW, GH = 400, 228
     resample = getattr(Image, "Resampling", Image).LANCZOS
 
     src = Image.open(bg_path).convert("RGB")
@@ -140,19 +385,20 @@ def prepare_card_layers(bg_path, accent_hex):
         cropped = src.crop((0, y0, sw, y0 + new_h))
 
     hi = cropped.resize((W, H), resample)
-    hi = ImageEnhance.Contrast(hi).enhance(1.08)
-    hi = ImageEnhance.Color(hi).enhance(1.10)
+    hi = ImageEnhance.Contrast(hi).enhance(1.07)
+    hi = ImageEnhance.Color(hi).enhance(1.08)
+    hi = ImageEnhance.Sharpness(hi).enhance(1.08)
 
     arr = np.array(hi, dtype=np.float32)
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
     xn = xx / float(W)
     yn = yy / float(H)
 
-    left_shade = np.clip((xn - 0.14) / 0.56, 0.0, 1.0)
-    left_shade = 0.28 + 0.72 * (left_shade ** 1.35)
+    left_shade = np.clip((xn - 0.14) / 0.52, 0.0, 1.0)
+    left_shade = 0.26 + 0.74 * (left_shade ** 1.35)
 
-    bot_shade = np.where(yn > 0.74, 1.0 - ((yn - 0.74) / 0.26) * 0.55, 1.0)
-    top_shade = np.where(yn < 0.18, 0.78 + (yn / 0.18) * 0.22, 1.0)
+    bot_shade = np.where(yn > 0.76, 1.0 - ((yn - 0.76) / 0.24) * 0.55, 1.0)
+    top_shade = np.where(yn < 0.16, 0.80 + (yn / 0.16) * 0.20, 1.0)
 
     arr *= (left_shade * bot_shade * top_shade)[:, :, None]
 
@@ -160,11 +406,11 @@ def prepare_card_layers(bg_path, accent_hex):
     seam_glow = np.clip(1.0 - xn / 0.22, 0.0, 1.0) ** 2.4 * 0.14
     arr += seam_glow[:, :, None] * ac[None, None, :]
 
-    arr[0::3, :, :] *= 0.94
+    arr[0::3, :, :] *= 0.95
 
     base_img = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), mode="RGB")
     buf_base = io.BytesIO()
-    base_img.save(buf_base, format="JPEG", quality=86, optimize=True)
+    base_img.save(buf_base, format="JPEG", quality=90, optimize=True, subsampling=0)
     base_b64 = base64.b64encode(buf_base.getvalue()).decode("ascii")
 
     lo = cropped.resize((GW, GH), resample)
@@ -181,15 +427,15 @@ def prepare_card_layers(bg_path, accent_hex):
     energy = np.maximum(neon_strength, hot_core * 0.92)
 
     gy, gx = np.mgrid[0:GH, 0:GW].astype(np.float32)
-    right_mask = np.clip((gx / float(GW) - 0.28) / 0.24, 0.0, 1.0)
+    right_mask = np.clip((gx / float(GW) - 0.30) / 0.22, 0.0, 1.0)
     energy *= right_mask
 
-    glow_rgb = np.clip(larr * 1.38 + 16.0, 0, 255)
-    glow_alpha = np.clip(energy ** 0.75 * 245.0, 0, 255)
+    glow_rgb = np.clip(larr * 1.36 + 14.0, 0, 255)
+    glow_alpha = np.clip(energy ** 0.78 * 240.0, 0, 255)
     raw_glow = Image.fromarray(
         np.dstack([glow_rgb, glow_alpha]).astype(np.uint8), mode="RGBA"
     )
-    halo = raw_glow.filter(ImageFilter.GaussianBlur(radius=2.6))
+    halo = raw_glow.filter(ImageFilter.GaussianBlur(radius=2.5))
     neon_layer = Image.alpha_composite(halo, raw_glow)
 
     buf_glow = io.BytesIO()
@@ -200,6 +446,44 @@ def prepare_card_layers(bg_path, accent_hex):
 
 
 def make_card_fx_svg(fx, idx, accent, sec, tert):
+    if fx == "winforge":
+        return f"""
+  <g pointer-events="none">
+    <!-- Calibrated crimson & cyan cyber-eye optic pulse + cyber-console conduit trace -->
+    <circle cx="270" cy="99" r="7" fill="#ff2a4b" opacity="0.24" filter="url(#cardGlow{idx})">
+      <animate attributeName="opacity" values="0.14;0.64;0.20;0.54;0.14" dur="2.6s" repeatCount="indefinite"/>
+      <animate attributeName="r" values="4.5;9.5;5.5;8.5;4.5" dur="2.6s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="299" cy="99" r="7" fill="#00e5ff" opacity="0.24" filter="url(#cardSecGlow{idx})">
+      <animate attributeName="opacity" values="0.16;0.66;0.22;0.56;0.16" dur="2.6s" begin="0.32s" repeatCount="indefinite"/>
+      <animate attributeName="r" values="4.5;9.5;5.5;8.5;4.5" dur="2.6s" begin="0.32s" repeatCount="indefinite"/>
+    </circle>
+    <polyline points="204,206 254,206 268,198 310,198 326,206 388,206" fill="none" stroke="{sec}" stroke-width="1.6" stroke-dasharray="24 220" opacity="0.88" filter="url(#cardSecGlow{idx})">
+      <animate attributeName="stroke-dashoffset" values="244;0" dur="2.2s" repeatCount="indefinite"/>
+    </polyline>
+    <polyline points="222,12 222,74 236,84" fill="none" stroke="{accent}" stroke-width="1.6" stroke-dasharray="14 110" opacity="0.82" filter="url(#cardGlow{idx})">
+      <animate attributeName="stroke-dashoffset" values="124;0" dur="2.5s" repeatCount="indefinite"/>
+    </polyline>
+  </g>"""
+
+    if fx == "ftap":
+        return f"""
+  <g pointer-events="none">
+    <!-- Amber pour stream shimmer + cyber-industrial neon conduit & oscilloscope pulse -->
+    <ellipse cx="321" cy="158" rx="18" ry="24" fill="#ff9f1c" opacity="0.14">
+      <animate attributeName="opacity" values="0.06;0.28;0.10;0.24;0.06" dur="2.9s" repeatCount="indefinite"/>
+    </ellipse>
+    <line x1="318" y1="114" x2="321" y2="146" stroke="#ffd166" stroke-width="2.0" stroke-dasharray="6 24" opacity="0.82" filter="url(#cardGlow{idx})">
+      <animate attributeName="stroke-dashoffset" values="30;0" dur="1.1s" repeatCount="indefinite"/>
+    </line>
+    <polyline points="356,99 365,99 370,91 375,107 381,88 386,105 391,99 398,99" fill="none" stroke="{sec}" stroke-width="1.8" stroke-dasharray="64" opacity="0.88" filter="url(#cardSecGlow{idx})">
+      <animate attributeName="stroke-dashoffset" values="64;0;-64" dur="1.7s" repeatCount="indefinite"/>
+    </polyline>
+    <polyline points="198,8 198,46 212,52" fill="none" stroke="{accent}" stroke-width="1.8" stroke-dasharray="14 90" opacity="0.85" filter="url(#cardGlow{idx})">
+      <animate attributeName="stroke-dashoffset" values="104;0" dur="2.1s" repeatCount="indefinite"/>
+    </polyline>
+  </g>"""
+
     if fx == "rabbit_tv":
         return f"""
   <g pointer-events="none">
@@ -261,24 +545,23 @@ def make_card_fx_svg(fx, idx, accent, sec, tert):
     if fx == "mirrorcast":
         return f"""
   <g fill="none" pointer-events="none">
-    <ellipse cx="268" cy="112" rx="10" ry="30" stroke="{accent}" stroke-width="2.2" filter="url(#cardGlow{idx})" opacity="0">
-      <animate attributeName="cx" values="296;212;176" dur="2.2s" repeatCount="indefinite"/>
-      <animate attributeName="rx" values="8;18;24" dur="2.2s" repeatCount="indefinite"/>
-      <animate attributeName="ry" values="24;54;68" dur="2.2s" repeatCount="indefinite"/>
-      <animate attributeName="opacity" values="0;0.92;0" dur="2.2s" repeatCount="indefinite"/>
+    <!-- Calibrated crimson/cyan oval mirror portal rings + live wireless cast waveforms -->
+    <ellipse cx="285" cy="108" rx="44" ry="70" stroke="#ff2a4b" stroke-width="1.8" opacity="0" filter="url(#cardGlow{idx})">
+      <animate attributeName="rx" values="44;62;76" dur="2.5s" repeatCount="indefinite"/>
+      <animate attributeName="ry" values="70;82;92" dur="2.5s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0;0.72;0" dur="2.5s" repeatCount="indefinite"/>
     </ellipse>
-    <ellipse cx="268" cy="112" rx="10" ry="30" stroke="#ffffff" stroke-width="1.4" opacity="0">
-      <animate attributeName="cx" values="296;212;176" begin="1.1s" dur="2.2s" repeatCount="indefinite"/>
-      <animate attributeName="rx" values="8;18;24" begin="1.1s" dur="2.2s" repeatCount="indefinite"/>
-      <animate attributeName="ry" values="24;54;68" begin="1.1s" dur="2.2s" repeatCount="indefinite"/>
-      <animate attributeName="opacity" values="0;0.85;0" begin="1.1s" dur="2.2s" repeatCount="indefinite"/>
+    <ellipse cx="285" cy="108" rx="44" ry="70" stroke="#00e5ff" stroke-width="1.6" opacity="0" filter="url(#cardSecGlow{idx})">
+      <animate attributeName="rx" values="44;62;76" begin="1.25s" dur="2.5s" repeatCount="indefinite"/>
+      <animate attributeName="ry" values="70;82;92" begin="1.25s" dur="2.5s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0;0.72;0" begin="1.25s" dur="2.5s" repeatCount="indefinite"/>
     </ellipse>
-    <line x1="306" y1="112" x2="188" y2="112" stroke="{accent}" stroke-width="3" stroke-dasharray="28 110" filter="url(#cardGlow{idx})">
-      <animate attributeName="stroke-dashoffset" values="0;138" dur="1.35s" repeatCount="indefinite"/>
-    </line>
-    <line x1="306" y1="112" x2="188" y2="112" stroke="#ffffff" stroke-width="1.2" stroke-dasharray="16 122">
-      <animate attributeName="stroke-dashoffset" values="0;138" dur="1.35s" repeatCount="indefinite"/>
-    </line>
+    <polyline points="196,110 208,110 214,100 220,120 227,96 234,116 241,110" stroke="#ff2a4b" stroke-width="1.7" stroke-dasharray="72" opacity="0.82" filter="url(#cardGlow{idx})">
+      <animate attributeName="stroke-dashoffset" values="72;0;-72" dur="1.8s" repeatCount="indefinite"/>
+    </polyline>
+    <polyline points="329,112 338,112 344,101 351,124 359,98 366,118 374,112 394,112" stroke="#00e5ff" stroke-width="1.7" stroke-dasharray="84" opacity="0.82" filter="url(#cardSecGlow{idx})">
+      <animate attributeName="stroke-dashoffset" values="-84;0;84" dur="1.8s" repeatCount="indefinite"/>
+    </polyline>
   </g>"""
 
     if fx == "gaming":
@@ -356,9 +639,9 @@ def make_project_card_svg(proj, idx, live, username, theme, cfg, request_fn=None
     name = esc(clip(proj["name"], 22))
     tag_raw = clip(proj["tag"], 18)
     tag = esc(tag_raw)
-    tag_font = "10.5" if len(tag_raw) > 14 else "12"
-    tag_poly_x1 = 186 if len(tag_raw) > 14 else 144
-    tag_poly_x2 = 192 if len(tag_raw) > 14 else 150
+    tag_font = "10.2" if len(tag_raw) > 14 else "11.5"
+    tag_poly_x1 = 186 if len(tag_raw) > 14 else 148
+    tag_poly_x2 = 192 if len(tag_raw) > 14 else 154
     repo_name = proj.get("repo", "")
 
     status_badge = "ACTIVE BUILD"
@@ -387,6 +670,8 @@ def make_project_card_svg(proj, idx, live, username, theme, cfg, request_fn=None
     status_badge = esc(status_badge)
     meta_label = esc(clip(meta_label, 18))
     l1, l2, l3 = wrap_lines(proj["desc"], 27, max_lines=3)
+    platforms = _infer_platforms(proj, repo_info)
+    platform_dock_svg = _render_platform_badges_svg(platforms, accent)
 
     bg_path, fx = resolve_project_bg_and_fx(proj, idx, cfg)
     base_b64 = ""
@@ -395,7 +680,7 @@ def make_project_card_svg(proj, idx, live, username, theme, cfg, request_fn=None
         try:
             base_b64, glow_b64 = prepare_card_layers(bg_path, accent)
             print(
-                f"Card {idx} ({proj['name']}): wired living 2K art -> {os.path.basename(bg_path)} [fx={fx}]"
+                f"Card {idx} ({proj['name']}): wired living 2K art -> {os.path.basename(bg_path)} [fx={fx}, os={','.join(platforms)}]"
             )
         except Exception as e:
             print(f"Card {idx} backdrop note ({bg_path}): {e}")
@@ -434,7 +719,7 @@ def make_project_card_svg(proj, idx, live, username, theme, cfg, request_fn=None
 
     <linearGradient id="readVeil{idx}" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="#05060a" stop-opacity="0.82"/>
-      <stop offset="52%" stop-color="#05060a" stop-opacity="0.52"/>
+      <stop offset="52%" stop-color="#05060a" stop-opacity="0.50"/>
       <stop offset="76%" stop-color="#05060a" stop-opacity="0.06"/>
       <stop offset="100%" stop-color="#05060a" stop-opacity="0"/>
     </linearGradient>
@@ -491,21 +776,24 @@ def make_project_card_svg(proj, idx, live, username, theme, cfg, request_fn=None
     <circle cx="20" cy="210" r="2.8"/><circle cx="380" cy="210" r="2.8"/>
   </g>
 
-  <polygon points="24,20 {tag_poly_x1},20 {tag_poly_x2},26 {tag_poly_x2},42 24,42" fill="#06070d" fill-opacity="0.88" stroke="{accent}" stroke-opacity="0.72" stroke-width="1.1"/>
-  <text x="30" y="35" font-family="'Consolas', monospace" font-size="{tag_font}" font-weight="bold" fill="{accent}">[{tag}]</text>
+  <!-- Top Category Tag & Live Version Pill -->
+  <polygon points="24,18 {tag_poly_x1},18 {tag_poly_x2},24 {tag_poly_x2},39 24,39" fill="#06070d" fill-opacity="0.88" stroke="{accent}" stroke-opacity="0.72" stroke-width="1.1"/>
+  <text x="30" y="32.5" font-family="'Consolas', monospace" font-size="{tag_font}" font-weight="bold" fill="{accent}">[{tag}]</text>
 
-  <polygon points="244,20 374,20 374,42 238,42 238,26" fill="#05060b" fill-opacity="0.90" stroke="{tert}" stroke-opacity="0.85" stroke-width="1.2"/>
-  <circle cx="251" cy="31" r="3.8" fill="{tert}">
+  <polygon points="244,18 374,18 374,39 238,39 238,24" fill="#05060b" fill-opacity="0.90" stroke="{tert}" stroke-opacity="0.85" stroke-width="1.2"/>
+  <circle cx="251" cy="28.5" r="3.6" fill="{tert}">
     <animate attributeName="opacity" values="1;0.2;1" dur="1.35s" repeatCount="indefinite"/>
   </circle>
-  <text x="313" y="35" text-anchor="middle" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="{tert}">{status_badge}</text>
+  <text x="313" y="32.5" text-anchor="middle" font-family="'Consolas', monospace" font-size="11.2" font-weight="bold" fill="{tert}">{status_badge}</text>
+
+{platform_dock_svg}
 
   <g filter="url(#txtShadow{idx})">
-    <text x="24" y="78" font-family="'Segoe UI', Impact, Arial Black, sans-serif" font-size="22" font-weight="900" letter-spacing="0.4" fill="#ffffff">{name}</text>
-    <rect x="24" y="86" width="58" height="2.4" fill="{accent}"/>
-    <text x="24" y="109" font-family="'Segoe UI', Arial, sans-serif" font-size="14" font-weight="600" fill="#eef1ff">{esc(l1)}</text>
-    <text x="24" y="129" font-family="'Segoe UI', Arial, sans-serif" font-size="14" font-weight="600" fill="#eef1ff">{esc(l2)}</text>
-    <text x="24" y="149" font-family="'Segoe UI', Arial, sans-serif" font-size="14" font-weight="600" fill="#d4daf2">{esc(l3)}</text>
+    <text x="24" y="88" font-family="'Segoe UI', Impact, Arial Black, sans-serif" font-size="21.5" font-weight="900" letter-spacing="0.4" fill="#ffffff">{name}</text>
+    <rect x="24" y="95" width="58" height="2.4" fill="{accent}"/>
+    <text x="24" y="117" font-family="'Segoe UI', Arial, sans-serif" font-size="13.6" font-weight="600" fill="#eef1ff">{esc(l1)}</text>
+    <text x="24" y="136" font-family="'Segoe UI', Arial, sans-serif" font-size="13.6" font-weight="600" fill="#eef1ff">{esc(l2)}</text>
+    <text x="24" y="155" font-family="'Segoe UI', Arial, sans-serif" font-size="13.6" font-weight="600" fill="#d4daf2">{esc(l3)}</text>
   </g>
 
   <text x="24" y="205" font-family="'Consolas', monospace" font-size="13.5" font-weight="bold" fill="{accent}">LAUNCH REPO</text>
