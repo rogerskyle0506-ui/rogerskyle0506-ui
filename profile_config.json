@@ -60,17 +60,47 @@
     {
       "name": "RABBiT TV 2.0",
       "repo": "RABBiT-TV-2.0",
-      "tag": "ANDROID & TV",
+      "tag": "MULTI-PLATFORM TV",
       "bg": "RabbitTv2.0.jpg",
       "fx": "rabbit_tv",
-      "desc": "Ad-free streaming catalog, live TV, custom updater & sports sims."
+      "platforms": [
+        "android",
+        "windows",
+        "linux",
+        "apple",
+        "web"
+      ],
+      "desc": "Ad-free streaming catalog, live TV, custom updater & sports sims.",
+      "match_keywords": [
+        "rabbit-tv",
+        "rabbittv"
+      ]
+    },
+    {
+      "name": "Sandor's Mirrorcast",
+      "repo": "Sandors-portal",
+      "tag": "CASTING SUITE",
+      "bg": "miracast.jpg",
+      "fx": "mirrorcast",
+      "platforms": [
+        "android"
+      ],
+      "desc": "Low-latency local Wi-Fi casting bridge from Pixel to Fire TV.",
+      "match_keywords": [
+        "sandors-portal",
+        "mirrorcast",
+        "miracast"
+      ]
     },
     {
       "name": "Win7 Universal Revival",
-      "repo": "Windows-7-Compatibility-Patcher-VXKEX-addon",
+      "repo": "Windows-7-Compatibility-Patcher-VXKEX-addons",
       "tag": "WIN7 PATCHER",
       "bg": "win7patcher.jpg",
       "fx": "win7",
+      "platforms": [
+        "windows"
+      ],
       "desc": "VxKex patcher, DLL triage & modern app/game fixes for Win7.",
       "match_keywords": [
         "windows-7-compatib",
@@ -79,20 +109,68 @@
       ]
     },
     {
+      "name": "Rabbits WinForge X",
+      "repo": "Rabbits-WinForge-X",
+      "tag": "WINDOWS FORGE",
+      "bg": "winforgex.jpg",
+      "fx": "winforge",
+      "platforms": [
+        "windows"
+      ],
+      "desc": "Obsidian Edition — all-in-one Windows 7, 10 & 11 system toolkit.",
+      "match_keywords": [
+        "winforge",
+        "win-forge",
+        "winforgex"
+      ]
+    },
+    {
       "name": "WhatsApp for r3dfox",
       "repo": "WhatsApp-for-RedFox-Browser-",
       "tag": "WIN7 ADD-ON",
       "bg": "whatsappredfox.jpg",
       "fx": "r3dfox",
-      "desc": "Desktop tray helper & mini-messenger built for r3dfox on Win7."
+      "platforms": [
+        "windows"
+      ],
+      "desc": "Desktop tray helper & mini-messenger built for r3dfox on Win7.",
+      "match_keywords": [
+        "whatsapp-for-redfox",
+        "r3dfox",
+        "redfox"
+      ]
     },
     {
-      "name": "Sandor's Mirrorcast",
-      "repo": "Sandors-portal",
-      "tag": "CASTING SUITE",
-      "bg": "miracast.jpg",
-      "fx": "mirrorcast",
-      "desc": "Two-app casting bridge linking Pixel phones to Fire TV Stick."
+      "name": "f-TAP",
+      "repo": "f-TAP",
+      "tag": "OFFLINE LOCK",
+      "bg": "ftap.jpg",
+      "fx": "ftap",
+      "platforms": [
+        "android"
+      ],
+      "desc": "Offline phone lock that stops 2 AM texts before regret hits.",
+      "match_keywords": [
+        "f-tap",
+        "ftap"
+      ]
+    },
+    {
+      "name": "JB Career Solutions",
+      "repo": "jb-career-solutions-suite",
+      "tag": "EMPLOYMENT SUITE",
+      "bg": "employmentcard.jpg",
+      "fx": "employment",
+      "platforms": [
+        "web",
+        "android"
+      ],
+      "desc": "Browser-first resume scorecard, WordPress plugin & mobile app.",
+      "match_keywords": [
+        "jb-career",
+        "career-solutions",
+        "scorecard"
+      ]
     }
   ],
   "stack": [
