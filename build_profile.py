@@ -227,8 +227,12 @@ def _infer_tag_and_fx_from_repo(repo_info, idx):
     lang = str(repo_info.get("language") or "")
     hay = f"{name} {desc} {lang}".lower()
 
+    if _has_word(hay, ("winforge", "winforgex", "forge x")):
+        return "WINDOWS FORGE", "winforge", "winforgex.jpg"
+    if _has_word(hay, ("ftap", "f-tap", "f tap")):
+        return "OFFLINE LOCK", "ftap", "ftap.jpg"
     if _has_word(hay, ("rabbit",)) and _has_word(hay, ("tv",)):
-        return "ANDROID & TV", "rabbit_tv", "RabbitTv2.0.jpg"
+        return "MULTI-PLATFORM TV", "rabbit_tv", "RabbitTv2.0.jpg"
     if _has_word(hay, ("win7", "vxkex", "patcher", "revival", "dll")):
         return "WIN7 PATCHER", "win7", "win7patcher.jpg"
     if _has_word(hay, ("whatsapp", "r3dfox", "redfox", "messenger", "chat")):
@@ -587,6 +591,10 @@ def _classify_source_image(filename, card_norms):
             "redfox",
             "miracast",
             "mirrorcast",
+            "winforgex",
+            "winforge",
+            "ftap",
+            "f-tap",
             "gamingcard",
             "employmentcard",
             "jbcareer",
