@@ -99,20 +99,20 @@
 
   <!-- Top Platform Logo Dock -->
   <g>
-    <rect x="24.0" y="44.0" width="74" height="18.0" rx="4" fill="#060811" fill-opacity="0.92" stroke="#3ddc84" stroke-opacity="0.78" stroke-width="1.05"/>
-    <g transform="translate(29.0,47.0) scale(0.5)"><path d="M7.6 7.4L5.7 4.2M16.4 7.4L18.3 4.2" stroke="#3ddc84" stroke-width="2.1" stroke-linecap="round"/><path d="M4.2 17.5C4.2 11.4 7.7 7.6 12 7.6C16.3 7.6 19.8 11.4 19.8 17.5Z" fill="#3ddc84"/><circle cx="9.2" cy="13.4" r="1.35" fill="#06070d"/><circle cx="14.8" cy="13.4" r="1.35" fill="#06070d"/></g>
-    <text x="44.5" y="56.4" font-family="'Consolas', monospace" font-size="9.2" font-weight="bold" letter-spacing="0.4" fill="#3ddc84">ANDROID</text>
-    <rect x="103.0" y="44.0" width="52" height="18.0" rx="4" fill="#060811" fill-opacity="0.92" stroke="#c084fc" stroke-opacity="0.78" stroke-width="1.05"/>
-    <g transform="translate(108.0,47.0) scale(0.5)" fill="none" stroke="#c084fc" stroke-width="1.85" stroke-linecap="round"><circle cx="12" cy="12" r="8.8"/><ellipse cx="12" cy="12" rx="4.2" ry="8.8"/><line x1="3.4" y1="12" x2="20.6" y2="12"/><path d="M5.2 7.5C7.4 8.5 9.6 9.0 12 9.0C14.4 9.0 16.6 8.5 18.8 7.5"/><path d="M5.2 16.5C7.4 15.5 9.6 15.0 12 15.0C14.4 15.0 16.6 15.5 18.8 16.5"/></g>
-    <text x="123.5" y="56.4" font-family="'Consolas', monospace" font-size="9.2" font-weight="bold" letter-spacing="0.4" fill="#c084fc">WEB</text>
+    <rect x="24.0" y="44.0" width="52" height="18.0" rx="4" fill="#060811" fill-opacity="0.92" stroke="#c084fc" stroke-opacity="0.78" stroke-width="1.05"/>
+    <g transform="translate(29.0,47.0) scale(0.5)" fill="none" stroke="#c084fc" stroke-width="1.85" stroke-linecap="round"><circle cx="12" cy="12" r="8.8"/><ellipse cx="12" cy="12" rx="4.2" ry="8.8"/><line x1="3.4" y1="12" x2="20.6" y2="12"/><path d="M5.2 7.5C7.4 8.5 9.6 9.0 12 9.0C14.4 9.0 16.6 8.5 18.8 7.5"/><path d="M5.2 16.5C7.4 15.5 9.6 15.0 12 15.0C14.4 15.0 16.6 15.5 18.8 16.5"/></g>
+    <text x="44.5" y="56.4" font-family="'Consolas', monospace" font-size="9.2" font-weight="bold" letter-spacing="0.4" fill="#c084fc">WEB</text>
+    <rect x="81.0" y="44.0" width="74" height="18.0" rx="4" fill="#060811" fill-opacity="0.92" stroke="#3ddc84" stroke-opacity="0.78" stroke-width="1.05"/>
+    <g transform="translate(86.0,47.0) scale(0.5)"><path d="M7.6 7.4L5.7 4.2M16.4 7.4L18.3 4.2" stroke="#3ddc84" stroke-width="2.1" stroke-linecap="round"/><path d="M4.2 17.5C4.2 11.4 7.7 7.6 12 7.6C16.3 7.6 19.8 11.4 19.8 17.5Z" fill="#3ddc84"/><circle cx="9.2" cy="13.4" r="1.35" fill="#06070d"/><circle cx="14.8" cy="13.4" r="1.35" fill="#06070d"/></g>
+    <text x="101.5" y="56.4" font-family="'Consolas', monospace" font-size="9.2" font-weight="bold" letter-spacing="0.4" fill="#3ddc84">ANDROID</text>
   </g>
 
   <g filter="url(#txtShadow6)">
-    <text x="24" y="88" font-family="'Segoe UI', Impact, Arial Black, sans-serif" font-size="21.5" font-weight="900" letter-spacing="0.4" fill="#ffffff">JB Career Solutions...</text>
+    <text x="24" y="88" font-family="'Segoe UI', Impact, Arial Black, sans-serif" font-size="21.5" font-weight="900" letter-spacing="0.4" fill="#ffffff">JB Career Solutions</text>
     <rect x="24" y="95" width="58" height="2.4" fill="#39ff14"/>
-    <text x="24" y="117" font-family="'Segoe UI', Arial, sans-serif" font-size="13.6" font-weight="600" fill="#eef1ff">Browser first Resume</text>
-    <text x="24" y="136" font-family="'Segoe UI', Arial, sans-serif" font-size="13.6" font-weight="600" fill="#eef1ff">Scorecard, Wordpress</text>
-    <text x="24" y="155" font-family="'Segoe UI', Arial, sans-serif" font-size="13.6" font-weight="600" fill="#d4daf2">plugin, and modular mobile</text>
+    <text x="24" y="117" font-family="'Segoe UI', Arial, sans-serif" font-size="13.6" font-weight="600" fill="#eef1ff">Browser-first resume</text>
+    <text x="24" y="136" font-family="'Segoe UI', Arial, sans-serif" font-size="13.6" font-weight="600" fill="#eef1ff">scorecard, WordPress plugin</text>
+    <text x="24" y="155" font-family="'Segoe UI', Arial, sans-serif" font-size="13.6" font-weight="600" fill="#d4daf2">&amp; mobile app.</text>
   </g>
 
   <text x="24" y="205" font-family="'Consolas', monospace" font-size="13.5" font-weight="bold" fill="#39ff14">LAUNCH REPO</text>

@@ -93,8 +93,8 @@
   </g>
 
   <!-- Top Category Tag & Live Version Pill -->
-  <polygon points="24,18 148,18 154,24 154,39 24,39" fill="#06070d" fill-opacity="0.88" stroke="#00e5ff" stroke-opacity="0.72" stroke-width="1.1"/>
-  <text x="30" y="32.5" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="#00e5ff">[ANDROID &amp; TV]</text>
+  <polygon points="24,18 186,18 192,24 192,39 24,39" fill="#06070d" fill-opacity="0.88" stroke="#00e5ff" stroke-opacity="0.72" stroke-width="1.1"/>
+  <text x="30" y="32.5" font-family="'Consolas', monospace" font-size="10.2" font-weight="bold" fill="#00e5ff">[MULTI-PLATFORM TV]</text>
 
   <polygon points="244,18 374,18 374,39 238,39 238,24" fill="#05060b" fill-opacity="0.90" stroke="#b366ff" stroke-opacity="0.85" stroke-width="1.2"/>
   <circle cx="251" cy="28.5" r="3.6" fill="#b366ff">
