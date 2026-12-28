@@ -25,5 +25,14 @@
     "engine_version": "v13-hd-deck",
     "deck_hash": "a5779bc6e26e8587",
     "visual_style": "plasma_grid"
+  },
+  "track_04": {
+    "mp3_file": "assets/music/Practical Ownership x Down the Rabbit hole. V2 x Down \u2026 (Mashup).mp3",
+    "mp4_file": "assets/music_videos/track_04_practical_ownership_x_down_the_rabbit_hole_v2_x_down_mashup.mp4",
+    "mp3_hash": "d62353bb1eb4659945f9659c8a2aa160c71d068b6689f72478bb6e6de48a0acb",
+    "sig_hash": "711aedd04e5f242660b062e3f9fa0c1d04aa5083b3c49e2e48eff247d6aca166",
+    "engine_version": "v13-hd-deck",
+    "deck_hash": "a5779bc6e26e8587",
+    "visual_style": "mist_battery_wave"
   }
 }
