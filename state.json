@@ -2,13 +2,13 @@
   "active_theme": "toxic-green",
   "last_visitor": "rogerskyle0506-ui",
   "override_count": 4,
-  "stats_hash": "70a71f438c3477390e45",
+  "stats_hash": "28be734e420998b1c89c",
   "cached_live": {
-    "public_repos": 8,
+    "public_repos": 9,
     "total_stars": 8,
-    "latest_repo": "RABBiT-TV-2.0",
+    "latest_repo": "Turners-Post",
     "latest_push": "2026-12-28",
-    "top_langs": "Python / Kotlin / TypeScript"
+    "top_langs": "Kotlin / Python / TypeScript"
   },
   "card_urls": [
     "https://github.com/rogerskyle0506-ui/RABBiT-TV-2.0",
@@ -17,7 +17,8 @@
     "https://github.com/rogerskyle0506-ui/Rabbits-WinForge-X",
     "https://github.com/rogerskyle0506-ui/WhatsApp-for-RedFox-Browser-",
     "https://github.com/rogerskyle0506-ui/f-TAP",
-    "https://github.com/rogerskyle0506-ui/jb-career-solutions-suite"
+    "https://github.com/rogerskyle0506-ui/jb-career-solutions-suite",
+    "https://github.com/rogerskyle0506-ui/Turners-Post"
   ],
   "has_showcase": true,
   "has_live_neon_control": true
