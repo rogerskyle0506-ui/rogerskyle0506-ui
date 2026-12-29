@@ -2,12 +2,12 @@
   "active_theme": "toxic-green",
   "last_visitor": "rogerskyle0506-ui",
   "override_count": 4,
-  "stats_hash": "15e8850314884dbc6a09",
+  "stats_hash": "f57300b9f89bd94de2ef",
   "cached_live": {
-    "public_repos": 9,
+    "public_repos": 10,
     "total_stars": 8,
-    "latest_repo": "Turners-Post",
-    "latest_push": "2026-12-28",
+    "latest_repo": "Rabbits-MP3-Video-generator",
+    "latest_push": "2026-12-29",
     "top_langs": "Python / Kotlin / TypeScript"
   },
   "card_urls": [
@@ -18,6 +18,7 @@
     "https://github.com/rogerskyle0506-ui/WhatsApp-for-RedFox-Browser-",
     "https://github.com/rogerskyle0506-ui/f-TAP",
     "https://github.com/rogerskyle0506-ui/jb-career-solutions-suite",
+    "https://github.com/rogerskyle0506-ui/Rabbits-MP3-Video-generator",
     "https://github.com/rogerskyle0506-ui/Turners-Post"
   ],
   "has_showcase": true,

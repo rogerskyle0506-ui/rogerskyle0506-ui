@@ -90,25 +90,25 @@
   <circle cx="251" cy="28.5" r="3.6" fill="#b366ff">
     <animate attributeName="opacity" values="1;0.2;1" dur="1.35s" repeatCount="indefinite"/>
   </circle>
-  <text x="313" y="32.5" text-anchor="middle" font-family="'Consolas', monospace" font-size="11.2" font-weight="bold" fill="#b366ff">2026-12-28</text>
+  <text x="313" y="32.5" text-anchor="middle" font-family="'Consolas', monospace" font-size="11.2" font-weight="bold" fill="#b366ff">2026-12-29</text>
 
   <!-- Top Platform Logo Dock -->
   <g>
-    <rect x="24.0" y="44.0" width="74" height="18.0" rx="4" fill="#060811" fill-opacity="0.92" stroke="#3ddc84" stroke-opacity="0.78" stroke-width="1.05"/>
-    <g transform="translate(29.0,47.0) scale(0.5)"><path d="M7.6 7.4L5.7 4.2M16.4 7.4L18.3 4.2" stroke="#3ddc84" stroke-width="2.1" stroke-linecap="round"/><path d="M4.2 17.5C4.2 11.4 7.7 7.6 12 7.6C16.3 7.6 19.8 11.4 19.8 17.5Z" fill="#3ddc84"/><circle cx="9.2" cy="13.4" r="1.35" fill="#06070d"/><circle cx="14.8" cy="13.4" r="1.35" fill="#06070d"/></g>
-    <text x="44.5" y="56.4" font-family="'Consolas', monospace" font-size="9.2" font-weight="bold" letter-spacing="0.4" fill="#3ddc84">ANDROID</text>
+    <rect x="24.0" y="44.0" width="78" height="18.0" rx="4" fill="#060811" fill-opacity="0.92" stroke="#00bcf2" stroke-opacity="0.78" stroke-width="1.05"/>
+    <g transform="translate(29.0,47.0) scale(0.5)" fill="#00bcf2"><polygon points="3.0,5.2 11.2,4.0 11.2,11.3 3.0,11.3"/><polygon points="12.4,3.8 21.0,2.6 21.0,11.3 12.4,11.3"/><polygon points="3.0,12.5 11.2,12.5 11.2,19.8 3.0,18.6"/><polygon points="12.4,12.5 21.0,12.5 21.0,21.4 12.4,20.0"/></g>
+    <text x="44.5" y="56.4" font-family="'Consolas', monospace" font-size="9.2" font-weight="bold" letter-spacing="0.4" fill="#00bcf2">WINDOWS</text>
   </g>
 
   <g filter="url(#txtShadow7)">
-    <text x="24" y="88" font-family="'Segoe UI', Impact, Arial Black, sans-serif" font-size="21.5" font-weight="900" letter-spacing="0.4" fill="#ffffff">Turners Post</text>
+    <text x="24" y="88" font-family="'Segoe UI', Impact, Arial Black, sans-serif" font-size="21.5" font-weight="900" letter-spacing="0.4" fill="#ffffff">Rabbits MP3 Video g...</text>
     <rect x="24" y="95" width="58" height="2.4" fill="#00e5ff"/>
-    <text x="24" y="117" font-family="'Segoe UI', Arial, sans-serif" font-size="13.6" font-weight="600" fill="#eef1ff">A text to speech, and text</text>
-    <text x="24" y="136" font-family="'Segoe UI', Arial, sans-serif" font-size="13.6" font-weight="600" fill="#eef1ff">to tv app for firesticks &amp;</text>
-    <text x="24" y="155" font-family="'Segoe UI', Arial, sans-serif" font-size="13.6" font-weight="600" fill="#d4daf2">pixel 10 pros</text>
+    <text x="24" y="117" font-family="'Segoe UI', Arial, sans-serif" font-size="13.6" font-weight="600" fill="#eef1ff">Generates videos from MP3</text>
+    <text x="24" y="136" font-family="'Segoe UI', Arial, sans-serif" font-size="13.6" font-weight="600" fill="#eef1ff">using Python and scripts</text>
+    <text x="24" y="155" font-family="'Segoe UI', Arial, sans-serif" font-size="13.6" font-weight="600" fill="#d4daf2">online</text>
   </g>
 
   <text x="24" y="205" font-family="'Consolas', monospace" font-size="13.5" font-weight="bold" fill="#00e5ff">LAUNCH REPO</text>
-  <text x="128" y="205" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="#9ca4c2">// KOTLIN // LIVE</text>
+  <text x="128" y="205" font-family="'Consolas', monospace" font-size="11.5" font-weight="bold" fill="#9ca4c2">// PYTHON // LIVE</text>
   <text x="348" y="206" font-family="'Consolas', monospace" font-size="17" font-weight="bold" fill="#00e5ff" filter="url(#cardGlow7)">&gt;&gt;
     <animate attributeName="x" values="344;358;344" dur="1.15s" repeatCount="indefinite"/>
   </text>
